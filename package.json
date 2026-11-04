@@ -1,7 +1,7 @@
 {
   "name": "dsh-whale-trail",
-  "version": "1.0.1",
-  "description": "Whale Trail · 鲸迹 — local achievements, voyage collection, ASCII aquarium and shareable cards for DeepSeek Harness",
+  "version": "1.1.0-local.3",
+  "description": "Whale Trail · 鲸迹 — local achievements, a panoramic aquarium, and voyage cards for DeepSeek Harness",
   "type": "module",
   "license": "UNLICENSED",
   "main": "lib/index.js",
@@ -31,7 +31,8 @@
     "assets/legacy-catalog-v3.json",
     "THIRD_PARTY_NOTICES.md",
     "assets/collection",
-    "docs/art"
+    "docs/art/*.md",
+    "docs/art/*.json"
   ],
   "dsh": {
     "client": {

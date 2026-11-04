@@ -5,7 +5,7 @@ import {BadgeDialog,type Api,type Snapshot} from './BadgeDialog.tsx';
 import type {MergePreview} from '../engine.ts';
 import type {Preferences} from '../collection.ts';
 import {addBadgeMenu} from './menu-adapter.ts';
-import {createPreferencesStore,installOptionalOverlay,installOptionalSlot,PageAquarium,publishPreferences,type OptionalSlots} from './platform.tsx';
+import {createPreferencesStore,installOptionalOverlay,installOptionalSlot,PageAquarium,publishPreferences,type OptionalSlots,type SurfaceRegion} from './platform.tsx';
 import {Aquarium} from './Aquarium.tsx';
 import {en,zh} from './locales.ts';
 import style from './style.css';
@@ -19,7 +19,7 @@ interface LauncherProps {useWhaleLocale:<T>(select:(snapshot:{active:string})=>T
 export const inject=['slots','locale','remote'];
 /** Remote contribution is required; each optional page surface has its own capability boundary. */
 export async function apply(base:Context):Promise<void>{const ctx=base as ClientContext;const unmount=await ctx.remote.$mount(TYPERT_REMOTE);ctx.effect(()=>unmount,'whale-trail: RPC contribution');ctx.plugin({name:'whale-trail-surface',inject:['slots','locale','remote','remote.whaleTrail'],apply:install});}
-function AquariumBackground({preferences,mode}:{preferences:Preferences;mode:'full'|'composer'|'preview'}){return <Aquarium preferences={preferences.aquarium} mode={mode}/>;}
+function AquariumBackground({preferences,mode,region,backgroundHost}:{preferences:Preferences;region?:SurfaceRegion;backgroundHost?:HTMLElement;mode:'full'|'composer'|'preview'}){return <Aquarium preferences={preferences.aquarium} mode={mode} region={region} backgroundHost={backgroundHost}/>;}
 function install(base:Context):void{const ctx=base as ClientContext;
  const css=document.createElement('style');css.textContent=style;css.dataset.whaleTrail='';document.head.append(css);ctx.effect(()=>()=>css.remove(),'whale-trail: stylesheet');
  const send=async(request:Request)=>{const result=await ctx.remote.whaleTrail.request(request);if(!result.ok){console.error('[whale-trail] request failed',result.error.message);throw result.error;}return result.value as {type:string;data:Snapshot & {preferences:Preferences};text:string;preview:MergePreview};};

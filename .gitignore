@@ -14,3 +14,7 @@ qa/package-name.txt
 
 qa/current-package.txt
 *.zip
+
+qa/panorama/
+assets/aquarium-v2/originals/
+docs/art/generated/

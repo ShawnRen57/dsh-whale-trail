@@ -46,24 +46,25 @@ function rectangle(el:Element):SurfaceRect {const r=el.getBoundingClientRect();r
 /** Only read public addressable layout anchors. Unknown/settling/multiple main panels fail closed. */
 export function readSurfaceRegion(doc:Document):SurfaceRegion|undefined {
  const roots=Array.from(doc.querySelectorAll('[data-slot="main.conversation"] > [data-phase]')).filter(el=>valid(rectangle(el)));
- if(roots.length!==1)return;const root=roots[0]!,phase=root.getAttribute('data-phase');if(phase!=='hero'&&phase!=='active')return;
+ if(roots.length!==1)return;const root=roots[0]!,phase=root.getAttribute('data-phase');if(phase!=='hero')return;
  const rect=rectangle(root);const card=root.querySelector('[data-composer-card]');if(!card)return;const cardRect=rectangle(card);if(!valid(cardRect)||cardRect.left<rect.left-1||cardRect.top<rect.top-1||cardRect.left+cardRect.width>rect.left+rect.width+1||cardRect.top+cardRect.height>rect.top+rect.height+1)return;
- if(phase==='active'){const height=Math.min(96,cardRect.height);return {mode:'composer',left:cardRect.left,top:cardRect.top+cardRect.height-height,width:cardRect.width,height};}
- const seat=root.querySelector('[data-composer-seat]');if(!seat)return;const exclude=rectangle(seat);if(!valid(exclude))return;
+ const seat=root.querySelector('[data-composer-seat]');if(!seat)return;if(!valid(rectangle(seat)))return;const exclude=cardRect;
  const header=root.querySelector('[data-slot="conversation.header"]');const headerBox=header?rectangle(header):undefined;const headerRect=headerBox&&valid(headerBox)?headerBox:header?.firstElementChild?rectangle(header.firstElementChild):undefined;const top=headerRect&&valid(headerRect)?Math.max(rect.top,headerRect.top+headerRect.height):rect.top;
  const result={mode:'full' as const,left:rect.left,top,width:rect.width,height:rect.top+rect.height-top,exclude};return valid(result)?result:undefined;
 }
 function cutout(region:SurfaceRegion):string|undefined {if(!region.exclude)return;const e=region.exclude,x=Math.max(0,e.left-region.left-8),y=Math.max(0,e.top-region.top-8),r=Math.min(region.width,e.left+e.width-region.left+8),b=Math.min(region.height,e.top+e.height-region.top+8);return `polygon(evenodd,0px 0px,${region.width}px 0px,${region.width}px ${region.height}px,0px ${region.height}px,0px 0px,${x}px ${y}px,${r}px ${y}px,${r}px ${b}px,${x}px ${b}px,${x}px ${y}px)`;}
 /** Additive shell overlay; geometry updates are throttled and do not read conversation text. */
-export function PageAquarium({store,Background}:{store:ReturnType<typeof createPreferencesStore>;Background:ComponentType<{preferences:Preferences;mode:'full'|'composer'|'preview'}>}){
+export function PageAquarium({store,Background}:{store:ReturnType<typeof createPreferencesStore>;Background:ComponentType<{preferences:Preferences;mode:'full'|'composer'|'preview';region?:SurfaceRegion;backgroundHost?:HTMLElement}>}){
  const preferences=useSyncExternalStore(store.subscribe,store.getSnapshot,()=>undefined);const [region,setRegion]=useState<SurfaceRegion>();
  useEffect(()=>{if(!preferences?.aquarium.enabled)return;if(typeof MutationObserver!=='function'){setRegion(undefined);return;}let stopped=false;let timer:ReturnType<typeof setTimeout>|undefined;
  const update=()=>{timer=undefined;if(stopped)return;let next=document.hidden?undefined:readSurfaceRegion(document);if(next?.mode==='full'&&(!window.CSS?.supports||!window.CSS.supports('clip-path',cutout(next)!)))next=undefined;setRegion(old=>JSON.stringify(old)===JSON.stringify(next)?old:next);};
  const schedule=()=>{if(!timer&&!stopped)timer=setTimeout(update,80);};
- const observer=typeof MutationObserver==='function'?new MutationObserver(records=>{if(records.some(record=>record.attributeName==='data-phase'||Array.from(record.removedNodes).some(node=>node instanceof Element&&(node.matches('[data-slot="main.conversation"]')||node.querySelector('[data-slot="main.conversation"]')))))update();else schedule();}):undefined;observer?.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-phase','style','class']});
+ const observer=typeof MutationObserver==='function'?new MutationObserver(allRecords=>{const records=allRecords.filter(r=>!(r.target instanceof Element&&r.target.closest('[data-whale-trail-surface],[data-whale-trail-backdrop]')));if(!records.length)return;if(records.some(record=>record.attributeName==='data-phase'||Array.from(record.removedNodes).some(node=>node instanceof Element&&(node.matches('[data-slot="main.conversation"]')||node.querySelector('[data-slot="main.conversation"]')))))update();else schedule();}):undefined;observer?.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-phase','style','class']});
  window.addEventListener('resize',schedule);document.addEventListener('scroll',schedule,true);document.addEventListener('visibilitychange',schedule);update();
  return()=>{stopped=true;if(timer)clearTimeout(timer);observer?.disconnect();window.removeEventListener('resize',schedule);document.removeEventListener('scroll',schedule,true);document.removeEventListener('visibilitychange',schedule);};
  },[preferences?.aquarium.enabled]);
  if(!preferences?.aquarium.enabled||!region)return null;
- return <div data-whale-trail-surface={region.mode} aria-hidden="true" style={{position:'fixed',left:region.left,top:region.top,width:region.width,height:region.height,pointerEvents:'none',userSelect:'none',overflow:'hidden',clipPath:cutout(region),opacity:region.mode==='full'?0.65:0.45,zIndex:0,borderRadius:region.mode==='composer'?12:0}}><Background preferences={preferences} mode={region.mode}/></div>;
+ const backgroundHost=document.querySelector<HTMLElement>('[data-slot="main.conversation"] > [data-phase="hero"]');
+ if(!backgroundHost)return null;
+ return <div data-whale-trail-surface={region.mode} style={{position:'fixed',left:region.left,top:region.top,width:region.width,height:region.height,pointerEvents:'none',userSelect:'none',overflow:'hidden',clipPath:cutout(region),opacity:1,zIndex:0,borderRadius:region.mode==='composer'?12:0}}><Background preferences={preferences} mode={region.mode} region={region} backgroundHost={backgroundHost}/></div>;
 }

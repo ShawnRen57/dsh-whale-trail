@@ -1,8 +1,8 @@
 # v1.1 物料统一规范
 
-Approved layout: `/Users/renxiaohan1/Desktop/个人/dsh-whale-trail-prototypes/2026-11-03-framed-aquarium/concepts/panoramic-window-whale-girl-v2.png`.
-Exact character identity/style: `/var/folders/vw/bt7vz8ts6pj8b6gmslgnp61c0000gp/T/codex-clipboard-dc736d22-ae08-4277-8a30-160f3c513523.jpg`.
-Spatial reference: `/var/folders/vw/bt7vz8ts6pj8b6gmslgnp61c0000gp/T/codex-clipboard-536999f7-e79d-45d2-9850-a282f35ad2e0.png`.
+Approved layout: the user-approved panorama v2 with the companion on the viewing floor.
+Character reference: the supplied full-body whale-girl illustration.
+Spatial reference: the supplied game aquarium screenshot with stepped asymmetric reefs.
 Old species identity references: `assets/collection/{id}.webp` (must be inspected, used for species only, not low-detail styling).
 
 ## Every animal/prop atlas
