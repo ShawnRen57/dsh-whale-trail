@@ -26,3 +26,11 @@ test('a click attracts only agile selected fish and they smoothly return; rapid 
  const dist=()=>state.entities.filter(e=>state.target.keys.includes(e.key)).reduce((n,e)=>n+Math.hypot(e.x-state.target.x,e.y-state.target.y),0)/state.target.keys.length;const before=dist();for(let i=0;i<240;i++)ocean.advanceOcean(state,16.67);assert.ok(dist()<before*.7);
  const prior=state.entities.map(e=>[e.x,e.y]);ocean.attractFish(state,.75,.3);ocean.advanceOcean(state,16.67);assert.ok(state.entities.every((e,i)=>Math.hypot(e.x-prior[i][0],e.y-prior[i][1])<8));for(let i=0;i<1000;i++)ocean.advanceOcean(state,16.67);assert.equal(state.target,undefined);
 });
+
+test('the left reef boundary stays continuous as swimmers change depth', () => {
+ const step = .001;
+ for (let y = .13; y <= .81; y += step) {
+  const horizontalDisplacement = Math.abs(ocean.waterLeft(y) - ocean.waterLeft(y - step)) * 1600;
+  assert.ok(horizontalDisplacement < 2.5, 'one vertical pixel must not teleport a fish across the reef');
+ }
+});

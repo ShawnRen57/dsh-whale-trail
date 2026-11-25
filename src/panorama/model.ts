@@ -5,7 +5,10 @@ export interface FishTarget {x:number;y:number;at:number;keys:string[];}
 export interface OceanState {entities:OceanEntity[];seconds:number;target?:FishTarget;}
 const TAU=Math.PI*2,clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
 const smooth=(a:number,b:number,x:number)=>{const k=clamp((x-a)/(b-a),0,1);return k*k*(3-2*k);};
-export function waterLeft(y:number):number {return y<.29?.34:y<.48?.23:y<.69?.19:.25;}
+/** A continuous boundary along the illustrated ledges keeps large swimmers on their paths. */
+export function waterLeft(y: number): number {
+ return .34 - .11 * smooth(.23, .35, y) - .04 * smooth(.43, .53, y) + .06 * smooth(.63, .75, y);
+}
 export function oceanRoute(p:Placement,t:number,index=0):{x:number;y:number} {
  if(p.fixed)return{x:p.route[0]!*1600,y:p.route[1]!*1000};
  const[cx,cy,rx,ry,period,phase]=p.route as [number,number,number,number,number,number],q=(t-index*.4)*TAU/period+phase;

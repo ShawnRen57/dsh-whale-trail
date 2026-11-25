@@ -89,3 +89,24 @@ test('five selected badges export a self-contained HTML card through the visible
  assert.equal(exported?.type,'text/html;charset=utf-8');assert.ok(download.name.endsWith('.html'));const html=await exported.text(),file=new JSDOM(html);t.after(()=>file.window.close());
  assert.equal(file.window.document.querySelectorAll('[data-card-badge]').length,5);assert.deepEqual([...file.window.document.querySelectorAll('[data-card-badge]')].map(el=>el.getAttribute('data-card-badge')),['days.2','days.3','days.4','days.5','days.6']);assert.equal(file.window.document.querySelectorAll('script').length,1);assert.equal(file.window.document.querySelector('img[src=x]'),null);assert.equal(file.window.document.querySelector('details p').textContent,s.preferences.card.signature);assert.ok(!/src="https?:/.test(html));assert.deepEqual(saves,[s.preferences]);assert.match(document.querySelector('[role="status"]').textContent,/动态名片已导出/);
 });
+
+test('local preview in the aquarium editor routes display-only saves separately from earned preferences',async t=>{
+ const s=snapshot();
+ s.previewAquarium={...s.preferences.aquarium,enabled:true,selected:['c2-ray']};
+ const previewSaves=[];
+ const ui=await mount(t,React.createElement(BadgeDialog,{api:{
+  snapshot:async()=>s,
+  savePreferences:async()=>assert.fail('preview must never update ledger preferences'),
+  savePreviewAquarium:async aquarium=>{previewSaves.push(aquarium);return {...s,previewAquarium:aquarium};},
+ },copy:zh,onClose:()=>{}}));
+ await ui.click(ui.button('水族馆'));
+ assert.match(document.body.textContent,/本地调试 · 36 件可布置/);
+ const all=[...document.querySelectorAll('.wt-decor-item')];
+ assert.equal(all.length,36);assert.ok(all.every(b=>!b.disabled));
+ const ray=all.find(b=>b.textContent.includes('鳐鱼'));
+ assert.equal(ray.getAttribute('aria-pressed'),'true');
+ await ui.click(ray);await ui.click(ui.button('保存水族馆'));
+ assert.deepEqual(previewSaves[0].selected,[]);assert.equal(previewSaves[0].enabled,true);
+ await ui.click(ui.button('航海收藏册'));
+ assert.match(document.body.textContent,/珊瑚小径航行中/);
+});

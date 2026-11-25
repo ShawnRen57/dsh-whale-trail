@@ -1,7 +1,7 @@
 import {useCallback,useState,type ReactNode} from 'react';
 import type {Context} from '@deepseek-ai/cordis';
 import {TYPERT_REMOTE,type Request} from '../remote.ts';
-import {BadgeDialog,type Api,type Snapshot} from './BadgeDialog.tsx';
+import {aquariumPreferences,BadgeDialog,type Api,type Snapshot} from './BadgeDialog.tsx';
 import type {MergePreview} from '../engine.ts';
 import type {Preferences} from '../collection.ts';
 import {addBadgeMenu} from './menu-adapter.ts';
@@ -23,9 +23,9 @@ function AquariumBackground({preferences,mode,region,backgroundHost}:{preference
 function install(base:Context):void{const ctx=base as ClientContext;
  const css=document.createElement('style');css.textContent=style;css.dataset.whaleTrail='';document.head.append(css);ctx.effect(()=>()=>css.remove(),'whale-trail: stylesheet');
  const send=async(request:Request)=>{const result=await ctx.remote.whaleTrail.request(request);if(!result.ok){console.error('[whale-trail] request failed',result.error.message);throw result.error;}return result.value as {type:string;data:Snapshot & {preferences:Preferences};text:string;preview:MergePreview};};
- const data=async(request:Request)=>{const result=(await send(request)).data;if(result.preferences)publishPreferences(result.preferences);return result;};
- const api:Api={snapshot:async()=>(await send({type:'snapshot'})).data,backup:async()=>(await send({type:'backup'})).text,inspect:async(text)=>(await send({type:'inspect',text})).preview,restore:async(text)=>data({type:'restore',text}),savePreferences:async(preferences)=>data({type:'preferences',preferences})};
- const preferencesStore=createPreferencesStore(async()=>(await api.snapshot()).preferences);
+ const data=async(request:Request)=>{const result=(await send(request)).data;if(result.preferences)publishPreferences(aquariumPreferences(result));return result;};
+ const api:Api={snapshot:async()=>(await send({type:'snapshot'})).data,backup:async()=>(await send({type:'backup'})).text,inspect:async(text)=>(await send({type:'inspect',text})).preview,restore:async(text)=>data({type:'restore',text}),savePreferences:async(preferences)=>data({type:'preferences',preferences}),savePreviewAquarium:async(aquarium)=>data({type:'preview-aquarium',aquarium})};
+ const preferencesStore=createPreferencesStore(async()=>aquariumPreferences(await api.snapshot()));
  function BackgroundSurface(){return <PageAquarium store={preferencesStore} Background={AquariumBackground}/>;}
  ctx.effect(()=>installOptionalOverlay(ctx.slots,BackgroundSurface),'whale-trail: optional page background');
  ctx.effect(()=>installOptionalSlot(ctx.slots,changed=>ctx.on('slots/changed',((key:string)=>{if(key==='settings.launcher')changed();}) as (...args:never[])=>void),'settings.launcher',original=>{

@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState,type ReactNode} from 'react';
+import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {useModalLayer} from './platform.tsx';
 import {BadgeIcon} from './BadgeIcon.ts';
@@ -10,8 +10,9 @@ import type {Preferences} from '../collection.ts';
 import {VoyageCollection} from './VoyageCollection.tsx';
 import {AquariumEditor} from './AquariumEditor.tsx';
 import {NamecardEditor} from './NamecardEditor.tsx';
-export interface Snapshot extends LedgerView {art:Record<string,string>;preferences:Preferences;}
-export interface Api {snapshot():Promise<Snapshot>;savePreferences(preferences:Preferences):Promise<Snapshot>;backup():Promise<string>;inspect(text:string):Promise<MergePreview>;restore(text:string):Promise<Snapshot>;}
+export interface Snapshot extends LedgerView {art:Record<string,string>;preferences:Preferences;previewAquarium?:Preferences['aquarium'];}
+export function aquariumPreferences(data:Snapshot):Preferences {return data.previewAquarium?{...data.preferences,aquarium:data.previewAquarium}:data.preferences;}
+export interface Api {snapshot():Promise<Snapshot>;savePreferences(preferences:Preferences):Promise<Snapshot>;savePreviewAquarium(aquarium:Preferences['aquarium']):Promise<Snapshot>;backup():Promise<string>;inspect(text:string):Promise<MergePreview>;restore(text:string):Promise<Snapshot>;}
 const families=['days','streak','tokens','dialogues','exploration','festival','hidden'] as const;
 const hiddenPlaceholder='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><circle cx="128" cy="128" r="117" fill="#f1f0ec" stroke="#9ba3af" stroke-width="7"/><circle cx="128" cy="128" r="102" fill="none" stroke="#b6bbc3" stroke-width="2" stroke-dasharray="4 6"/><path d="M101 102a27 27 0 1 1 43 22c-12 8-16 10-16 26" fill="none" stroke="#9099a6" stroke-width="12" stroke-linecap="round"/><circle cx="128" cy="176" r="7" fill="#9099a6"/><path d="M50 187q78 42 156 0" fill="none" stroke="#b6bbc3" stroke-width="3"/></svg>');
 function how(b:BadgeView,copy:Copy):string|undefined {if(!b.how)return;if(copy.title==='我的徽章')return b.how;const n=b.threshold.toLocaleString('en-US');if(b.family==='exploration'){if(b.id.startsWith('exploration.tools.'))return `Successfully use ${n} different tools in completed human–Agent rounds.`;if(b.id.startsWith('exploration.sessions.'))return `Complete human–Agent rounds in ${n} different conversations.`;if(b.id.startsWith('exploration.revisit.'))return `Complete human–Agent rounds in one conversation on ${n} different days.`;return 'Successfully compact context, then start and complete another human–Agent round.';}return ({days:copy.howDays,streak:copy.howStreak,tokens:copy.howTokens,dialogues:copy.howDialogues,festival:copy.howFestival} as Record<string,string>)[b.family]?.replaceAll('{n}',n).replaceAll('{name}',b.name);}
@@ -37,7 +38,8 @@ export function BadgeDialog({api,copy,onClose}:{api:Api;copy:Copy;onClose:()=>vo
  useModalLayer(panel,true,onClose);
  const action=async(run:()=>Promise<void>)=>{epoch.current++;setBusy(true);setMessage('');try{await run();}catch{if(alive.current)setMessage(copy.operationFailed);}finally{if(alive.current)setBusy(false);}};
  const groups=data?families.map(f=>({family:f,badges:data.unearned.filter(b=>b.family===f)})):[];
- const savePreferences=async(p:Preferences)=>{++epoch.current;setBusy(true);try{const v=await api.savePreferences(p);if(alive.current){++epoch.current;setData(v);setFailed(false);}}finally{if(alive.current)setBusy(false);}};
+ const aquarium=useMemo(()=>data&&aquariumPreferences(data),[data]);
+ const savePreferences=async(p:Preferences,preview=false)=>{++epoch.current;setBusy(true);try{const v=preview?await api.savePreviewAquarium(p.aquarium):await api.savePreferences(p);if(alive.current){++epoch.current;setData(v);setFailed(false);}}finally{if(alive.current)setBusy(false);}};
  const body:ReactNode=failed?<div className="wt-state" role="alert"><p>{copy.failed}</p><button onClick={()=>void load()}>{copy.retry}</button></div>:!data?<div className="wt-state" role="status">{copy.loading}</div>:<>
   {tab==='badges'&&<><div className="wt-summary">{[
    ['badges',data.earned.length,copy.badgeTotal],
@@ -60,7 +62,7 @@ export function BadgeDialog({api,copy,onClose}:{api:Api;copy:Copy;onClose:()=>vo
   </section>
   </>}
   {tab==='collection'&&<VoyageCollection collection={data.collection} english={copy.title!=='我的徽章'} onAquarium={()=>setTab('aquarium')}/>}
-  {tab==='aquarium'&&<AquariumEditor preferences={data.preferences} collection={data.collection} onSave={savePreferences} english={copy.title!=='我的徽章'}/>}
+  {tab==='aquarium'&&aquarium&&<AquariumEditor preferences={aquarium} collection={data.collection} localPreview={!!data.previewAquarium} onSave={p=>savePreferences(p,!!data.previewAquarium)} english={copy.title!=='我的徽章'}/>}
   {tab==='card'&&<NamecardEditor preferences={data.preferences} earned={data.earned} art={data.art} metrics={data.metrics} onSave={savePreferences} english={copy.title!=='我的徽章'}/>}
   <div className="wt-tools"><button disabled={busy} onClick={()=>void action(async()=>{const text=await api.backup();const url=URL.createObjectURL(new Blob([text],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download=`whale-trail-${new Date().toISOString().slice(0,10)}.dshbadge`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setMessage(copy.saved);})}>{copy.backup}</button><button disabled={busy} onClick={()=>upload.current?.click()}>{copy.restore}</button>
    <input ref={upload} type="file" accept=".dshbadge" hidden onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void action(async()=>{if(file.size>50*1024*1024)throw new Error('too large');const text=await file.text();const preview=await api.inspect(text);if(alive.current)setPending({text,preview});});}}/>
