@@ -533,6 +533,246 @@
     "asset": "festival.christmas.2026.png"
   },
   {
+    "id": "festival.new-year.2027",
+    "name": "初灯照海 · 2027",
+    "family": "festival",
+    "threshold": 2027,
+    "value": "2027",
+    "label": "NEW YEAR",
+    "scene": "The first sunrise lights a striped lighthouse above a breaching whale",
+    "asset": "festival.new-year.2027.png"
+  },
+  {
+    "id": "festival.laba.2027",
+    "name": "八宝星羹 · 2027",
+    "family": "festival",
+    "threshold": 2027,
+    "value": "2027",
+    "label": "LABA FESTIVAL",
+    "scene": "Eight grains form a constellation in a steaming bowl held by the whale girl",
+    "asset": "festival.laba.2027.png"
+  },
+  {
+    "id": "festival.new-year-eve.2027",
+    "name": "剪窗候潮 · 2027",
+    "family": "festival",
+    "threshold": 2027,
+    "value": "2027",
+    "label": "NEW YEAR EVE",
+    "scene": "A vermilion papercut frames a whale and winter plum blossoms",
+    "asset": "festival.new-year-eve.2027.png"
+  },
+  {
+    "id": "festival.spring.2027",
+    "name": "醒狮踏浪 · 2027",
+    "family": "festival",
+    "threshold": 2027,
+    "value": "2027",
+    "label": "SPRING FESTIVAL",
+    "scene": "A festive lion dancer and a whale crest a vermilion New Year wave",
+    "asset": "festival.spring.2027.png"
+  },
+  {
+    "id": "festival.valentine.2027",
+    "name": "潮汐邮局 · 2027",
+    "family": "festival",
+    "threshold": 2027,
+    "value": "2027",
+    "label": "VALENTINE DAY",
+    "scene": "A whale courier carries a sealed love letter across the tide",
+    "asset": "festival.valentine.2027.png"
+  },
+  {
+    "id": "festival.lantern.2027",
+    "name": "鱼灯照港 · 2027",
+    "family": "festival",
+    "threshold": 2027,
+    "value": "2027",
+    "label": "LANTERN FESTIVAL",
+    "scene": "A glowing fish lantern leads a whale through the evening harbor",
+    "asset": "festival.lantern.2027.png"
+  },
+  {
+    "id": "festival.womens-day.2027",
+    "name": "六分仪之星 · 2027",
+    "family": "festival",
+    "threshold": 2027,
+    "value": "2027",
+    "label": "WOMENS DAY",
+    "scene": "A woman navigator sights a guiding star through a brass sextant",
+    "asset": "festival.womens-day.2027.png"
+  },
+  {
+    "id": "festival.qingming.2027",
+    "name": "春燕过汀 · 2027",
+    "family": "festival",
+    "threshold": 2027,
+    "value": "2027",
+    "label": "QINGMING",
+    "scene": "Rain crosses a willow sandbar while a swallow skims past a whale",
+    "asset": "festival.qingming.2027.png"
+  },
+  {
+    "id": "festival.earth-day.2027",
+    "name": "蓝星鲸环 · 2027",
+    "family": "festival",
+    "threshold": 2027,
+    "value": "2027",
+    "label": "EARTH DAY",
+    "scene": "A blue planet rests in the arc of two protective whale flukes",
+    "asset": "festival.earth-day.2027.png"
+  },
+  {
+    "id": "festival.book-day.2027",
+    "name": "书帆借风 · 2027",
+    "family": "festival",
+    "threshold": 2027,
+    "value": "2027",
+    "label": "WORLD BOOK DAY",
+    "scene": "An open book becomes the sail of a tiny ship riding the swell",
+    "asset": "festival.book-day.2027.png"
+  },
+  {
+    "id": "festival.labour-day.2027",
+    "name": "船坞之锤 · 2027",
+    "family": "festival",
+    "threshold": 2027,
+    "value": "2027",
+    "label": "LABOUR DAY",
+    "scene": "A whale shipwright and an oversized hammer at a timber shipyard",
+    "asset": "festival.labour-day.2027.png"
+  },
+  {
+    "id": "festival.childrens-day.2027",
+    "name": "风车追浪 · 2027",
+    "family": "festival",
+    "threshold": 2027,
+    "value": "2027",
+    "label": "CHILDRENS DAY",
+    "scene": "A bright paper pinwheel spins beside a playful whale calf",
+    "asset": "festival.childrens-day.2027.png"
+  },
+  {
+    "id": "festival.oceans-day.2027",
+    "name": "珊瑚守望 · 2027",
+    "family": "festival",
+    "threshold": 2027,
+    "value": "2027",
+    "label": "WORLD OCEANS DAY",
+    "scene": "A whale tends branching coral with a marine field researcher",
+    "asset": "festival.oceans-day.2027.png"
+  },
+  {
+    "id": "festival.dragon-boat.2027",
+    "name": "鼓浪龙舟 · 2027",
+    "family": "festival",
+    "threshold": 2027,
+    "value": "2027",
+    "label": "DRAGON BOAT",
+    "scene": "A dragon boat surges past a whale to the beat of a drum",
+    "asset": "festival.dragon-boat.2027.png"
+  },
+  {
+    "id": "festival.qixi.2027",
+    "name": "银汉鹊渡 · 2027",
+    "family": "festival",
+    "threshold": 2027,
+    "value": "2027",
+    "label": "QIXI FESTIVAL",
+    "scene": "Two starlit shores meet beneath a bridge of flying magpies",
+    "asset": "festival.qixi.2027.png"
+  },
+  {
+    "id": "festival.ghost-festival.2027",
+    "name": "莲灯夜泊 · 2027",
+    "family": "festival",
+    "threshold": 2027,
+    "value": "2027",
+    "label": "ZHONGYUAN",
+    "scene": "A lotus lantern floats beside a resting whale in the moonlit harbor",
+    "asset": "festival.ghost-festival.2027.png"
+  },
+  {
+    "id": "festival.mid-autumn.2027",
+    "name": "月兔拾贝 · 2027",
+    "family": "festival",
+    "threshold": 2027,
+    "value": "2027",
+    "label": "MID AUTUMN",
+    "scene": "A moon rabbit holds a shell beneath a full harvest moon",
+    "asset": "festival.mid-autumn.2027.png"
+  },
+  {
+    "id": "festival.national-day-cn.2027",
+    "name": "山海映霞 · 2027",
+    "family": "festival",
+    "threshold": 2027,
+    "value": "2027",
+    "label": "MOUNTAIN AND SEA",
+    "scene": "Layered mountains and a whale at sea glow beneath celebratory red clouds",
+    "asset": "festival.national-day-cn.2027.png"
+  },
+  {
+    "id": "festival.double-ninth.2027",
+    "name": "登临菊岬 · 2027",
+    "family": "festival",
+    "threshold": 2027,
+    "value": "2027",
+    "label": "DOUBLE NINTH",
+    "scene": "A navigator climbs a high sea cliff framed by golden chrysanthemums",
+    "asset": "festival.double-ninth.2027.png"
+  },
+  {
+    "id": "festival.programmer-day.2027",
+    "name": "终端潮汐 · 2027",
+    "family": "festival",
+    "threshold": 2027,
+    "value": "2027",
+    "label": "CODE WAVES",
+    "scene": "A vintage terminal displays a wave while a whale watches",
+    "asset": "festival.programmer-day.2027.png"
+  },
+  {
+    "id": "festival.halloween.2027",
+    "name": "瓜灯怪船 · 2027",
+    "family": "festival",
+    "threshold": 2027,
+    "value": "2027",
+    "label": "HALLOWEEN",
+    "scene": "A pumpkin lantern lights a little ghost ship approaching the harbor",
+    "asset": "festival.halloween.2027.png"
+  },
+  {
+    "id": "festival.thanksgiving.2027",
+    "name": "金穗归舱 · 2027",
+    "family": "festival",
+    "threshold": 2027,
+    "value": "2027",
+    "label": "THANKSGIVING",
+    "scene": "A whale welcomes a harvest boat laden with golden wheat",
+    "asset": "festival.thanksgiving.2027.png"
+  },
+  {
+    "id": "festival.winter-solstice.2027",
+    "name": "雪港饺宴 · 2027",
+    "family": "festival",
+    "threshold": 2027,
+    "value": "2027",
+    "label": "WINTER SOLSTICE",
+    "scene": "Steaming dumplings and a scarfed whale warm a snowy harbor",
+    "asset": "festival.winter-solstice.2027.png"
+  },
+  {
+    "id": "festival.christmas.2027",
+    "name": "星夜鲸铃 · 2027",
+    "family": "festival",
+    "threshold": 2027,
+    "value": "2027",
+    "label": "CHRISTMAS",
+    "scene": "A whale rings a golden bell beneath a winter constellation",
+    "asset": "festival.christmas.2027.png"
+  },
+  {
     "id": "hidden.bottle-reply",
     "name": "漂流瓶回信",
     "family": "hidden",

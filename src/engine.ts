@@ -10,7 +10,7 @@ import {collectionView,defaultPreferences,preferencesSchema,storedPreferencesSch
 import type {CollectionView,Preferences} from './collection.ts';
 const catalog = JSON.parse(readFileSync(new URL('../assets/catalog.json', import.meta.url),'utf8')) as Badge[];
 export interface Badge { id:string; name:string; family:string; threshold:number; value:string; label:string; asset:string; }
-export interface BadgeView extends Badge { achievedAt?:number; how?:string; }
+export interface BadgeView extends Badge { achievedAt?:number; how?:string; festivalDate?:string; }
 export interface MergePreview {newFacts:number;duplicateFacts:number;enrichedFacts:number;legacy:boolean;earnedBefore:number;earnedAfter:number;}
 export interface LedgerView { collection:CollectionView; earned:BadgeView[]; unearned:BadgeView[]; activeDates:string[]; metrics:{days:number;streak:number;bestStreak:number;tokens:number;dialogues:number;missingUsage:number}; timezone:string; warnings:string[]; }
 export interface InputEvent {seq:number;time:number;type:string;data:unknown;}
@@ -55,11 +55,24 @@ const dateFromSerial=(n:number)=>new Date(n*dayMs).toISOString().slice(0,10);
 // Legacy identities are frozen independently of the active catalog/calendar.
 const legacyCatalog=JSON.parse(readFileSync(new URL('../assets/legacy-catalog-v2.json',import.meta.url),'utf8')) as Badge[];
 const v3Catalog=JSON.parse(readFileSync(new URL('../assets/legacy-catalog-v3.json',import.meta.url),'utf8')) as Badge[];
+const v4Catalog=JSON.parse(readFileSync(new URL('../assets/legacy-catalog-v4.json',import.meta.url),'utf8')) as Badge[];
 const removedBadgeIds=new Set(['tokens.10000','tokens.100000']);
 const legacyFestivalDates:Record<string,string>={'new-year':'01-01','spring':'02-17','dragon-boat':'06-19','mid-autumn':'09-25','national-day-cn':'10-01','programmer-day':'10-24'};
-const calendarFile=JSON.parse(readFileSync(new URL('../assets/calendar-2026.json',import.meta.url),'utf8')) as {version:string;timezone:string;dates:Record<string,string>;names:Record<string,string>};
-const currentCalendar={version:calendarFile.version,timezone:calendarFile.timezone,dates:calendarFile.dates,names:calendarFile.names};
-const festivalDates=currentCalendar.dates;
+interface FestivalCalendar {version:string;timezone:string;dates:Record<string,string>;names:Record<string,string>;}
+function readCalendar(file:URL):FestivalCalendar {
+ const {version,timezone,dates,names}=JSON.parse(readFileSync(file,'utf8')) as FestivalCalendar;
+ return {version,timezone,dates,names};
+}
+const calendar2026=readCalendar(new URL('../assets/calendar-2026.json',import.meta.url));
+const calendar2027=readCalendar(new URL('../assets/calendar-2027.json',import.meta.url));
+const currentCalendar:FestivalCalendar={version:'CN-GLOBAL-2026-2027-v3',timezone:calendar2026.timezone,dates:{},names:{}};
+for(const season of [calendar2026,calendar2027]){
+ for(const [key,date] of Object.entries(season.dates)){
+  const id='festival.'+key+'.'+date.slice(0,4);
+  currentCalendar.dates[id]=date;
+  currentCalendar.names[id]=season.names[key]!;
+ }
+}
 const metaSchema=z.strictObject({origin:z.literal('subagent').optional(),inheritedEventCount:z.number().int().nonnegative().safe().optional(),parentSession:z.string().min(1).max(256).optional(),createdAt:z.number().int().nonnegative().safe().optional()});
 const minimalMeta=(meta:unknown)=>{const value=z.record(z.string(),z.unknown()).parse(meta);return metaSchema.parse(Object.fromEntries(Object.entries(value).filter(([key])=>['origin','inheritedEventCount','parentSession','createdAt'].includes(key))));};
 const idSchema=z.string().min(1).max(512);const integer=z.number().int().nonnegative().safe();
@@ -67,19 +80,24 @@ const featureSchema=z.strictObject({human:z.boolean().optional(),visible:z.boole
 const factTypes=['turn/start','turn/end','user/message','assistant/message','assistant/attempt','compaction/summary','tool/call','tool/result','request/header','compaction/start','compaction/end'] as const;
 const calendarSchema=z.union([
  z.strictObject({version:z.literal('CN-2026-v1'),dates:z.record(z.string(),z.string())}),
- z.strictObject({version:z.literal('CN-GLOBAL-2026-v2'),timezone:z.literal('Asia/Shanghai'),dates:z.record(z.string(),z.string().regex(/^\d{4}-\d{2}-\d{2}$/)),names:z.record(z.string(),z.string())})
+ z.strictObject({version:z.enum(['CN-GLOBAL-2026-v2','CN-GLOBAL-2026-2027-v3']),timezone:z.literal('Asia/Shanghai'),dates:z.record(z.string(),z.string().regex(/^\d{4}-\d{2}-\d{2}$/)),names:z.record(z.string(),z.string())})
 ]);
-const backupFields={rulesVersion:z.union([z.literal(1),z.literal(2),z.literal(3),z.literal(4)]),calendar:calendarSchema,artworkCatalogHash:z.string().regex(/^[a-f0-9]{64}$/),profile:idSchema,timezone:z.string().min(1).max(100),facts:z.array(z.strictObject({id:idSchema,session:idSchema,seq:integer,time:integer,type:z.enum(factTypes),feature:featureSchema})).max(200000),sessions:z.array(z.strictObject({id:idSchema,meta:z.string().max(2048)})).max(50000),operations:z.array(z.strictObject({id:idSchema,session:idSchema,done:z.boolean(),time:integer,clock:integer,device:idSchema,refs:z.array(idSchema).max(10000)})).max(100000),awards:z.array(z.strictObject({id:idSchema,time:integer})).max(1000),ocean:oceanBackupSchema.optional()};
+const backupFields={rulesVersion:z.union([z.literal(1),z.literal(2),z.literal(3),z.literal(4),z.literal(5)]),calendar:calendarSchema,artworkCatalogHash:z.string().regex(/^[a-f0-9]{64}$/),profile:idSchema,timezone:z.string().min(1).max(100),facts:z.array(z.strictObject({id:idSchema,session:idSchema,seq:integer,time:integer,type:z.enum(factTypes),feature:featureSchema})).max(200000),sessions:z.array(z.strictObject({id:idSchema,meta:z.string().max(2048)})).max(50000),operations:z.array(z.strictObject({id:idSchema,session:idSchema,done:z.boolean(),time:integer,clock:integer,device:idSchema,refs:z.array(idSchema).max(10000)})).max(100000),awards:z.array(z.strictObject({id:idSchema,time:integer})).max(1000),ocean:oceanBackupSchema.optional()};
 const backupSchema=z.discriminatedUnion('schema',[
  z.strictObject({...backupFields,schema:z.union([z.literal(1),z.literal(2),z.literal(3),z.literal(4)]),preferences:storedPreferencesSchema.optional()}),
- z.strictObject({...backupFields,schema:z.literal(5),preferences:preferencesSchema,ocean:oceanBackupSchema}),
+ z.strictObject({...backupFields,schema:z.union([z.literal(5),z.literal(6)]),preferences:preferencesSchema,ocean:oceanBackupSchema}),
 ]);
 const identity=(badges:Badge[])=>hash(JSON.stringify(badges.map(({id,family,threshold})=>({id,family,threshold}))));
 const catalogHash=identity(catalog);
-const v2CatalogHash=identity(legacyCatalog);
-const v3CatalogHash=identity(v3Catalog);
 const v1Catalog=legacyCatalog.map(b=>({...b,id:b.family==='dialogues'?b.id.replace('dialogues.','tasks.'):b.id,family:b.family==='dialogues'?'tasks':b.family}));
-const v1CatalogHash=identity(v1Catalog);
+const initialCalendar={version:'CN-2026-v1',dates:legacyFestivalDates};
+const backupRevisions={
+ 1:{catalog:v1Catalog,hash:identity(v1Catalog),calendar:initialCalendar},
+ 2:{catalog:legacyCatalog,hash:identity(legacyCatalog),calendar:initialCalendar},
+ 3:{catalog:v3Catalog,hash:identity(v3Catalog),calendar:calendar2026},
+ 4:{catalog:v4Catalog,hash:identity(v4Catalog),calendar:calendar2026},
+ 5:{catalog,hash:catalogHash,calendar:currentCalendar}
+};
 const equalMetadata=(a:unknown,b:unknown):boolean=>{
  if(a===b)return true;
  if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)||Array.isArray(b))return false;
@@ -111,15 +129,15 @@ export class Engine {
   const stored=this.config('profile');if(stored&&stored!==options.profileId)throw new Error('profile mismatch');
   const zone=this.config('timezone');if(zone&&zone!==options.timezone)throw new Error('timezone conflict; export before migration');
   const version=this.config('rulesVersion');
-  if(version!==undefined&&!['1','2','3','4'].includes(version))throw new Error('unsupported ledger rules version');
+  if(version!==undefined&&!['1','2','3','4','5'].includes(version))throw new Error('unsupported ledger rules version');
   const obsoleteGrants=this.db.prepare("SELECT COUNT(*) n FROM awards WHERE id IN ('tokens.10000','tokens.100000')").get()?.n;
-  if(version!=='4'||obsoleteGrants){
+  if(version!=='5'||obsoleteGrants){
    // Snapshot before changing any version or catalog-dependent grant state, including empty v2 ledgers.
-   if(existed){const folder=join(dirname(file),'backups');mkdirSync(folder,{recursive:true,mode:0o700});const backup=join(folder,(version==='4'?'before-catalog-v4-':'before-rules-v4-')+Date.now()+'-'+randomUUID()+'.sqlite');this.db.prepare('VACUUM INTO ?').run(backup);chmodSync(backup,0o600);}
+   if(existed){const folder=join(dirname(file),'backups');mkdirSync(folder,{recursive:true,mode:0o700});const backup=join(folder,(version==='5'?'before-catalog-v5-':'before-rules-v5-')+Date.now()+'-'+randomUUID()+'.sqlite');this.db.prepare('VACUUM INTO ?').run(backup);chmodSync(backup,0o600);}
    this.db.exec('BEGIN IMMEDIATE');try{
-    if(version!=='2'&&version!=='3'&&version!=='4')this.db.exec("DELETE FROM awards WHERE id LIKE 'tasks.%' OR id LIKE 'hidden.%'");
+    if(version===undefined||version==='1')this.db.exec("DELETE FROM awards WHERE id LIKE 'tasks.%' OR id LIKE 'hidden.%'");
     for(const id of removedBadgeIds)this.db.prepare('DELETE FROM awards WHERE id=?').run(id);
-    this.setConfig('rulesVersion','4');this.db.exec('COMMIT');
+    this.setConfig('rulesVersion','5');this.db.exec('COMMIT');
    }catch(error){this.db.exec('ROLLBACK');throw error;}
   }
   this.setConfig('profile',options.profileId);this.setConfig('timezone',options.timezone);this.deviceId=this.config('device')??randomUUID();this.setConfig('device',this.deviceId);
@@ -157,6 +175,7 @@ export class Engine {
  view():LedgerView {
   // Repeated historical scans share civil-date conversions within one immutable evidence view.
   const dateCache=new Map<number,string>();const localDate=(time:number):string=>{let value=dateCache.get(time);if(value===undefined){value=this.date(time);dateCache.set(time,value);}return value;};
+  const now=this.now();const todayDate=localDate(now);
   const facts=this.facts();const metas=new Map((this.db.prepare('SELECT * FROM sessions').all() as unknown as {id:string;meta:string}[]).map(s=>[s.id,JSON.parse(s.meta) as Meta]));
   const active=new Map<string,number>();const interactions=new Map<string,Fact[]>();const sessions=new Map<string,Fact[]>();let tokens=0,missingUsage=0;
   const warnings:string[]=[];let future=false,legacyClosure=false;const rounds:Round[]=[];
@@ -170,15 +189,16 @@ export class Engine {
      if(start&&start.feature.turn!==undefined&&f.feature.turn===start.feature.turn&&inputs.length&&reply){
       if(f.feature.completed===undefined)legacyClosure=true;
       const time=Math.max(f.time,reply.time,...inputs.map(i=>i.time));
-      if(time>this.now()+300000)future=true;
+      if(time>now+300000)future=true;
       else if(f.feature.completed===true)rounds.push({id:start.id,session:id,startSeq:start.seq,turn:start.feature.turn,endSeq:f.seq,time,inputs});
      }start=undefined;reply=undefined;inputs=[];
     }
     if(f.type==='turn/start'||f.type==='turn/end')pending=[];
     if(f.type==='user/message'&&f.feature.human&&!isChild)pending.push(f);
     if(pending.length&&(f.feature.visible||f.type==='tool/result'&&f.feature.success)){
-     for(const input of pending){if(input.time>this.now()+300000){future=true;continue;}
-     const d=localDate(input.time);active.set(d,Math.min(active.get(d)??Infinity,f.time));
+     for(const input of pending){const d=localDate(input.time);
+     if(Math.max(input.time,f.time)>now+300000||d>todayDate){future=true;continue;}
+     active.set(d,Math.min(active.get(d)??Infinity,Math.max(input.time,f.time)));
      const a=interactions.get(id)??[];if(!a.some(v=>v.id===input.id))a.push(input);interactions.set(id,a);}pending=[];
     }
    }
@@ -190,7 +210,7 @@ export class Engine {
   let segment:number[]=[];const thresholds=catalog.filter(a=>a.family==='streak').map(a=>a.threshold);const maxWindow=Math.max(...thresholds);
   for(const d of dates){const n=serial(d);if(n!==previous+1)segment=[];run=n===previous+1?run+1:1;previous=n;bestStreak=Math.max(bestStreak,run);segment.push(active.get(d)!);if(segment.length>maxWindow)segment.shift();for(const threshold of thresholds)if(run>=threshold){const at=Math.max(...segment.slice(-threshold));streakTimes.set(threshold,Math.min(streakTimes.get(threshold)??Infinity,at));}}
   const dayProofTimes=[...active.values()].sort((a,b)=>a-b);
-  const today=serial(localDate(this.now()));let streak=0;if(previous>=today-1&&previous<=today){let n=previous;const set=new Set(dates);while(set.has(dateFromSerial(n--)))streak++;}
+  const today=serial(todayDate);let streak=0;if(previous>=today-1&&previous<=today){let n=previous;const set=new Set(dates);while(set.has(dateFromSerial(n--)))streak++;}
   const qualified=new Map<string,number>();
   const award=(id:string,time:number)=>qualified.set(id,Math.min(qualified.get(id)??Infinity,time));
   for(const a of catalog){let at:number|undefined;
@@ -198,7 +218,7 @@ export class Engine {
    if(a.family==='streak'&&bestStreak>=a.threshold)at=streakTimes.get(a.threshold);
    if(a.family==='tokens'&&tokens>=a.threshold){let n=0;at=facts.find(f=>(n+=f.feature.usage??0)>=a.threshold)?.time;}
    if(a.family==='dialogues'&&rounds.length>=a.threshold)at=rounds[a.threshold-1]?.time;
-   if(a.family==='festival'){const key=a.id.split('.')[1]!;const d=festivalDates[key];if(active.has(d))at=active.get(d);}
+   if(a.family==='festival')at=active.get(currentCalendar.dates[a.id]!);
    if(at!==undefined)qualified.set(a.id,at);
   }
   for(const round of rounds){const list=(sessions.get(round.session)??[]).filter(f=>f.seq<=round.endSeq);const humans=list.filter(f=>f.type==='user/message'&&f.feature.human);
@@ -236,14 +256,14 @@ export class Engine {
    }
   }
   const earned:BadgeView[]=[],unearned:BadgeView[]=[];
-  for(const badge of catalog){const {id,name,family,threshold,value,label,asset}=badge;const a={id,name,family,threshold,value,label,asset};const at=qualified.get(id);
+  for(const badge of catalog){const {id,name,family,threshold,value,label,asset}=badge;const a={id,name,family,threshold,value,label,asset,...(family==='festival'?{festivalDate:currentCalendar.dates[id]}:{})};const at=qualified.get(id);
    if(at!==undefined){this.db.prepare('INSERT INTO awards VALUES (?,?) ON CONFLICT(id) DO UPDATE SET time=MIN(time,excluded.time)').run(id,at);const first=Number(this.db.prepare('SELECT time FROM awards WHERE id=?').get(id)?.time??at);earned.push({...a,achievedAt:first,...family==='hidden'?{}:{how:this.how(badge)}});}
    else unearned.push({...a,asset:family==='hidden'?'hidden-placeholder.svg':asset,...family==='hidden'?{}:{how:this.how(badge)}});
   }
   earned.sort((a,b)=>(b.achievedAt??0)-(a.achievedAt??0)||a.id.localeCompare(b.id));
   return {collection:collectionView(dayProofTimes,rounds.map(r=>r.time)),earned,unearned,activeDates:dates,metrics:{days:dates.length,streak,bestStreak,tokens,dialogues:rounds.length,missingUsage},timezone:this.options.timezone,warnings};
  }
- private how(a:Badge):string {switch(a.family){case 'exploration':{const kind=a.id.split('.')[1];if(kind==='tools')return `在正常完成的顶层人类对话中成功使用 ${a.threshold} 种不同工具（不含鲸迹自身）。`;if(kind==='sessions')return `在 ${a.threshold} 个不同会话中完成由你发起的正常对话。`;if(kind==='revisit')return `在同一个会话的 ${a.threshold} 个不同自然日完成正常对话。`;return '成功完成一次上下文压缩后，再次发起并完成正常对话。';}case 'days':return `累计在 ${a.threshold} 个自然日有效使用 DeepSeek Harness。`;case 'streak':return `连续 ${a.threshold} 个自然日有效使用 DeepSeek Harness。`;case 'tokens':return `累计获得完整用量记录的 Token 达到 ${a.threshold.toLocaleString('en-US')}。`;case 'dialogues':return `累计完成 ${a.threshold} 轮有效对话：你发起一次输入，Agent 完成对应回复，自动计 1 轮。`;default:{const key=a.id.split('.')[1]!;return `在 ${festivalDates[key]} ${currentCalendar.names[key]}有效使用一次。`;}}}
+ private how(a:Badge):string {switch(a.family){case 'exploration':{const kind=a.id.split('.')[1];if(kind==='tools')return `在正常完成的顶层人类对话中成功使用 ${a.threshold} 种不同工具（不含鲸迹自身）。`;if(kind==='sessions')return `在 ${a.threshold} 个不同会话中完成由你发起的正常对话。`;if(kind==='revisit')return `在同一个会话的 ${a.threshold} 个不同自然日完成正常对话。`;return '成功完成一次上下文压缩后，再次发起并完成正常对话。';}case 'days':return `累计在 ${a.threshold} 个自然日有效使用 DeepSeek Harness。`;case 'streak':return `连续 ${a.threshold} 个自然日有效使用 DeepSeek Harness。`;case 'tokens':return `累计获得完整用量记录的 Token 达到 ${a.threshold.toLocaleString('en-US')}。`;case 'dialogues':return `累计完成 ${a.threshold} 轮有效对话：你发起一次输入，Agent 完成对应回复，自动计 1 轮。`;default:return `在 ${currentCalendar.dates[a.id]} ${currentCalendar.names[a.id]}有效使用一次。`;}}
  /** Validate a merge in an isolated temporary database before presenting counts. */
  inspect(text:string):MergePreview {const folder=mkdtempSync(join(tmpdir(),'whale-trail-merge-'));let stage:Engine|undefined;try{
   stage=new Engine(join(folder,'ledger.sqlite'),this.options);stage.import(this.export());const before=stage.view();const facts=Number(stage.db.prepare('SELECT COUNT(*) AS n FROM facts').get()?.n);
@@ -256,7 +276,7 @@ export class Engine {
  /** One transaction yields a portable fact package; legacy manual operations are never exported. */
  export():string {
   return this.atomic(()=>{const view=this.view();this.initializeTank(view);
-   const payload=JSON.stringify({schema:5,rulesVersion:4,preferences:this.preferences(view),calendar:currentCalendar,artworkCatalogHash:catalogHash,profile:this.options.profileId,timezone:this.options.timezone,facts:this.facts(),sessions:this.backupSessions(),operations:[],awards:this.db.prepare('SELECT * FROM awards').all(),ocean:this.ocean.export()});
+   const payload=JSON.stringify({schema:6,rulesVersion:5,preferences:this.preferences(view),calendar:currentCalendar,artworkCatalogHash:catalogHash,profile:this.options.profileId,timezone:this.options.timezone,facts:this.facts(),sessions:this.backupSessions(),operations:[],awards:this.db.prepare('SELECT * FROM awards').all(),ocean:this.ocean.export()});
    return JSON.stringify({format:'dshbadge',checksum:hash(payload),payload});
   });
  }
@@ -266,13 +286,12 @@ export class Engine {
   if(text.length>50*1024*1024)throw new Error('backup too large');const box=z.strictObject({format:z.literal('dshbadge'),checksum:z.string(),payload:z.string()}).parse(JSON.parse(text));
   if(box.format!=='dshbadge'||typeof box.payload!=='string'||hash(box.payload)!==box.checksum)throw new Error('backup checksum mismatch');
   const data=backupSchema.parse(JSON.parse(box.payload));const legacy=data.rulesVersion===1;
-  const expectedCalendar=data.rulesVersion>=3?currentCalendar:{version:'CN-2026-v1',dates:legacyFestivalDates};
-  const expectedHash=data.rulesVersion===1?v1CatalogHash:data.rulesVersion===2?v2CatalogHash:data.rulesVersion===3?v3CatalogHash:catalogHash;
-  const expectedRules=data.schema===5?4:data.schema;
-  if(expectedRules!==data.rulesVersion||data.profile!==this.options.profileId||data.timezone!==this.options.timezone||!equalMetadata(data.calendar,expectedCalendar)||data.artworkCatalogHash!==expectedHash)throw new Error('backup profile, timezone or rules mismatch');
-  if((data.rulesVersion===4)!==(data.preferences!==undefined))throw new Error('backup preferences version mismatch');
+  const revision=backupRevisions[data.rulesVersion];
+  const expectedRules=data.schema>=5?data.schema-1:data.schema;
+  if(expectedRules!==data.rulesVersion||data.profile!==this.options.profileId||data.timezone!==this.options.timezone||!equalMetadata(data.calendar,revision.calendar)||data.artworkCatalogHash!==revision.hash)throw new Error('backup profile, timezone or rules mismatch');
+  if((data.rulesVersion>=4)!==(data.preferences!==undefined))throw new Error('backup preferences version mismatch');
   if(!legacy&&data.operations.length)throw new Error('manual operations are not supported');
-  const sourceCatalog=data.rulesVersion===1?v1Catalog:data.rulesVersion===2?legacyCatalog:data.rulesVersion===3?v3Catalog:catalog;
+  const sourceCatalog=revision.catalog;
   for(const award of data.awards)if(!sourceCatalog.some(b=>b.id===award.id))throw new Error('invalid award');
   let legacyChapters:Set<string>|undefined;
   if(recoverLegacyDecor && data.schema===4 && !data.ocean) {
@@ -289,13 +308,13 @@ export class Engine {
    for(const f of data.facts)this.admitFact(f);
    for(const a of data.awards){const entry=sourceCatalog.find(c=>c.id===a.id)!;
     // V1 confirmations and cached dialogue/hidden awards never substitute for completed-round proof.
-    if(entry.family==='tasks'||entry.family==='hidden'||entry.family==='dialogues'||entry.family==='exploration')continue;
+    if(['tasks','hidden','dialogues','exploration','festival'].includes(entry.family))continue;
     if(removedBadgeIds.has(a.id))continue;
     this.db.prepare('INSERT INTO awards VALUES (?,?) ON CONFLICT(id) DO UPDATE SET time=MIN(time,excluded.time)').run(a.id,a.time);
    }
    const view=this.view();
    this.initializeTank(view);
-   if(data.rulesVersion===4 && data.ocean) this.ocean.import(data.ocean,view);
+   if(data.rulesVersion>=4 && data.ocean) this.ocean.import(data.ocean,view);
    if(legacyChapters) this.ocean.grandfather(view,this.now(),data.preferences?.aquarium.selected??[],legacyChapters);
    if(data.preferences && this.config('preferences')===undefined)
     this.setConfig('preferences',JSON.stringify(validatePreferences(data.preferences,view.collection.unlockedDecor,false)));

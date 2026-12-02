@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
 import {Engine} from '../src/engine.ts';
+import {asV4} from './legacy-backup.mjs';
 import {WELCOME_COINS,fishCoinRate,legacyFishCoinRate,tankCoinRate,COIN_HOUR,projectedBalance} from '../src/economy.ts';
 import {CHAPTERS} from '../src/collection.ts';
 import {SHOP_ITEMS,legacyShopPrices} from '../src/shop-catalog.ts';
@@ -34,7 +35,7 @@ function setFish(e,ids) {
 }
 function oldBackup(e) {
   const data=JSON.parse(JSON.parse(e.export()).payload);
-  data.schema=4;
+  asV4(data,4);
   data.preferences.card={badgeIds:[],signature:'旧版收藏'};
   delete data.ocean;
   data.preferences.aquarium.selected=['c1-whale','c1-shell'];
@@ -126,6 +127,52 @@ test('the owning profile can wear its earned holiday exhibit after the festival;
   assert.ok(after.equipped.includes(other.id));assert.ok(!after.equipped.includes(old.id));
   e.equipItem(old.id,false);assert.deepEqual(e.economy(),after);
   const f=open('copy');f.import(e.export());assert.deepEqual(f.economy(),after);
+});
+
+test('each festival vintage requires its own badge, and both collections remain usable after their season', t=>{
+  const {open,clock}=setup(t), account=open();
+  const day=year=>JSON.parse(readFileSync('assets/calendar-'+year+'.json','utf8')).dates.spring;
+  const first=Date.parse(day(2026)+'T04:00:00Z');
+  clock.t=first+100;earn(account,first,'spring-2026');
+  setFish(account,CHAPTERS[0].rewards);
+  clock.t+=10*24*COIN_HOUR;
+  account.buyItem('spring-lamp');
+  assert.throws(()=>account.buyItem('coral-lion-2027'),/徽章/);
+  const next=Date.parse(day(2027)+'T04:00:00Z');
+  clock.t=next+100;earn(account,next,'spring-2027');
+  const before=account.economy().balance;
+  account.buyItem('coral-lion-2027');
+  assert.equal(before-account.economy().balance,1480);
+  clock.t=Date.parse('2028-01-15T04:00:00Z');
+  account.equipItem('coral-lion-2027',true);
+  assert.ok(account.economy().equipped.includes('coral-lion-2027'));
+  account.equipItem('spring-lamp',true);
+  assert.ok(account.economy().owned.includes('coral-lion-2027'));
+  assert.ok(!account.economy().equipped.includes('coral-lion-2027'));
+  const restored=open('restore');restored.import(account.export());restored.import(account.export());
+  assert.deepEqual(restored.economy(),account.economy());
+
+  const late=open('2027-only');
+  earn(late,next,'only-2027');
+  assert.throws(()=>late.buyItem('spring-lamp'),/徽章/);
+});
+
+test('the three 2027 annual editions follow profile time at both year boundaries and stay placeable in 2028', t=>{
+  const {open,clock}=setup(t),e=open();
+  clock.t=Date.parse('2026-01-01T00:00:01+08:00');earn(e,clock.t-100);setFish(e,CHAPTERS[0].rewards);
+  const editions=SHOP_ITEMS.filter(item=>item.startsOn==='2027-01-01');
+  assert.deepEqual(editions.map(x=>x.id),['orrery-2027','voyager-sextant-2027','horn-beacon-2027']);
+  assert.equal(editions[0].price,6800);
+  clock.t=Date.parse('2026-12-31T23:59:59.999+08:00');
+  for(const item of editions)assert.throws(()=>e.buyItem(item.id),/日期/);
+  clock.t++;
+  e.buyItem(editions[0].id);e.equipItem(editions[0].id,true);
+  clock.t=Date.parse('2027-12-31T23:59:59.999+08:00');e.buyItem(editions[1].id);
+  clock.t++;assert.throws(()=>e.buyItem(editions[2].id),/日期/);
+  e.equipItem(editions[1].id,true);
+  const opened=open('copy');opened.import(e.export());
+  assert.deepEqual(opened.economy(),e.economy());
+  assert.deepEqual(e.economy().equipped.sort(),editions.slice(0,2).map(x=>x.id).sort());
 });
 
 test('two devices that spent the same balance on different items surface a reversible merge conflict',t=>{

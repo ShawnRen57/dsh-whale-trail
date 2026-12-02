@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {asV4,calendar2026} from './legacy-backup.mjs';
 import assert from 'node:assert/strict';
 import {mkdtempSync,readFileSync,readdirSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -57,7 +58,7 @@ test('twenty chapters unlock the current catalogue and old full layouts retain a
   assert.deepEqual(e.preferences(),expected);
   const data=unpack(e.export());
   assert.deepEqual(data.preferences,expected);
-  data.schema=4;
+  asV4(data);
   data.preferences=old;
   restored.import(pack(data));
   assert.deepEqual(restored.preferences(),expected);
@@ -95,7 +96,7 @@ test('schema 4 backups drop the retired card, preserve wallet and evidence, and 
   a.buyItem(decor.id);
   a.equipItem(decor.id,true);
   const legacy=unpack(a.export());
-  legacy.schema=4;
+  asV4(legacy);
   legacy.preferences.card={badgeIds:['days.1','days.3','days.7','dialogues.1','dialogues.10'],signature:'private signature'};
   const backup=pack(legacy);
   b.inspect(backup);
@@ -106,7 +107,7 @@ test('schema 4 backups drop the retired card, preserve wallet and evidence, and 
   assert.deepEqual(b.economy().equipped,[decor.id]);
   assert.equal(b.economy().balance,a.economy().balance);
   const merged=b.export();
-  assert.equal(unpack(merged).schema,5);
+  assert.equal(unpack(merged).schema,6);
   assert.ok(!merged.includes('private signature'));
   b.import(backup);
   assert.equal(b.export(),merged);
@@ -121,8 +122,8 @@ test('schema 4 backups drop the retired card, preserve wallet and evidence, and 
  }finally{a.close();b.close();clean.close();}
 });
 test('frozen genuine v3 identity imports without resetting preferences and upgrade snapshots evidence once',()=>{
- const e=make();e.ingest('s',round());e.setPreferences({aquarium:{...e.preferences().aquarium,density:61}});const p=unpack(e.export());p.schema=3;p.rulesVersion=3;delete p.preferences;const old=JSON.parse(readFileSync('assets/legacy-catalog-v3.json','utf8'));p.artworkCatalogHash=createHash('sha256').update(JSON.stringify(old.map(({id,family,threshold})=>({id,family,threshold})))).digest('hex');p.awards=p.awards.filter(x=>old.some(y=>y.id===x.id));e.import(pack(p));assert.equal(e.preferences().aquarium.density,61);p.artworkCatalogHash='f'.repeat(64);assert.throws(()=>e.import(pack(p)),/mismatch/);
- e.db.prepare("UPDATE config SET value='3' WHERE key='rulesVersion'").run();const file=e.file;e.close();const next=new Engine(file,{profileId:'test',timezone:'Asia/Shanghai',now:()=>now});assert.equal(next.view().metrics.dialogues,1);assert.equal(readdirSync(join(file,'..','backups')).filter(x=>x.startsWith('before-rules-v4-')).length,1);next.close();const again=new Engine(file,{profileId:'test',timezone:'Asia/Shanghai',now:()=>now});assert.equal(readdirSync(join(file,'..','backups')).length,1);again.close();
+ const e=make();e.ingest('s',round());e.setPreferences({aquarium:{...e.preferences().aquarium,density:61}});const p=unpack(e.export());p.schema=3;p.rulesVersion=3;p.calendar=calendar2026;delete p.preferences;const old=JSON.parse(readFileSync('assets/legacy-catalog-v3.json','utf8'));p.artworkCatalogHash=createHash('sha256').update(JSON.stringify(old.map(({id,family,threshold})=>({id,family,threshold})))).digest('hex');p.awards=p.awards.filter(x=>old.some(y=>y.id===x.id));e.import(pack(p));assert.equal(e.preferences().aquarium.density,61);p.artworkCatalogHash='f'.repeat(64);assert.throws(()=>e.import(pack(p)),/mismatch/);
+ e.db.prepare("UPDATE config SET value='3' WHERE key='rulesVersion'").run();const file=e.file;e.close();const next=new Engine(file,{profileId:'test',timezone:'Asia/Shanghai',now:()=>now});assert.equal(next.view().metrics.dialogues,1);assert.equal(readdirSync(join(file,'..','backups')).filter(x=>x.startsWith('before-rules-v5-')).length,1);next.close();const again=new Engine(file,{profileId:'test',timezone:'Asia/Shanghai',now:()=>now});assert.equal(readdirSync(join(file,'..','backups')).length,1);again.close();
 });
 
 test('imported display settings preserve an existing local choice while old backups never reset it',()=>{
@@ -133,7 +134,7 @@ test('late session metadata excludes inherited and child evidence without rewrit
  const x=make();x.ingest('child',round(0,1,undefined,['write']));x.ingest('child',[],{origin:'subagent'});assert.equal(ids(x).includes('exploration.tools.1'),false);x.close();
 });
 test('rescanning old v3 tool facts enriches missing pairing coordinates without altering evidence',()=>{
- const e=make();const source=make();source.ingest('chat',round(0,1,undefined,['read']));const p=unpack(source.export());p.schema=3;p.rulesVersion=3;delete p.preferences;p.artworkCatalogHash=createHash('sha256').update(JSON.stringify(JSON.parse(readFileSync('assets/legacy-catalog-v3.json','utf8')).map(({id,family,threshold})=>({id,family,threshold})))).digest('hex');p.awards=p.awards.filter(x=>!x.id.startsWith('exploration.'));for(const f of p.facts){delete f.feature.callId;delete f.feature.step;delete f.feature.verifiedSuccess;if(f.type==='tool/call')delete f.feature.turn;}e.import(pack(p));assert.equal(ids(e).includes('exploration.tools.1'),false);e.ingest('chat',round(0,1,undefined,['read']));assert.ok(ids(e).includes('exploration.tools.1'));e.import(pack(p));assert.ok(ids(e).includes('exploration.tools.1'));e.close();source.close();
+ const e=make();const source=make();source.ingest('chat',round(0,1,undefined,['read']));const p=unpack(source.export());p.schema=3;p.rulesVersion=3;p.calendar=calendar2026;delete p.preferences;p.artworkCatalogHash=createHash('sha256').update(JSON.stringify(JSON.parse(readFileSync('assets/legacy-catalog-v3.json','utf8')).map(({id,family,threshold})=>({id,family,threshold})))).digest('hex');p.awards=p.awards.filter(x=>!x.id.startsWith('exploration.'));for(const f of p.facts){delete f.feature.callId;delete f.feature.step;delete f.feature.verifiedSuccess;if(f.type==='tool/call')delete f.feature.turn;}e.import(pack(p));assert.equal(ids(e).includes('exploration.tools.1'),false);e.ingest('chat',round(0,1,undefined,['read']));assert.ok(ids(e).includes('exploration.tools.1'));e.import(pack(p));assert.ok(ids(e).includes('exploration.tools.1'));e.close();source.close();
 });
 
 test('unknown tool identity, missing explicit success and mismatched coordinates never count as exploration',()=>{

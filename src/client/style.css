@@ -62,25 +62,12 @@
 /* Contain the negative background layer within the native conversation. */
 [data-slot="main.conversation"] > [data-phase="hero"]:has(> [data-whale-trail-backdrop]){isolation:isolate}
 
-/* Bright title and native workspace controls over deep water, confined to the live 3D hero. */
-[data-phase="hero"]:has([data-vivarium-deep]) [data-composer-seat] [class*="headline" i],
-[data-phase="hero"]:has([data-vivarium-deep]) [data-composer-seat] [class*="titleGroup" i] > :first-child {
-  color: #f5fcff;
-  text-shadow: 0 1px 4px #0d374a;
-}
 [data-phase="hero"]:has([data-vivarium-deep]) [class*="heroWorkspaceRow" i] button {
   background-color: #e6f3f3;
   color: #15394c;
   border-radius: 8px;
 }
 
-[data-phase="hero"]:has([data-vivarium-deep]) [data-composer-seat] [class*="fishHitbox" i] svg { color:#f5fcff; }
-
-/* Dark ink stays readable where the pixel tank's sunlit water meets the native title. */
-[data-phase="hero"]:has([data-aquarium-view="pixel"]:not([hidden])) [data-composer-seat] :is([class*="headline" i], [class*="titleGroup" i] > :first-child, [class*="fishHitbox" i] svg) {
-  color: #16384c;
-  text-shadow: 0 1px 2px #d5f6ec;
-}
 [data-phase="hero"]:has([data-aquarium-view="pixel"]:not([hidden])) [class*="heroWorkspaceRow" i] button {
   background-color: #ecfaf4;
   color: #16384c;
@@ -118,6 +105,7 @@
 .wt-product button,.wt-work-presets button,.wt-shop-shelves button,.wt-tank-modes button,.wt-shop-start button{font:inherit;cursor:pointer;border:1px solid #a2bdb1;color:#22493f;background:#edf5eb;border-radius:4px;padding:5px 10px}.wt-shop button:disabled{opacity:.55;cursor:default}
 .wt-shop-shelves,.wt-tank-modes{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:18px 0 12px}
 .wt-shop-shelves button[aria-pressed=true],.wt-tank-modes button[aria-pressed=true]{background:#174653;color:#fff6d3;border-color:#174653}.wt-tank-modes{margin:0 0 16px}.wt-tank-modes small{color:var(--wt-muted,#58666a)}
+.wt-edition-filter{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:12px}.wt-edition-filter select{font:inherit;color:inherit;background:var(--dsw-specific-input-major,Canvas);border:1px solid var(--dsw-alias-border-primary,#8caaaa);border-radius:4px;padding:3px 7px}
 .wt-shop-status{min-height:0;margin:6px 0 12px;font-size:12px}.wt-shop-status:empty{display:none}
 .wt-shop-start,.wt-work-method{font-size:12px;color:var(--wt-muted,#58666a)}.wt-shop-start button{padding:2px 6px}
 .wt-shop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:12px}.wt-product{border:1px solid #9daea761;border-radius:6px;overflow:hidden;display:flex;flex-direction:column;min-width:0}.wt-product-art{position:relative;aspect-ratio:2.2;background:#dbece4;overflow:hidden}.wt-product-art>span:last-child:not(:first-child){position:absolute;bottom:5px;right:6px;background:#0b3e43;color:#fff5d5;font-size:11px;padding:1px 5px;border-radius:2px}
@@ -204,7 +192,11 @@
   button[aria-haspopup]:has(+ [data-slot="conversation.hero.workspace"]),
   [data-slot="conversation.hero.agentPreset"] button[aria-haspopup]
 ):is(:hover,[aria-expanded="true"]) { background-color:#c9e9dc; }
-[data-whale-composer][data-phase="hero"] [data-slot="conversation.hero.brand.mark"] :is(svg,img) {
-  color:#f0fff3;
-  filter:drop-shadow(1px 0 0 #205369) drop-shadow(-1px 0 0 #205369) drop-shadow(0 2px 0 #205369);
+/* Harness owns the whale path, headline typography, hover animation and preview pill.
+   Both the shipped fallback SVG and the headline consume this native colour token. */
+[data-phase="hero"]:has(> [data-whale-trail-backdrop]) :is(
+  [class$="_headline"]:has(> [class$="_fishHitbox"]),
+  div:has(> span > [data-slot="conversation.hero.brand.mark"])
+) {
+  --dsw-alias-label-primary: #fff;
 }

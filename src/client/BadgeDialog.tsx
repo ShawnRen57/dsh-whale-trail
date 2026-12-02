@@ -19,7 +19,23 @@ export interface InstrumentStatus {economy:EconomyView;badgeCount:number;profile
 export interface Api {saveAquarium?(settings:Preferences['aquarium']):Promise<Snapshot>;aquariumStatus():Promise<InstrumentStatus>;buyItem(itemId:string):Promise<Snapshot>;equipItem(itemId:string,equipped:boolean):Promise<Snapshot>;snapshot():Promise<Snapshot>;savePreferences(preferences:Preferences):Promise<Snapshot>;savePreviewAquarium(aquarium:Preferences['aquarium']):Promise<Snapshot>;backup():Promise<string>;inspect(text:string):Promise<MergePreview>;restore(text:string):Promise<Snapshot>;}
 const families=['days','streak','tokens','dialogues','exploration','festival','hidden'] as const;
 const hiddenPlaceholder='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><circle cx="128" cy="128" r="117" fill="#f1f0ec" stroke="#9ba3af" stroke-width="7"/><circle cx="128" cy="128" r="102" fill="none" stroke="#b6bbc3" stroke-width="2" stroke-dasharray="4 6"/><path d="M101 102a27 27 0 1 1 43 22c-12 8-16 10-16 26" fill="none" stroke="#9099a6" stroke-width="12" stroke-linecap="round"/><circle cx="128" cy="176" r="7" fill="#9099a6"/><path d="M50 187q78 42 156 0" fill="none" stroke="#b6bbc3" stroke-width="3"/></svg>');
-function how(b:BadgeView,copy:Copy):string|undefined {if(!b.how)return;if(copy.title==='我的徽章')return b.how;const n=b.threshold.toLocaleString('en-US');if(b.family==='exploration'){if(b.id.startsWith('exploration.tools.'))return `Successfully use ${n} different tools in completed human–Agent rounds.`;if(b.id.startsWith('exploration.sessions.'))return `Complete human–Agent rounds in ${n} different conversations.`;if(b.id.startsWith('exploration.revisit.'))return `Complete human–Agent rounds in one conversation on ${n} different days.`;return 'Successfully compact context, then start and complete another human–Agent round.';}return ({days:copy.howDays,streak:copy.howStreak,tokens:copy.howTokens,dialogues:copy.howDialogues,festival:copy.howFestival} as Record<string,string>)[b.family]?.replaceAll('{n}',n).replaceAll('{name}',b.name);}
+function how(b:BadgeView,copy:Copy):string|undefined {
+ if (!b.how || copy.title === '我的徽章') return b.how;
+ if (b.family === 'festival') {
+   return b.festivalDate
+     ? `Use Harness on ${b.festivalDate} (${b.label}).`
+     : copy.howFestival.replace('{name}',b.label).replace('{n}',String(b.threshold));
+ }
+ const n = b.threshold.toLocaleString('en-US');
+ if (b.family === 'exploration') {
+   if (b.id.startsWith('exploration.tools.')) return `Successfully use ${n} different tools in completed human–Agent rounds.`;
+   if (b.id.startsWith('exploration.sessions.')) return `Complete human–Agent rounds in ${n} different conversations.`;
+   if (b.id.startsWith('exploration.revisit.')) return `Complete a round in the same conversation on ${n} different calendar days.`;
+   return 'Successfully compact context, then start and complete another human–Agent round.';
+ }
+ const descriptions:Record<string,string> = {days:copy.howDays,streak:copy.howStreak,tokens:copy.howTokens,dialogues:copy.howDialogues};
+ return descriptions[b.family]?.replaceAll('{n}',n);
+}
 /** Locked hidden badges intentionally receive no artwork URL or unlock text. */
 export function BadgeCard({badge,art,copy,zone}:{badge:BadgeView;art:Record<string,string>;copy:Copy;zone:string}){
  const [show,setShow]=useState(false);const tip=useRef<HTMLDivElement>(null);const item=useRef<HTMLDivElement>(null);const locked=badge.achievedAt===undefined;const secret=badge.family==='hidden';
@@ -42,7 +58,12 @@ export function BadgeDialog({api,copy,onClose,initialTab='badges'}:{api:Api;copy
  useEffect(()=>{alive.current=true;void load();return()=>{alive.current=false;};},[api]);
  useModalLayer(panel,true,onClose);
  const action=async(run:()=>Promise<void>)=>{epoch.current++;setBusy(true);setMessage('');try{await run();}catch{if(alive.current)setMessage(copy.operationFailed);}finally{if(alive.current)setBusy(false);}};
- const groups=data?families.map(f=>({family:f,badges:data.unearned.filter(b=>b.family===f)})):[];
+ const groups = data ? families.flatMap(family => {
+   const badges = data.unearned.filter(badge => badge.family === family);
+   if (family !== 'festival') return [{label:copy[family],badges}];
+   const years = [...new Set(badges.map(badge => badge.threshold))].sort((a,b) => b-a);
+   return years.map(year => ({label:copy.festival+' · '+year,badges:badges.filter(badge => badge.threshold === year)}));
+ }) : [];
  const [preview,setPreview]=useState(false);
  const [editing,setEditing]=useState<Preferences['aquarium']>();
  const pendingEdits=useRef(0),editVersion=useRef(0);
@@ -82,7 +103,7 @@ export function BadgeDialog({api,copy,onClose,initialTab='badges'}:{api:Api;copy
    {data.earned.length?<div className="wt-grid">{data.earned.map(b=><BadgeCard key={b.id} badge={b} art={data.art} copy={copy} zone={data.timezone}/>)}</div>:<div className="wt-empty"><span aria-hidden="true">～</span><p>{copy.empty}</p><small>{copy.emptyHint}</small></div>}
   </section>
   <section aria-labelledby="wt-unearned"><div className="wt-section-heading"><h2 id="wt-unearned">{copy.unearned}</h2><span>{data.unearned.length}</span></div>
-   {groups.filter(g=>g.badges.length).map(g=><section className="wt-family" key={g.family} aria-label={copy[g.family]}><h3>{copy[g.family]}<span>{g.badges.length}</span></h3><div className="wt-grid">{g.badges.map(b=><BadgeCard key={b.id} badge={b} art={data.art} copy={copy} zone={data.timezone}/>)}</div></section>)}
+   {groups.filter(g=>g.badges.length).map(g=><section className="wt-family" key={g.label} aria-label={g.label}><h3>{g.label}<span>{g.badges.length}</span></h3><div className="wt-grid">{g.badges.map(b=><BadgeCard key={b.id} badge={b} art={data.art} copy={copy} zone={data.timezone}/>)}</div></section>)}
   </section>
   </>}
   {tab==='collection'&&<VoyageCollection collection={data.collection} localPreview={!!data.previewAquarium} english={copy.title!=='我的徽章'} onAquarium={()=>setTab('aquarium')}/>}

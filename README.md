@@ -2,7 +2,7 @@
 
 鲸迹把你在 DeepSeek Harness 里的日常对话变成一座像素水族馆。第一次完成一轮对话，就能解锁小蓝鲸和小丑鱼。随着使用天数和对话轮次增长，珊瑚礁里会迎来更多热带鱼，深水区里也会出现蓝鲸和鲸鲨。
 
-**当前版本 v2.0.0** · [下载安装包](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v2.0.0/dsh-whale-trail-2.0.0.tgz) · [发行说明与校验和](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v2.0.0) · [社区插件库条目](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/blob/main/data/plugins/ShawnRen57__dsh-whale-trail.yml)
+**当前版本 v3.0.0** · [下载安装包](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v3.0.0/dsh-whale-trail-3.0.0.tgz) · [发行说明与校验和](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v3.0.0) · [社区插件库条目](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/blob/main/data/plugins/ShawnRen57__dsh-whale-trail.yml)
 
 ![新对话页的像素水族馆、潜艇显示屏与输入区](docs/images/ocean-aquarium.png)
 
@@ -16,9 +16,25 @@
 
 <img src="docs/images/badges-entry.png" width="245" alt="Harness 左下角用户菜单里的我的徽章入口">
 
+## 2027 限定 · 星潮航海志
+
+2027 年的 24 个节日各有一枚新印章。在档案时区的节日当天有效使用 Harness，徽章就会自动点亮。有对应联动款的节日，获得当年的徽章后，就可以在海洋商店用金币兑换陈设。
+
+| 2027 年 | 当日可获得 | 对应商店陈设 |
+| --- | --- | --- |
+| 2 月 6 日 · 春节 | 醒狮踏浪 · 2027 | 珊瑚醒狮 |
+| 2 月 14 日 · 情人节 | 潮汐邮局 · 2027 | 双栖瓷海马 |
+| 12 月 25 日 · 圣诞节 | 星夜鲸铃 · 2027 | 雪鲸水晶球 |
+
+全年有 **9 件节日联动陈设**。获得徽章后，攒够金币再兑换也来得及。另有 **3 件年度纪念物**在 2027 年 1 月 1 日至 12 月 31 日售卖，分别是望星六分仪（4,200 金币）、环星仪（6,800 金币）和星角灯塔（9,400 金币）。已购商品可在后续年份继续布置。春节、端午、七夕、中秋等日期逐年核定，完整日期见[年度日历与来源](docs/calendar-sources.md)。
+
+![星潮航海志 2027 年度的 24 枚节日印章](docs/images/festivals-2027.webp)
+
+![海洋商店的 9 件徽章联动陈设和 3 件 2027 年度纪念物](docs/images/ocean-shop-2027.webp)
+
 ## 徽章怎样获得
 
-鲸迹有 **67 枚印章徽章，分属 7 个系列**。例如，有效使用满 1 天点亮「初次下潜」，完成 1 轮对话点亮「初声相遇」，连续使用 3 天点亮「三日同游」。已获得的按时间倒排。把指针放到普通灰色徽章上能看到获得方式，隐藏典藏在发现前只显示名字和占位图。
+鲸迹有 **91 枚印章徽章，分属 7 个系列**。例如，有效使用满 1 天点亮「初次下潜」，完成 1 轮对话点亮「初声相遇」，连续使用 3 天点亮「三日同游」。已获得的按时间倒排。把指针放到普通灰色徽章上能看到获得方式，隐藏典藏在发现前只显示名字和占位图。
 
 | 累计使用 1 天 | 累计对话 1 轮 | 连续使用 3 天 |
 | :---: | :---: | :---: |
@@ -31,7 +47,7 @@
 | Token 回响 | 100 万、1000 万、1 亿、10 亿、100 亿、1000 亿 |
 | 累计对话 | 1、10、20、50、100、200、500、1000 轮 |
 | 探索航迹 | 成功使用不同工具、探索多个会话、跨日重访、上下文压缩后续航，共 8 枚 |
-| 节日限定 | 内置 2026 年的 24 个节日，按节日当天识别 |
+| 节日限定 | 2026、2027 各 24 枚，按档案时区的节日本日识别 |
 | 隐藏典藏 | 6 枚，其中 4 枚可由当前宿主证据触发 |
 
 一次完整对话是你发起输入，Agent 给出可见回复，并正常结束该轮。同一条聊天可以累计多轮。使用天数按档案时区归日，默认是上海时区。Token 取自 Harness 记录的模型用量。历史重复扫描和重复导入都会去重。
@@ -44,13 +60,13 @@
 
 水族馆出现在**新对话页**。鲸鲨从深水巡过，月光水母收伞上浮，小鱼在礁间穿行。点击水面，附近的小鱼会靠拢，玻璃前的鲸鱼娘也会朝那个方向跑去。她会停下来挥手、抱起小猫，再让它跳回步道。
 
-打开水族馆时，输入框、工作区、模式和鲸鱼标志会采用同一套像素外观。在输入框打字，气泡从光标附近的水面位置升起，邻近的小鱼会稍稍调整游向。关闭水族馆即可恢复 Harness 的原生外观。正在进行的对话沿用正常工作界面。
+打开水族馆时，白色鲸鱼和「探索未至之境」沿用 Harness 原版的轮廓、字形和悬停动作。输入框、工作区和模式选择仍采用像素外观。在输入框打字，气泡从光标附近的水面位置升起，邻近的小鱼会稍稍调整游向。关闭水族馆即可恢复 Harness 的原生外观。正在进行的对话沿用正常工作界面。
 
 ## 金币和海洋商店
 
 入缸的生物自动产币，离线期间的收益会在下次打开时结算。初始有 **60 金币**，刚好能买一只珍珠贝。第一章 8 种生物全部入缸时，每小时产出 8 枚。入缸种类越多，总产量越高，边际增量逐渐变小。将指针放到生物卡片上可以查看它对产量的实际影响。
 
-商店有 **57 件陈设**，包括 45 件常规、9 件节日限定和 3 件年份限定。可以从基础浅湾换到月下藤湾，为前景添上礁岩，在节日里挂起限定灯饰。商品标有价格和解锁条件，购买背景前可以放大预览。
+商店有 **68 件陈设**，包括 45 件常规、18 件节日限定和 5 件年份限定。可以从基础浅湾换到月下藤湾，为前景添上礁岩，在节日里挂起限定灯饰。商品标有价格和解锁条件，购买背景前可以放大预览。
 
 ![基础浅湾与四款商店主题缸景](docs/images/aquarium-waters.webp)
 
@@ -62,20 +78,20 @@
 
 ## 安装、升级和迁移
 
-从发行页下载预构建的 `dsh-whale-trail-2.0.0.tgz`。下例假设文件保存在下载目录，安装或覆盖升级后重启 Harness。[v2.0.0 发行页](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v2.0.0)
+从发行页下载预构建的 `dsh-whale-trail-3.0.0.tgz`。下例假设文件保存在下载目录，安装或覆盖升级后重启 Harness。[v3.0.0 发行页](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v3.0.0)
 
 ```sh
-dsh plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-2.0.0.tgz" --ignore-scripts
+dsh plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-3.0.0.tgz" --ignore-scripts
 ```
 
 macOS 桌面版也可以直接调用应用自带的 CLI。
 
 ```sh
-'/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh' plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-2.0.0.tgz" --ignore-scripts
+'/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh' plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-3.0.0.tgz" --ignore-scripts
 ```
 
-- **升级旧版**时，已有成就、鱼缸布置、金币和购买记录随本地账本迁移。v2.0.0 已移除航海名片及其分享、导出功能。
-- **换设备**时，在「我的徽章」中导出 `.dshbadge` 文件，在新设备以相同档案、时区导入，预览差异后确认合并。备份包含最小成就事实、鱼缸偏好和交易记录。v2 写入 schema 5，支持导入 schema 1–4 的旧备份。工资及排班需在新设备单独配置。
+- **升级旧版**时，已有成就、鱼缸布置、金币和购买记录随本地账本迁移。2026 年已获得的徽章继续保留，同名节日的 2027 版另行收藏。
+- **换设备**时，在「我的徽章」中导出 `.dshbadge` 文件，在新设备以相同档案、时区导入，预览差异后确认合并。备份包含最小成就事实、鱼缸偏好和交易记录。v3 写入 schema 6，可导入 schema 1–5 的旧备份。工资及排班需在新设备单独配置。
 - **隐私**方面，鲸迹在本机统计。账本不保存提示词、回复正文、附件或凭据，输入气泡只使用输入事件与位置。插件不需要额外模型调用。备份是带完整性校验的明文文件，请自行保管。
 - **兼容性**按宿主能力判断，包中没有固定 `engines.dsh` 版本门槛。像素外观依赖新对话页提供相应布局标记。开发环境、存储与计数规则见[开发说明](docs/DEVELOPMENT.md)。
 

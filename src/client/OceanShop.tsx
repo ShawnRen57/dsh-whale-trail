@@ -15,6 +15,7 @@ function localDay(now:number,zone:string){
 export function OceanShop({data,api,onChange,onTank,english=false}:{data:Snapshot;api:Api;onChange:(s:Snapshot)=>void;onTank:()=>void;english?:boolean}) {
   const [now,setNow]=useState(()=>Date.now());
   const [shelf,setShelf]=useState<Shelf>('regular');
+  const [edition,setEdition]=useState('');
   const [current,setCurrent]=useState<EconomyView|undefined>(data.economy);
   const [busy,setBusy]=useState(false),[status,setStatus]=useState('');
   const locked=useRef(false),revision=useRef(0);
@@ -61,7 +62,11 @@ export function OceanShop({data,api,onChange,onTank,english=false}:{data:Snapsho
   const badges=new Set(data.earned.map(b=>b.id)), names=new Map([...data.earned,...data.unearned].map(b=>[b.id,b.name]));
   const balance=projectedBalance(current,now);
   const today=localDay(now,data.timezone);
-  const goods=SHOP_ITEMS.filter(g=>shelf==='owned'?owned.has(g.id):g.category===shelf);
+  const annualShelf=shelf==='festival'||shelf==='yearly';
+  const editionOf=(g:typeof SHOP_ITEMS[number])=>g.badgeId?.split('.').at(-1)??g.startsOn?.slice(0,4);
+  const shelfItems=SHOP_ITEMS.filter(g=>shelf==='owned'?owned.has(g.id):g.category===shelf);
+  const years=annualShelf?[...new Set(shelfItems.map(editionOf).filter((y):y is string=>!!y))].sort().reverse():[];
+  const goods=annualShelf&&edition?shelfItems.filter(g=>editionOf(g)===edition):shelfItems;
   if(shelf==='regular')goods.sort((a,b)=>(displayOrder.get(a.id)??10)-(displayOrder.get(b.id)??10));
   const shelves:[Shelf,string][]=[['regular',t('常规陈设','Regular')],['festival',t('节日限定','Festivals')],['yearly',t('年份限定','Year editions')],['owned',t('我的仓库','Inventory')]];
   const title=(g:typeof SHOP_ITEMS[number])=>english?g.enName:g.name;
@@ -73,6 +78,10 @@ export function OceanShop({data,api,onChange,onTank,english=false}:{data:Snapsho
     <details className="wt-water-options"><summary>{t('产币怎么算','How fish earn coins')}</summary><p>{t('按单养产速排序，前 8 种全速，第 9–24 种按四分之一，第 25–56 种按八分之一，其余按三十二分之一计入。每种入缸生物都有收益，零头持续累积。','Residents are ranked by solo rate. The first 8 earn at full rate, the next 16 at ¼, the next 32 at ⅛, and all others at ¹⁄₃₂. Fractional coins carry forward.')}</p></details>
     {current.coinsPerHour===0 && <p className="wt-shop-start">{t('将已解锁的生物放入「我的鱼缸」，即可持续产币。','Place unlocked residents in your tank to start earning.')} <button type="button" onClick={onTank}>{t('去放鱼','Open tank')} ↗</button></p>}
     <div className="wt-shop-shelves" role="group" aria-label={t('商店分类','Shop shelves')}>{shelves.map(([id,label])=><button type="button" key={id} aria-pressed={shelf===id} onClick={()=>{setShelf(id);setStatus('');}}>{label}</button>)}</div>
+    {annualShelf&&<label className="wt-edition-filter">{t('收藏年份','Edition year')} <select value={edition} onChange={e=>setEdition(e.target.value)}>
+      <option value="">{t('全部年份','All editions')}</option>
+      {years.map(year=><option key={year} value={year}>{year}</option>)}
+    </select></label>}
     <p className="wt-shop-status" role="status">{status}</p>
     {goods.length===0 && <p>{t('仓库还空着。第一件陈设可以从常规货架挑选。','Your inventory is empty. Find your first piece on the regular shelf.')}</p>}
     <div className="wt-shop-grid">{goods.map(g=>{

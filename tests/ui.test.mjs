@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {JSDOM} from 'jsdom';import React,{act} from 'react';import {createRoot} from 'react-dom/client';import {renderToStaticMarkup} from 'react-dom/server';import {BadgeDialog,BadgeCard,addBadgeMenu,watchAccountMenu,zh} from '../qa/ui-test.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {JSDOM} from 'jsdom';import React,{act} from 'react';import {createRoot} from 'react-dom/client';import {renderToStaticMarkup} from 'react-dom/server';import {BadgeDialog,BadgeCard,addBadgeMenu,watchAccountMenu,zh,en} from '../qa/ui-test.mjs';
 const base={earned:[],unearned:[],activeDates:[],metrics:{days:1,streak:1,bestStreak:1,tokens:1,dialogues:1,missingUsage:0},timezone:'Asia/Shanghai',warnings:[],art:{}};
 test('menu insertion preserves all original actions and routes badge entry to its own opener',()=>{
  const old=[],open=[];const tree=React.createElement('div',{},React.createElement('menu',{items:[{id:'settings',label:'settings'},{id:'contact',label:'contact'},{id:'signout',label:'out'}],onSelect:id=>old.push(id),onClose:()=>old.push('close')}));const out=addBadgeMenu(tree,'我的徽章',()=>open.push(true));const menu=React.Children.toArray(out.props.children)[0];assert.deepEqual(menu.props.items.map(i=>i.id),['settings','whale-trail','contact','signout']);menu.props.onSelect('signout');menu.props.onSelect('whale-trail');assert.deepEqual(old,['signout','close']);assert.equal(open.length,1);
@@ -58,4 +58,30 @@ test('child-owning account menu keeps its notifications and native focus behavio
  stop();
  assert.deepEqual([...menu.querySelectorAll('button')].map(button => button.textContent), items);
  dom.window.close();
+});
+
+test('festival cards show the newer season first and its exact date on keyboard focus', async () => {
+ const dom = new JSDOM('<div id="root"></div>', {url:'http://localhost'});
+ globalThis.window=dom.window;
+ globalThis.document=dom.window.document;
+ globalThis.HTMLElement=dom.window.HTMLElement;
+ globalThis.IS_REACT_ACT_ENVIRONMENT=true;
+ const festivals = [[2026,'2026-02-17'],[2027,'2027-02-06']].map(([year, date]) => ({
+  id:'festival.spring.'+year, name:'Spring '+year, family:'festival', threshold:year,
+  value:String(year), label:'SPRING FESTIVAL', how:'春节当天有效使用', festivalDate:date
+ }));
+ const api={snapshot:async()=>({...base,unearned:festivals})};
+ const root=createRoot(document.getElementById('root'));
+ try {
+  await act(async()=>root.render(React.createElement(BadgeDialog,{api,copy:en,onClose:()=>{}})));
+  const groups=[...document.querySelectorAll('.wt-family')];
+  assert.deepEqual(groups.map(group=>group.getAttribute('aria-label')), [en.festival+' · 2027', en.festival+' · 2026']);
+  for (const [index,date] of ['2027-02-06','2026-02-17'].entries()) {
+   await act(async()=>groups[index].querySelector('[data-badge-id]').focus());
+   assert.equal(groups[index].querySelector('[role="tooltip"]').textContent,'Use Harness on '+date+' (SPRING FESTIVAL).');
+  }
+ } finally {
+  await act(async()=>root.unmount());
+  dom.window.close();
+ }
 });

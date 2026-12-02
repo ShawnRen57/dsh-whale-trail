@@ -80,16 +80,31 @@ const festivals: Entry[] = [
  ['lotus-lamp','莲火河灯','Lotus waterlight',1200,'sanddollar-bed','青花盏里盛着一朵暖色灯莲。','A luminous lotus in a blue porcelain basin.'],
 ];
 const festivalBadges=['spring','mid-autumn','dragon-boat','qixi','halloween','christmas','valentine','oceans-day','ghost-festival'];
+// The 2027 Star-Tide Atlas pairs each holiday keepsake with that vintage's badge.
+const starTideFestivals: [string, Entry][] = [
+ ['spring', ['coral-lion-2027','珊瑚醒狮','Coral lion dancer',1480,'festival-west','朱砂珊瑚雕成醒狮，额前的珍珠映着金色卷眉。','A cinnabar coral lion gazes out beneath gilded brows and a pearl.']],
+ ['valentine', ['seahorse-duet-2027','双栖瓷海马','Porcelain seahorse duet',1120,'east-cache','一粉一白的瓷海马在紫贝座上相依，颈间留出一颗心。','A rose and an ivory seahorse form a heart above a violet shell.']],
+ ['dragon-boat', ['jade-dragon-drum-2027','青龙听潮鼓','Jade dragon tide drum',1840,'east-wreck','翠鳞绕过朱红鼓身，一对鼓槌静候涨潮。','A jade dragon coils around a scarlet drum beside a pair of beaters.']],
+ ['oceans-day', ['blue-survey-buoy-2027','守蓝测海浮标','Bluewater survey buoy',2650,'central-station','青蓝色测海舱浮在奶白救生圈上，黄铜天线朝向水面。','A teal survey chamber and brass antenna ride an ivory float ring.']],
+ ['qixi', ['milky-way-loom-2027','织星潮机','Starlight loom',2100,'west-shelf','金梭穿过靛青经线，一条织到半途的银河垂落到礁台。','A golden shuttle draws a river of starlight through indigo warp.']],
+ ['ghost-festival', ['paper-boat-lantern-2027','渡星纸灯舟','Paper lantern skiff',1350,'east-pot','翡翠色纸舟托着杏黄灯火，船头折出莲瓣。','A folded jade paper skiff cradles a warm votive lantern.']],
+ ['mid-autumn', ['crescent-pavilion-2027','月牙听潮亭','Crescent tide pavilion',2850,'east-arch','金色月牙从青瓦亭后升起，石阶止于浅沙。','A gilded crescent rises behind a jade-roofed pavilion.']],
+ ['halloween', ['hermit-jack-2027','寄居蟹的南瓜屋','Hermit jack-o’-lantern',1720,'clam-bed','橘红小蟹背着亮灯的南瓜壳，悄悄探出一对螯。','A russet hermit peeks from a glowing pumpkin shell.']],
+ ['christmas', ['snow-whale-globe-2027','雪鲸水晶球','Snow-whale globe',2480,'festival-east','玻璃球中飘着雪，一只系红围巾的小鲸守在松树旁。','A red-scarfed whale and a tiny fir share a snowy glass globe.']],
+];
 const annual: Entry[] = [
  ['whale-cup-2026','启航鲸杯 · 2026','First voyage cup · 2026',3900,'trophy','赤金跃鲸纪念鲸迹的启航年。','A gold-trimmed whale marks the inaugural season.'],
  ['starmap-2026','年轮星图 · 2026','First star chart · 2026',9600,'west-crystal','第一年航图被镶入黑曜岩中。','The first annual voyage chart set in obsidian.'],
- ['orrery-2027','环星仪 · 2027','Tidal orrery · 2027',6800,'trophy','几颗小小星球绕着金环排列。','Miniature planets orbit a ringed gold sun.'],
+ ['orrery-2027','环星仪 · 2027','Tidal orrery · 2027',6800,'trophy','铜绿与琥珀色的小行星沿三重黄铜轨道排列。','Tiny patinated planets trace three brass orbits around a model sun.'],
+ ['voyager-sextant-2027','望星六分仪 · 2027','Voyager’s sextant · 2027',4200,'west-coral','打开蓝绒导航匣，琥珀刻度和钴蓝小镜正指向星位。','An engraved brass sextant rests in an open navy velvet case.'],
+ ['horn-beacon-2027','星角灯塔 · 2027','Hornlight beacon · 2027',9400,'west-tower','琥珀灯室高过靛青塔身，盘角形铜饰收住最后一束星光。','A horned brass finial crowns the amber lamp of an indigo tower.'],
 ];
 export const SHOP_ITEMS: readonly ShopItem[] = [
   ...heritage.map(row=>({...make(row),category:'regular' as const,legacyChapterId:row[0].split('-')[0]})),
   ...regular.map(row=>({...make(row),category:'regular' as const})),
   ...festivals.map((row,i)=>({...make(row),category:'festival' as const,badgeId:'festival.'+festivalBadges[i]+'.2026'})),
   ...annual.map(row=>{const year=row[0].slice(-4);return {...make(row),category:'yearly' as const,startsOn:year+'-01-01',endsOn:year+'-12-31'};}),
+  ...starTideFestivals.map(([festival,row])=>({...make(row),category:'festival' as const,badgeId:'festival.'+festival+'.2027'})),
 ];
 
 // Kept for replay of receipts from the two original wallet formats, including receipts without paid.

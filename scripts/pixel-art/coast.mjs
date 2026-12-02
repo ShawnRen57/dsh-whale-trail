@@ -19,6 +19,11 @@ const natureIds = [
  'sea-lily','tube-sponge','rose-boulder','coral-lace','obsidian-spires','sand-ripple-rock',
  'stair-ruin','fan-sculpture','little-anchor','coral-bonsai','heart-letter','ocean-globe',
 ];
+const starTideIds = [
+ 'coral-lion-2027','seahorse-duet-2027','jade-dragon-drum-2027','blue-survey-buoy-2027',
+ 'milky-way-loom-2027','paper-boat-lantern-2027','crescent-pavilion-2027','hermit-jack-2027',
+ 'snow-whale-globe-2027','orrery-2027','voyager-sextant-2027','horn-beacon-2027',
+];
 const waterIds = ['water-sunlit','water-moon','water-ice','water-harbour'];
 const clean = {r:0,g:0,b:0,alpha:0};
 const cell=240, columns=8;
@@ -65,6 +70,8 @@ async function registerSheet(source, ids, cols, rows) {
 await mkdir(dest(''),{recursive:true});
 await Promise.all([registerSheet('props',propIds,6,4),registerSheet('nature',natureIds,4,3)]);
 
+// This edition also redraws the preannounced orrery, preserving its existing SKU and anchor.
+await registerSheet('star-tide-source',starTideIds,4,3);
 const heritageIds=SHOP_ITEMS.filter(item=>item.legacyChapterId).map(item=>item.id);
 await Promise.all([0,1,2].map(i=>registerSheet('heritage'+(i+1),heritageIds.slice(i*6,i*6+6),3,2)));
 
