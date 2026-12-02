@@ -44,9 +44,15 @@ export interface SurfaceRegion extends SurfaceRect {mode:'full'|'composer';exclu
 const valid=(r:SurfaceRect)=>[r.left,r.top,r.width,r.height].every(Number.isFinite)&&r.width>0&&r.height>0;
 function rectangle(el:Element):SurfaceRect {const r=el.getBoundingClientRect();return {left:r.left,top:r.top,width:r.width,height:r.height};}
 /** Only read public addressable layout anchors. Unknown/settling/multiple main panels fail closed. */
+function visibleHero(doc:Document):HTMLElement|undefined {
+ const roots=Array.from(doc.querySelectorAll<HTMLElement>('[data-slot="main.conversation"] > [data-phase]')).filter(el=>valid(rectangle(el)));
+ return roots.length===1 && roots[0]!.dataset.phase==='hero' ? roots[0] : undefined;
+}
 export function readSurfaceRegion(doc:Document):SurfaceRegion|undefined {
- const roots=Array.from(doc.querySelectorAll('[data-slot="main.conversation"] > [data-phase]')).filter(el=>valid(rectangle(el)));
- if(roots.length!==1)return;const root=roots[0]!,phase=root.getAttribute('data-phase');if(phase!=='hero')return;
+ const root=visibleHero(doc);
+ return root && measureHero(root);
+}
+function measureHero(root:HTMLElement):SurfaceRegion|undefined {
  const rect=rectangle(root);const card=root.querySelector('[data-composer-card]');if(!card)return;const cardRect=rectangle(card);if(!valid(cardRect)||cardRect.left<rect.left-1||cardRect.top<rect.top-1||cardRect.left+cardRect.width>rect.left+rect.width+1||cardRect.top+cardRect.height>rect.top+rect.height+1)return;
  const seat=root.querySelector('[data-composer-seat]');if(!seat)return;if(!valid(rectangle(seat)))return;const exclude=cardRect;
  const header=root.querySelector('[data-slot="conversation.header"]');const headerBox=header?rectangle(header):undefined;const headerRect=headerBox&&valid(headerBox)?headerBox:header?.firstElementChild?rectangle(header.firstElementChild):undefined;const top=headerRect&&valid(headerRect)?Math.max(rect.top,headerRect.top+headerRect.height):rect.top;
@@ -54,17 +60,24 @@ export function readSurfaceRegion(doc:Document):SurfaceRegion|undefined {
 }
 function cutout(region:SurfaceRegion):string|undefined {if(!region.exclude)return;const e=region.exclude,x=Math.max(0,e.left-region.left-8),y=Math.max(0,e.top-region.top-8),r=Math.min(region.width,e.left+e.width-region.left+8),b=Math.min(region.height,e.top+e.height-region.top+8);return `polygon(evenodd,0px 0px,${region.width}px 0px,${region.width}px ${region.height}px,0px ${region.height}px,0px 0px,${x}px ${y}px,${r}px ${y}px,${r}px ${b}px,${x}px ${b}px,${x}px ${y}px)`;}
 /** Additive shell overlay; geometry updates are throttled and do not read conversation text. */
-export function PageAquarium({store,Background}:{store:ReturnType<typeof createPreferencesStore>;Background:ComponentType<{preferences:Preferences;mode:'full'|'composer'|'preview';region?:SurfaceRegion;backgroundHost?:HTMLElement}>}){
- const preferences=useSyncExternalStore(store.subscribe,store.getSnapshot,()=>undefined);const [region,setRegion]=useState<SurfaceRegion>();
- useEffect(()=>{if(!preferences?.aquarium.enabled)return;if(typeof MutationObserver!=='function'){setRegion(undefined);return;}let stopped=false;let timer:ReturnType<typeof setTimeout>|undefined;
- const update=()=>{timer=undefined;if(stopped)return;let next=document.hidden?undefined:readSurfaceRegion(document);if(next?.mode==='full'&&(!window.CSS?.supports||!window.CSS.supports('clip-path',cutout(next)!)))next=undefined;setRegion(old=>JSON.stringify(old)===JSON.stringify(next)?old:next);};
+export function PageAquarium({store,Background,Instrument}:{Instrument?:ComponentType<{preferences:Preferences}>;store:ReturnType<typeof createPreferencesStore>;Background:ComponentType<{preferences:Preferences;mode:'full'|'composer'|'preview';region?:SurfaceRegion;backgroundHost?:HTMLElement}>}){
+ const preferences=useSyncExternalStore(store.subscribe,store.getSnapshot,()=>undefined);const [surface,setSurface]=useState<{region:SurfaceRegion;host:HTMLElement}>();
+ useEffect(()=>{if(!preferences || (!Instrument && !preferences.aquarium.enabled))return;if(typeof MutationObserver!=='function'){setSurface(undefined);return;}let stopped=false;let timer:ReturnType<typeof setTimeout>|undefined;
+ const update=()=>{
+  timer=undefined;
+  if(stopped)return;
+  const host=document.hidden?undefined:visibleHero(document);
+  const next=host && measureHero(host);
+  if(!host || !next || !window.CSS?.supports?.('clip-path',cutout(next)!)){setSurface(undefined);return;}
+  // Switching between empty chats may replace the portal host at exactly the same size.
+  setSurface(old=>old?.host===host && JSON.stringify(old.region)===JSON.stringify(next)?old:{host,region:next});
+ };
  const schedule=()=>{if(!timer&&!stopped)timer=setTimeout(update,80);};
- const observer=typeof MutationObserver==='function'?new MutationObserver(allRecords=>{const records=allRecords.filter(r=>!(r.target instanceof Element&&r.target.closest('[data-whale-trail-surface],[data-whale-trail-backdrop],[data-panorama-scene]')));if(!records.length)return;if(records.some(record=>record.attributeName==='data-phase'||Array.from(record.removedNodes).some(node=>node instanceof Element&&(node.matches('[data-slot="main.conversation"]')||node.querySelector('[data-slot="main.conversation"]')))))update();else schedule();}):undefined;observer?.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-phase','style','class']});
+ const observer=typeof MutationObserver==='function'?new MutationObserver(allRecords=>{const records=allRecords.filter(r=>!(r.target instanceof Element&&r.target.closest('[data-whale-trail-surface],[data-whale-trail-backdrop],[data-panorama-scene],.wt-overlay')));if(!records.length)return;if(records.some(record=>record.attributeName==='data-phase'||Array.from(record.removedNodes).some(node=>node instanceof Element&&(node.matches('[data-slot="main.conversation"]')||node.querySelector('[data-slot="main.conversation"]')))))update();else schedule();}):undefined;observer?.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-phase','style','class']});
  window.addEventListener('resize',schedule);document.addEventListener('scroll',schedule,true);document.addEventListener('visibilitychange',schedule);update();
  return()=>{stopped=true;if(timer)clearTimeout(timer);observer?.disconnect();window.removeEventListener('resize',schedule);document.removeEventListener('scroll',schedule,true);document.removeEventListener('visibilitychange',schedule);};
- },[preferences?.aquarium.enabled]);
- if(!preferences?.aquarium.enabled||!region)return null;
- const backgroundHost=document.querySelector<HTMLElement>('[data-slot="main.conversation"] > [data-phase="hero"]');
- if(!backgroundHost)return null;
- return <div data-whale-trail-surface={region.mode} style={{position:'fixed',left:region.left,top:region.top,width:region.width,height:region.height,pointerEvents:'none',userSelect:'none',overflow:'hidden',clipPath:cutout(region),opacity:1,zIndex:0,borderRadius:region.mode==='composer'?12:0}}><Background preferences={preferences} mode={region.mode} region={region} backgroundHost={backgroundHost}/></div>;
+ },[!!preferences,preferences?.aquarium.enabled,Instrument]);
+ if(!preferences||(!Instrument&&!preferences.aquarium.enabled)||!surface)return null;
+ const {region,host:backgroundHost}=surface;
+ return <div data-whale-trail-surface={region.mode} style={{position:'fixed',left:region.left,top:region.top,width:region.width,height:region.height,pointerEvents:'none',userSelect:'none',overflow:'hidden',clipPath:cutout(region),opacity:1,zIndex:0,borderRadius:region.mode==='composer'?12:0}}><Background preferences={preferences} mode={region.mode} region={region} backgroundHost={backgroundHost}/>{Instrument&&<Instrument preferences={preferences}/>}</div>;
 }

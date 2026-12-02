@@ -1,6 +1,6 @@
 # ASCII aquarium references and third-party notices
 
-Whale Trail's 36 chapter rewards are original, hand-authored, printable ASCII drawings. Its deterministic time-based scene generator and transparent Canvas renderer are independently implemented. No third-party source files, silhouettes, fonts, assets, engines or runtime packages are bundled for the aquarium. System monospace fonts are used locally. The following projects were read as design and implementation research on 2026-10-27.
+Whale Trail’s 160 chapter rewards use original pixel artwork in the voyage album and aquarium. The legacy text renderer uses original printable ASCII drawings. Its deterministic time-based scene generator and transparent Canvas renderer are independently implemented. The ASCII scene uses system fonts. The separate 3D preview bundles Three.js under the MIT license reproduced below. The following projects were read as design and implementation research on 2026-10-27.
 
 - [Chael-Chael/dsh-ascii-whales](https://github.com/Chael-Chael/dsh-ascii-whales): reference for whales across blank conversation space, transparent rendering, configurable color and lifecycle cleanup. Its original integration is MIT, copyright (c) 2026 Chael-Chael. Its separate notices explicitly distinguish the older vendored ascii-sharks snapshot, which did not contain a standalone license at that pinned revision. Whale Trail does not redistribute that snapshot or its fonts.
 - [stackedlol/ascii-sharks](https://github.com/stackedlol/ascii-sharks): reference for ocean scale layers, schooling, fixed character cells, slow travel and reduced-motion behavior. The current main LICENSE reviewed below is MIT, copyright (c) 2026 drewdi. Whale Trail uses independent shared-phase formations and analytic positions rather than copying its boids, pursuit, spine, wake or rasterization implementation.
@@ -113,3 +113,29 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Three.js r180
+
+Bundled in the 3D preview. Source: https://github.com/mrdoob/three.js/tree/r180
+
+The MIT License
+
+Copyright © 2010-2025 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.

@@ -1,4 +1,5 @@
 import {createPortal} from 'react-dom';
+import {artUrl} from './art-url.ts';
 import {useEffect, useRef} from 'react';
 import type {AquariumMode, AquariumPreferences} from '../aquarium.ts';
 import {createOcean, advanceOcean, attractFish} from '../panorama/model.ts';
@@ -6,13 +7,22 @@ import {createCompanion, advanceCompanion, sendCompanion, reactCompanion, type C
 import {mapSceneClick} from '../panorama/interaction.ts';
 import {createScenePainter, type SceneImages} from '../panorama/renderer.ts';
 import {MARINE_ATLASES, PET_ATLASES, HABITAT_ART} from './panorama-art.ts';
+import lagoonPoster from '../vivarium/lagoon.webp';
+import {waterPoster} from '../pixel/shop-setting.ts';
+import {pixelCompanionPainter, pixelCompanionSheet, pixelKittenSheet} from '../pixel/companion-art.ts';
+import type {Vivarium} from '../vivarium/scene.ts';
+import type {AquariumView} from './study-choice.ts';
 import {Companion} from './Companion.tsx';
+import {attachComposerWater} from './composer-water.ts';
 import type {SurfaceRegion} from './platform.tsx';
 
 export interface AquariumProps {
   preferences: AquariumPreferences;
   mode: AquariumMode;
   className?: string;
+  equipped?: readonly string[];
+  study?: boolean;
+  variant?: AquariumView;
   region?: SurfaceRegion;
   backgroundHost?: HTMLElement;
 }
@@ -55,8 +65,13 @@ function companionPainter(button: HTMLButtonElement) {
   };
 }
 
-export function Aquarium({preferences, mode, className, region, backgroundHost}: AquariumProps) {
+export function Aquarium({preferences, mode, className, region, backgroundHost, study = false, variant = study ? 'spatial' : 'illustration', equipped = []}: AquariumProps) {
+  const sample = variant !== 'illustration';
+  const backdrop = variant === 'pixel' ? waterPoster(equipped) : sample ? lagoonPoster : HABITAT_ART;
   const canvas = useRef<HTMLCanvasElement>(null);
+  const poster = useRef<HTMLImageElement>(null);
+  const glass = useRef<HTMLDivElement>(null);
+  const heldFrame = useRef<HTMLCanvasElement>();
   const pet = useRef<HTMLButtonElement>(null);
   const petState = useRef<CompanionState>();
   const latestRegion = useRef(region);
@@ -66,24 +81,39 @@ export function Aquarium({preferences, mode, className, region, backgroundHost}:
     const element = canvas.current, button = pet.current;
     if (!element || !button || !preferences.enabled || mode === 'composer') return;
     const doc = element.ownerDocument, view = doc.defaultView;
-    if (!view) return;
+    if (!view || typeof view.requestAnimationFrame !== 'function') return;
 
-    const ocean = createOcean(preferences.selected, preferences.density);
+    let ocean = sample ? undefined : createOcean(preferences.selected, preferences.density);
     const images: SceneImages = {marine: new Map()};
-    const painter = createScenePainter(element, {marine: MARINE_ATLASES, habitat: HABITAT_ART}, images);
-    if (!painter) return;
+    let painter: ReturnType<typeof createScenePainter>, vivarium: Vivarium | undefined;
+    const pane = glass.current;
+    if (poster.current && sample) {
+      // React owns the poster; it stays visible until the first completed draw.
+      if (variant === 'spatial') poster.current.dataset.vivariumDeep = '';
+    }
+    let tankCanvas: HTMLCanvasElement | undefined;
+    let startFrame = 0;
 
-    const updatePet = companionPainter(button);
+    const pets = new Map<string, HTMLImageElement>();
+    const updatePet = variant === 'pixel' ? pixelCompanionPainter(button, () => pets.get('pixel'), () => pets.get('kitten')) : companionPainter(button);
     const media = view.matchMedia?.('(prefers-reduced-motion: reduce)');
     let systemReduced = media?.matches ?? false;
     const reduced = () => preferences.reducedMotion || systemReduced;
     let disposed = false, loaded = false, occluded = false, outsideView = false;
     let width = 0, height = 0, raf = 0, last: number | undefined;
-    const paused = () => disposed || doc.hidden || occluded || outsideView;
+    let displayRatio = 0;
+    const paused = () => disposed || doc.hidden || occluded || outsideView || width < 2 || height < 2;
 
     function render() {
       if (!loaded || paused()) return;
-      painter!.draw(width, height, ocean, reduced());
+      if (vivarium && tankCanvas && pane) {
+        vivarium.draw();
+        if(tankCanvas.style.visibility==='hidden'){
+          tankCanvas.style.visibility='visible';
+          pane.hidden=false;
+          heldFrame.current?.remove();heldFrame.current=undefined;
+        }
+      } else if(ocean) painter?.draw(width, height, ocean, reduced());
       if (petState.current) updatePet(petState.current);
     }
     function tick(now: number) {
@@ -91,7 +121,8 @@ export function Aquarium({preferences, mode, className, region, backgroundHost}:
       if (paused() || reduced()) return;
       const elapsed = last === undefined ? 0 : Math.min(100, now - last);
       last = now;
-      advanceOcean(ocean, elapsed * preferences.speed);
+      if (vivarium) vivarium.advance(elapsed * .001 * preferences.speed, elapsed * .001);
+      else if(ocean) advanceOcean(ocean, elapsed * preferences.speed);
       if (petState.current) advanceCompanion(petState.current, elapsed, width, height);
       render();
       raf = view!.requestAnimationFrame(tick);
@@ -109,23 +140,32 @@ export function Aquarium({preferences, mode, className, region, backgroundHost}:
     }
     function resize() {
       const rect = element!.getBoundingClientRect();
+      // A minimized or transitioning host can report a temporary 1px surface.
+      if (rect.width <= 1 || rect.height <= 1) return;
+      const firstSize = width === 0;
       const w = Math.max(1, Math.min(4096, rect.width));
       const h = Math.max(1, Math.min(2160, rect.height));
-      const dpr = Math.min(1.25, view!.devicePixelRatio || 1);
+      const ratio = view!.devicePixelRatio || 1;
+      const dpr = Math.min(1.25, ratio);
       const pixelsW = Math.round(w * dpr), pixelsH = Math.round(h * dpr);
-      if (width === w && height === h && element!.width === pixelsW && element!.height === pixelsH) return;
+      if (width === w && height === h && displayRatio === ratio && element!.width === pixelsW && element!.height === pixelsH) return;
+      displayRatio = ratio;
       width = w;
       height = h;
       if (element!.width !== pixelsW) element!.width = pixelsW;
       if (element!.height !== pixelsH) element!.height = pixelsH;
-      if (!petState.current) petState.current = createCompanion(width, height);
+      if (vivarium) vivarium.resize(width, height);
+      if (!petState.current) petState.current = createCompanion(width,height,91,variant==='pixel');
       else advanceCompanion(petState.current, 0, width, height, reduced());
-      render();
+      if (firstSize && loaded) syncPlayback();
+      else render();
     }
     const onMotion = (event: MediaQueryListEvent) => {
       systemReduced = event.matches;
       if (petState.current && reduced()) {
+        advanceCompanion(petState.current,0,width,height,true);
         petState.current.action = 'idle';
+        petState.current.actionMs = 0;
         petState.current.frame = 0;
       }
       syncPlayback();
@@ -138,7 +178,13 @@ export function Aquarium({preferences, mode, className, region, backgroundHost}:
         syncPlayback();
       }
     };
-    const modalObserver = backgroundHost && view.MutationObserver ? new view.MutationObserver(syncOcclusion) : undefined;
+    const detachComposer = mode === 'full' && variant === 'pixel' && backgroundHost
+      ? attachComposerWater(backgroundHost, () => loaded && !!vivarium?.typingBubble && !paused() && !reduced(), (x,y) => {
+          const rect = latestRegion.current ?? element.getBoundingClientRect();
+          vivarium?.typingBubble?.((x-rect.left)/rect.width,(y-rect.top)/rect.height);
+        })
+      : undefined;
+    const modalObserver = mode === 'full' && view.MutationObserver ? new view.MutationObserver(syncOcclusion) : undefined;
     if (modalObserver) {
       modalObserver.observe(doc.body, {childList: true});
       syncOcclusion();
@@ -155,7 +201,7 @@ export function Aquarium({preferences, mode, className, region, backgroundHost}:
     const point = (event: PointerEvent) => {
       if (!loaded || paused() || reduced()) return;
       const rect = latestRegion.current ?? element.getBoundingClientRect();
-      return mapSceneClick(event.target, event.clientX, event.clientY, rect);
+      return mapSceneClick(event.target, event.clientX, event.clientY, rect, mode === 'preview' ? element.closest('.wt-aquarium-stage') : null);
     };
     const pointerDown = (e: PointerEvent) => {
       down = e.button === 0 && e.isPrimary !== false && point(e) ? {x: e.clientX, y: e.clientY, id: e.pointerId} : undefined;
@@ -166,12 +212,22 @@ export function Aquarium({preferences, mode, className, region, backgroundHost}:
       if (!prev || prev.id !== e.pointerId || Math.hypot(e.clientX - prev.x, e.clientY - prev.y) > 6) return;
       const p = point(e);
       if (!p) return;
-      attractFish(ocean, p.x, p.y);
+      if (vivarium) vivarium.feed(p.x, p.y);
+      else if(ocean) attractFish(ocean, p.x, p.y);
       if (petState.current) sendCompanion(petState.current, p.x * width);
     };
     const cancel = () => { down = undefined; };
     const observer = view.ResizeObserver ? new view.ResizeObserver(resize) : undefined;
     observer?.observe(element);
+    // Moving between monitors can change DPR while every CSS dimension stays the same.
+    let screenDensity: MediaQueryList | undefined;
+    function watchScreenDensity() {
+      screenDensity?.removeEventListener?.('change', watchScreenDensity);
+      screenDensity = view!.matchMedia?.('(resolution: ' + (view!.devicePixelRatio || 1) + 'dppx)');
+      screenDensity?.addEventListener?.('change', watchScreenDensity);
+      resize();
+    }
+    if (variant === 'pixel') watchScreenDensity();
     view.addEventListener('resize', resize);
     doc.addEventListener('visibilitychange', syncPlayback);
     media?.addEventListener?.('change', onMotion);
@@ -184,26 +240,73 @@ export function Aquarium({preferences, mode, className, region, backgroundHost}:
       const img = new view.Image();
       img.onload = () => resolve(img);
       img.onerror = () => reject(Error('aquarium image unavailable'));
-      img.src = src;
+      img.src = artUrl(src);
     });
     // Keep a reference to the decoded companion sheets while the scene is mounted.
-    const pets = new Map<string, HTMLImageElement>();
-    void Promise.all([
-      ...Array.from(new Set(preferences.selected)).filter(id => MARINE_ATLASES[id]).map(async id => {
+    const companionSheets = variant === 'pixel' ? {pixel:{src:pixelCompanionSheet},kitten:{src:pixelKittenSheet}} : PET_ATLASES;
+    const petAssets = Promise.all(Object.entries(companionSheets).map(async ([id, a]) => {
+      const img = await load(a.src);
+      if (!disposed) {
+        pets.set(id, img);
+        if (variant === 'pixel' && petState.current && loaded && !paused()) updatePet(petState.current);
+      }
+    })).catch(error => { if (!disposed) console.warn('[whale-trail] companion unavailable', error); });
+    async function startIllustration() {
+      if (disposed || painter) return;
+      ocean ??= createOcean(preferences.selected,preferences.density);
+      painter = createScenePainter(element!, {marine: MARINE_ATLASES, habitat: HABITAT_ART}, images);
+      if (!painter) return;
+      await Promise.allSettled([petAssets, ...Array.from(new Set(preferences.selected)).filter(id => MARINE_ATLASES[id]).map(async id => {
         const img = await load(MARINE_ATLASES[id]!.src);
         if (!disposed) images.marine.set(id, img);
-      }),
-      ...Object.entries(PET_ATLASES).map(async ([id, a]) => {
-        const img = await load(a.src);
-        if (!disposed) pets.set(id, img);
-      }),
-    ]).then(() => {
-      if (disposed) return;
-      loaded = true;
-      syncPlayback();
-    }).catch(error => {
-      if (!disposed) console.warn('[whale-trail] scene assets unavailable', error);
-    });
+      })]);
+      if (!disposed) { loaded = true; syncPlayback(); }
+    }
+    function releaseTank(keepFrame=false) {
+      tankCanvas?.removeEventListener(variant === 'pixel' ? 'contextlost' : 'webglcontextlost', fallback);
+      vivarium?.dispose();
+      vivarium = undefined;
+      if (keepFrame && variant==='pixel' && tankCanvas?.style.visibility==='visible' && pane?.isConnected) {
+        heldFrame.current?.remove();heldFrame.current=tankCanvas;
+      } else tankCanvas?.remove();
+      if (pane && !heldFrame.current) pane.hidden = true;
+    }
+    function fallback() {
+      if (poster.current) {
+        poster.current.src = HABITAT_ART;
+        delete poster.current.dataset.vivariumDeep;
+      }
+      heldFrame.current?.remove();heldFrame.current=undefined;
+      releaseTank();
+      loaded = false;
+      stop();
+      void startIllustration();
+    }
+    if (sample && pane) {
+      startFrame = view.requestAnimationFrame(() => {
+        const factory = variant === 'pixel'
+          ? import('../pixel/scene.ts').then(module => module.createPixelTank)
+          : import('../vivarium/scene.ts').then(module => module.createVivarium);
+        void factory.then(async createTank => {
+          if (disposed) return;
+          tankCanvas = doc.createElement('canvas');
+          tankCanvas.style.cssText = 'position:absolute;inset:0;display:block;width:100%;height:100%;visibility:hidden';
+          pane.prepend(tankCanvas);
+          vivarium = createTank(tankCanvas, preferences.selected, preferences.density, render, equipped);
+          tankCanvas.addEventListener(variant === 'pixel' ? 'contextlost' : 'webglcontextlost', fallback);
+          if (width > 1 && height > 1) vivarium.resize(width, height);
+          const tank = vivarium;
+          await tank.prepare();
+          if (disposed || vivarium !== tank) return;
+          loaded = true;
+          syncPlayback();
+        }).catch(error => {
+          if (disposed) return;
+          console.warn('[whale-trail] aquarium sample unavailable', variant, error);
+          fallback();
+        });
+      });
+    } else void startIllustration();
 
     return () => {
       disposed = true;
@@ -211,28 +314,36 @@ export function Aquarium({preferences, mode, className, region, backgroundHost}:
       observer?.disconnect();
       inView?.disconnect();
       modalObserver?.disconnect();
+      detachComposer?.();
+      screenDensity?.removeEventListener?.('change', watchScreenDensity);
       view.removeEventListener('resize', resize);
       doc.removeEventListener('visibilitychange', syncPlayback);
       media?.removeEventListener?.('change', onMotion);
       doc.removeEventListener('pointerdown', pointerDown, true);
       doc.removeEventListener('pointerup', pointerUp, true);
       doc.removeEventListener('pointercancel', cancel, true);
-      painter.dispose();
+      if (startFrame) view.cancelAnimationFrame(startFrame);
+      releaseTank(true);
+      painter?.dispose();
       pets.clear();
       petState.current = undefined;
     };
-  }, [preferences.enabled, preferences.selected.join('\0'), preferences.density, preferences.speed, preferences.reducedMotion, mode, backgroundHost]);
+  }, [preferences.enabled, preferences.selected.join('\0'), equipped.join('\0'), preferences.density, preferences.speed, preferences.reducedMotion, mode, backgroundHost, variant]);
 
   if (!preferences.enabled || mode === 'composer') return null;
   const background = <>
-    <img src={HABITAT_ART} alt="" aria-hidden="true" draggable={false} style={{position:'absolute',inset:0,width:'100%',height:'100%',pointerEvents:'none'}}/>
+    <img ref={poster} src={artUrl(backdrop)} data-vivarium-deep={variant === 'spatial' ? '' : undefined} alt="" aria-hidden="true" draggable={false} style={{position:'absolute',inset:0,width:'100%',height:'100%',pointerEvents:'none',objectFit:variant==='pixel'?'cover':undefined,objectPosition:'50% 84%',imageRendering:variant === 'pixel' ? 'pixelated' : undefined}}/>
     <canvas ref={canvas} aria-hidden="true" data-aquarium-mode={mode} style={{position:'absolute',inset:0,width:'100%',height:'100%',display:'block',pointerEvents:'none'}}/>
+    {sample && <div ref={glass} hidden data-vivarium-glass="" data-aquarium-view={variant} style={{position:'absolute',inset:0,pointerEvents:'none'}}>
+      {variant === 'spatial' && <><div aria-hidden="true" style={{position:'absolute',inset:0,boxShadow:'inset 0 3px 12px #06283a52'}}/>
+      <div aria-hidden="true" style={{position:'absolute',inset:'89% 0 0',borderTop:'3px solid #738f91',background:'linear-gradient(172deg,#55757e38,transparent 44%),repeating-linear-gradient(98deg,transparent 0 24.8%,#41677832 25%,transparent 25.2%),linear-gradient(#92abaf,#bdcdd0 32%,#a0b9c0 90%)',boxShadow:'0 -3px 8px #12374355,inset 0 3px 1px #d2e1db'}}/></>}
+    </div>}
   </>;
   return <div className={className} data-panorama-scene="" style={{position:'absolute',inset:0,pointerEvents:'none',overflow:'hidden'}}>
     {backgroundHost && region ? createPortal(
       <div data-whale-trail-backdrop="" aria-hidden="true" style={{position:'fixed',left:region.left,top:region.top,width:region.width,height:region.height,zIndex:-1,pointerEvents:'none',overflow:'hidden'}}>
         {background}
       </div>, backgroundHost) : background}
-    <Companion ref={pet} onReact={() => { if (petState.current) reactCompanion(petState.current); }}/>
+    <Companion ref={pet} pixel={variant === 'pixel'} onReact={() => { if (petState.current) reactCompanion(petState.current); }}/>
   </div>;
 }

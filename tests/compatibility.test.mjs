@@ -46,8 +46,24 @@ test('page geometry masks only the hero composer and excludes ongoing sessions',
  root.setAttribute('data-phase','active');assert.equal(platform.readSurfaceRegion(doc),undefined);
  root.setAttribute('data-phase','settling');assert.equal(platform.readSurfaceRegion(doc),undefined);root.setAttribute('data-phase','active');card.remove();assert.equal(platform.readSurfaceRegion(doc),undefined);dom.window.close();
 });
-test('rc.2 and installed rc.3 SDK retain the specific public overlay and geometry contracts',async t=>{
- for(const [version,path]of [['0.2.1-rc.2','vendor/node_modules/@deepseek-ai/dsh-client-ui-conversation/lib/client.js'],['0.2.1-rc.3',process.env.WHALE_TRAIL_RC3_SDK??'/tmp/whale-trail-sdk-rc3/dsh-client-ui-conversation/lib/client.js']])await t.test(version,async t=>{let code;try{code=await readFile(path,'utf8');}catch{return t.skip('optional local distribution SDK unavailable');}const layout=await readFile(path.replace('dsh-client-ui-conversation','dsh-client-ui-layout'),'utf8');assert.match(layout,/"shell\.overlay": \{\s*kind: "list"/);for(const anchor of ['"data-phase": phase','"data-composer-card": true','"data-composer-seat": ""','name: "main.conversation"'])assert.ok(code.includes(anchor),version+' '+anchor);});
+test('versioned SDK packages expose the required overlay and new-chat layout anchors', async t => {
+ const snapshots = [
+   ['0.2.1-rc.2',process.env.WHALE_TRAIL_RC2_SDK],
+   ['0.2.1-rc.3',process.env.WHALE_TRAIL_RC3_SDK],
+   ['local development SDK','vendor/node_modules/@deepseek-ai/dsh-client-ui-conversation/lib/client.js'],
+ ];
+ for(const [version,path] of snapshots) await t.test(version,async t=>{
+   if(!path) return t.skip('optional versioned distribution SDK not supplied');
+   const code=await readFile(path,'utf8');
+   if(version!=='local development SDK') {
+     const manifest=JSON.parse(await readFile(path.replace(/lib\/client\.js$/,'package.json'),'utf8'));
+     assert.equal(manifest.version,version);
+   }
+   const layout=await readFile(path.replace('dsh-client-ui-conversation','dsh-client-ui-layout'),'utf8');
+   assert.match(layout,/"shell\.overlay": \{\s*kind: "list"/);
+   for(const anchor of ['"data-phase": phase','"data-composer-card": true','"data-composer-seat": ""','name: "main.conversation"'])
+     assert.ok(code.includes(anchor),version+' '+anchor);
+ });
 });
 test('optional additive overlay cannot crash plugin when a late registration is unsupported',()=>{
  assert.equal(typeof platform.installOptionalOverlay,'function');let late;let removed=0;const slots={inject:(name,fn)=>{late=fn;return()=>{removed++;};},register:()=>{throw new Error('unsupported optional registration');}};

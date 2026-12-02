@@ -18,3 +18,5 @@ qa/current-package.txt
 qa/panorama/
 assets/aquarium-v2/originals/
 docs/art/generated/
+
+__pycache__/

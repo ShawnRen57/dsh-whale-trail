@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {JSDOM} from 'jsdom';import React,{act} from 'react';import {createRoot} from 'react-dom/client';import {renderToStaticMarkup} from 'react-dom/server';import {BadgeDialog,BadgeCard,addBadgeMenu,zh} from '../qa/ui-test.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {JSDOM} from 'jsdom';import React,{act} from 'react';import {createRoot} from 'react-dom/client';import {renderToStaticMarkup} from 'react-dom/server';import {BadgeDialog,BadgeCard,addBadgeMenu,watchAccountMenu,zh} from '../qa/ui-test.mjs';
 const base={earned:[],unearned:[],activeDates:[],metrics:{days:1,streak:1,bestStreak:1,tokens:1,dialogues:1,missingUsage:0},timezone:'Asia/Shanghai',warnings:[],art:{}};
 test('menu insertion preserves all original actions and routes badge entry to its own opener',()=>{
  const old=[],open=[];const tree=React.createElement('div',{},React.createElement('menu',{items:[{id:'settings',label:'settings'},{id:'contact',label:'contact'},{id:'signout',label:'out'}],onSelect:id=>old.push(id),onClose:()=>old.push('close')}));const out=addBadgeMenu(tree,'我的徽章',()=>open.push(true));const menu=React.Children.toArray(out.props.children)[0];assert.deepEqual(menu.props.items.map(i=>i.id),['settings','whale-trail','contact','signout']);menu.props.onSelect('signout');menu.props.onSelect('whale-trail');assert.deepEqual(old,['signout','close']);assert.equal(open.length,1);
@@ -10,4 +10,52 @@ test('dialogue progress has no manual confirmation controls and newer refresh wi
  const root=createRoot(document.getElementById('root'));await act(async()=>root.render(React.createElement(BadgeDialog,{api,copy:zh,onClose:()=>{}})));
  const click=async(text)=>{const button=[...document.querySelectorAll('button')].find(b=>b.textContent===text||b.getAttribute('aria-label')===text);assert.ok(button,text);await act(async()=>button.dispatchEvent(new dom.window.MouseEvent('click',{bubbles:true})));};
  assert.ok(document.body.textContent.includes('对话轮次'));assert.ok(!/任务完成确认|确认完成|撤销完成|已完成任务/.test(document.body.textContent));await click('刷新');await click('刷新');await act(async()=>resolveOld(structuredClone(base)));assert.equal(document.querySelector('.wt-stat[data-metric=dialogues] b').textContent,'10');await act(async()=>root.unmount());dom.window.close();
+});
+
+test('child-owning account menu keeps its notifications and native focus behavior', async () => {
+ const dom = new JSDOM('<button id="account" data-collapsed="false" data-signed-out="false" aria-haspopup="menu" aria-expanded="false"></button><aside id="notifications">message</aside>');
+ const doc = dom.window.document, trigger = doc.querySelector('#account');
+ const flush = () => new Promise(resolve => setImmediate(resolve));
+ let opened = 0, seat;
+ const stop = watchAccountMenu(doc, next => {
+  seat = next;
+  if (seat) seat.button.textContent = 'My badges';
+ }, () => { opened++; });
+ const menu = doc.createElement('div');
+ menu.setAttribute('role', 'menu');
+ menu.dataset.anchorSide = 'top';
+ const items = ['Settings', 'Feedback', 'Sign out'];
+ menu.innerHTML = '<div>' + items.map(label => '<div class="itemWrap"><button role="menuitem" class="menuRow"><span class="icon"></span><span class="label">'+label+'</span></button></div>').join('') + '</div>';
+ trigger.onclick = () => {
+  const open = trigger.getAttribute('aria-expanded') !== 'true';
+  trigger.setAttribute('aria-expanded', String(open));
+  if (open) doc.body.append(menu); else menu.remove();
+ };
+ // A same-shape menu elsewhere in the app stays untouched when the account is closed.
+ doc.body.append(menu);
+ await flush();
+ assert.equal(seat, undefined);
+ menu.remove();
+ trigger.click();
+ await flush();
+ const buttons = [...menu.querySelectorAll('button[role="menuitem"]:not(:disabled)')];
+ assert.deepEqual(buttons.map(button => button.textContent), ['Settings', 'My badges', 'Feedback', 'Sign out']);
+ assert.equal(seat.iconClass, 'icon');
+ assert.equal(seat.labelClass, 'label');
+ assert.equal(buttons[1].className, 'menuRow');
+ assert.equal(buttons[1].parentElement.className, 'itemWrap');
+ assert.equal(doc.querySelector('#notifications').textContent, 'message');
+ buttons[1].focus();
+ buttons[1].click();
+ await flush();
+ assert.equal(opened, 1);
+ assert.equal(trigger.getAttribute('aria-expanded'), 'false');
+ assert.equal(doc.activeElement, trigger);
+ assert.equal(seat, null);
+ trigger.click();
+ await flush();
+ assert.equal(menu.querySelectorAll('[data-whale-menu-item]').length, 1);
+ stop();
+ assert.deepEqual([...menu.querySelectorAll('button')].map(button => button.textContent), items);
+ dom.window.close();
 });

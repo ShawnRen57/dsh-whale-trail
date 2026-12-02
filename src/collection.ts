@@ -1,24 +1,57 @@
 /** Display preferences never provide evidence for chapters or badges. */
 import {z} from 'zod';
+import {additionalRewards} from './marine-fish.ts';
 export interface Preferences {
- aquarium:{enabled:boolean;selected:string[];density:number;speed:number;color:string;reducedMotion:boolean};
- card:{badgeIds:string[];signature:string};
+ aquarium:{enabled:boolean;visibilityChosen?:boolean;selected:string[];density:number;speed:number;color:string;reducedMotion:boolean};
 }
 export interface ChapterView {id:string;name:string;days:number;dialogues:number;rewards:string[];unlocked:boolean;completedAt?:number;progress:{days:number;dialogues:number};}
 export interface CollectionView {chapters:ChapterView[];unlockedDecor:string[];}
-const rewards=[['whale','clownfish','kelp','shell'],['ray','tang','coral','anemone'],['turtle','sardines','seahorse','starfish'],['dolphin','moonfish','jellyfish','lighthouse'],['humpback','manta','nautilus','reef'],['orca','lanternfish','squid','seafan'],['spermwhale','hammerhead','flyingfish','shipwreck'],['bluewhale','whaleshark','oarfish','vent'],['beluga','coelacanth','tuna','observatory']];
-const names=['初见浅湾','珊瑚小径','潮汐花园','月光航道','暖流远航','深蓝回声','鲸落秘境','无垠大洋','星海归航'];
-export const CHAPTERS=[ [1,1],[3,10],[7,20],[14,50],[30,100],[60,200],[100,500],[180,1000],[365,1000] ].map(([days,dialogues],i)=>({id:`c${i+1}`,name:names[i]!,days:days!,dialogues:dialogues!,rewards:rewards[i]!.map(r=>`c${i+1}-${r}`)}));
-export const preferencesSchema=z.strictObject({aquarium:z.strictObject({enabled:z.boolean(),selected:z.array(z.string().max(100)).max(36),density:z.number().int().min(1).max(100),speed:z.number().min(0.1).max(3),color:z.string().regex(/^#[0-9a-fA-F]{6}$/),reducedMotion:z.boolean()}),card:z.strictObject({badgeIds:z.array(z.string().max(100)).max(5),signature:z.string().max(120)})});
-export const defaultPreferences=():Preferences=>({aquarium:{enabled:false,selected:[],density:24,speed:1,color:'#67c7d8',reducedMotion:false},card:{badgeIds:[],signature:''}});
+// Stable chapter IDs are stored in existing layouts. Reading order follows the voyage, not the ID.
+function chapter(id: string, name: string, days: number, dialogues: number, species: string[]) {
+  return {id, name, days, dialogues, rewards: [...species, ...additionalRewards(id)].map(kind => id + '-' + kind)};
+}
+export const CHAPTERS = [
+  chapter('c1', '初见浅湾', 1, 1, ['whale','clownfish']),
+  chapter('c16', '彩鳍初遇', 1, 3, ['royalgramma','firegoby','banggai','mandarinfish']),
+  chapter('c10', '拾贝潮池', 2, 4, ['goby','hermitcrab','shrimp']),
+  chapter('c2', '珊瑚小径', 3, 10, ['ray','tang']),
+  chapter('c17', '岩缝访客', 4, 12, ['neongoby','longnosehawk','yasha','lawnmowerblenny']),
+  chapter('c11', '彩鳍礁坪', 5, 15, ['butterflyfish','damselfish','cleanerwrasse']),
+  chapter('c18', '珊瑚上方', 6, 18, ['chromis','anthias','pajamacardinal','zebradart']),
+  chapter('c3', '潮汐花园', 7, 20, ['turtle','sardines','seahorse']),
+  chapter('c19', '暮色巡礁', 9, 30, ['flameangel','coralbeauty','sixline','orchiddottyback']),
+  chapter('c12', '礁隙来客', 10, 35, ['pufferfish','lionfish','moray','cuttlefish']),
+  chapter('c4', '月光航道', 14, 50, ['dolphin','moonfish','jellyfish']),
+  chapter('c20', '礁岸奇形', 18, 60, ['orangefilefish','raccoonbutterfly','boxfish','pipefish']),
+  chapter('c13', '白沙潜径', 22, 75, ['gardeneel','eagleray']),
+  chapter('c5', '暖流远航', 30, 100, ['humpback','manta','nautilus']),
+  chapter('c14', '大陆架边缘', 45, 150, ['barracuda','sunfish','sawfish','octopus']),
+  chapter('c6', '深蓝回声', 60, 200, ['orca','lanternfish','squid']),
+  chapter('c7', '鲸落秘境', 100, 500, ['spermwhale','hammerhead','flyingfish']),
+  chapter('c15', '微光深渊', 140, 750, []),
+  chapter('c8', '无垠大洋', 180, 1000, ['bluewhale','whaleshark','oarfish']),
+  chapter('c9', '星海归航', 365, 1000, ['beluga','coelacanth','tuna']),
+];
+export const COLLECTION_SIZE = CHAPTERS.reduce((total, c) => total + c.rewards.length, 0);
+export const preferencesSchema=z.strictObject({aquarium:z.strictObject({enabled:z.boolean(),visibilityChosen:z.boolean().optional(),selected:z.array(z.string().max(100)).max(COLLECTION_SIZE),density:z.number().int().min(1).max(100),speed:z.number().min(0.1).max(3),color:z.string().regex(/^#[0-9a-fA-F]{6}$/),reducedMotion:z.boolean()})});
+// v1.1 local layouts and backups could contain the two discontinued deep-sea exhibits.
+const retiredDecor = new Set(['c15-anglerfish', 'c15-vampiresquid']);
+export const storedAquariumSchema = preferencesSchema.shape.aquarium.extend({
+ selected: z.array(z.string().max(100)).max(COLLECTION_SIZE + retiredDecor.size)
+   .transform(ids => ids.filter(id => !retiredDecor.has(id))),
+});
+export const storedPreferencesSchema = preferencesSchema.extend({
+ aquarium: storedAquariumSchema,
+ // Version 1 persisted a signature and a badge selection alongside the tank.
+ card: z.strictObject({badgeIds:z.array(z.string().max(100)).max(5),signature:z.string().max(120)}).optional(),
+}).transform(({aquarium})=>({aquarium}));
+export const defaultPreferences=():Preferences=>({aquarium:{enabled:false,selected:[],density:24,speed:1,color:'#67c7d8',reducedMotion:false}});
 /** Import is forgiving about unavailable choices; direct editing rejects them. */
-export function validatePreferences(input:unknown,unlocked:readonly string[],earned:readonly string[],strict:boolean):Preferences {
- const p=preferencesSchema.parse(input);const allowedDecor=new Set(unlocked),allowedBadges=new Set(earned);
+export function validatePreferences(input:unknown,unlocked:readonly string[],strict:boolean):Preferences {
+ const p=(strict ? preferencesSchema : storedPreferencesSchema).parse(input);const allowedDecor=new Set(unlocked);
  if(strict&&p.aquarium.selected.some(id=>!allowedDecor.has(id)))throw new Error('locked decor: choose unlocked rewards');
  const selected=[...new Set(p.aquarium.selected)].filter(id=>allowedDecor.has(id));
- const badges=[...new Set(p.card.badgeIds)].filter(id=>allowedBadges.has(id));
- if(strict&&(badges.length!==p.card.badgeIds.length||(badges.length!==0&&badges.length!==5)))throw new Error('choose five distinct earned badges');
- return {...p,aquarium:{...p.aquarium,selected},card:{...p.card,badgeIds:badges.length===5?badges:[]}};
+ return {aquarium:{...p.aquarium,selected}};
 }
 export function collectionView(dayProofTimes:readonly number[],roundTimes:readonly number[]):CollectionView {
  const chapters=CHAPTERS.map(c=>{const unlocked=dayProofTimes.length>=c.days&&roundTimes.length>=c.dialogues;return {...c,rewards:[...c.rewards],unlocked,...unlocked?{completedAt:Math.max(dayProofTimes[c.days-1]!,roundTimes[c.dialogues-1]!)}:{},progress:{days:Math.min(dayProofTimes.length,c.days),dialogues:Math.min(roundTimes.length,c.dialogues)}};});

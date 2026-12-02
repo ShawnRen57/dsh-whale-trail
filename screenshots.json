@@ -1,8 +1,9 @@
 {
   "screenshots": [
+    "docs/images/ocean-aquarium.png",
     "docs/images/my-badges.png",
-    "docs/images/voyage-collection-v1.0.1.png",
-    "docs/images/aquarium-editor.png",
-    "docs/images/voyage-card.png"
+    "docs/images/ocean-collection.png",
+    "docs/images/ocean-shop.png",
+    "docs/images/ocean-display.png"
   ]
 }

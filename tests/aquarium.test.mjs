@@ -14,11 +14,11 @@ function context() {
  const calls=[];const gradient={addColorStop:(...args)=>calls.push(['stop',...args])};
  return new Proxy({calls,measureText:t=>({width:t.length*7}),createLinearGradient:(...args)=>{calls.push(['gradient',...args]);return gradient;}},{get(target,key){if(key in target)return target[key];return (...args)=>calls.push([key,...args]);},set(target,key,value){calls.push(['set',key,value]);target[key]=value;return true;}});
 }
-test('nine chapters provide four distinct original ASCII rewards each',async()=>{
- const {DECOR}=await renderer();assert.equal(DECOR.length,36);assert.equal(new Set(DECOR.map(d=>d.id)).size,36);
- for(let n=1;n<=9;n++)assert.equal(DECOR.filter(d=>d.chapterId==='c'+n).length,4);
+test('the twenty chapters contain eight fish each and the legacy decoration catalogue retains its objects',async()=>{
+ const {DECOR}=await renderer();assert.equal(DECOR.length,177);assert.equal(new Set(DECOR.map(d=>d.id)).size,177);
+ for(let n=1;n<=20;n++)assert.equal(DECOR.filter(d=>d.chapterId==='c'+n && d.kind!=='scenery').length,8);
  for(const d of DECOR){assert.ok(d.name);assert.match(d.color,/^#[0-9a-f]{6}$/i);assert.ok(d.frames.length>=2);assert.ok(d.frames.every(f=>/^[\x20-\x7e\n]+$/.test(f)));}
- assert.ok(new Set(DECOR.map(d=>d.frames[0])).size>=35,'the rewards have individually drawn silhouettes');
+ assert.ok(new Set(DECOR.map(d=>d.frames[0])).size>=DECOR.length-1,'the text renderer retains the individual original silhouettes');
 });
 test('the same time gives the same scene, only selected rewards appear, and school fish move together',async()=>{
  const {getAquariumScene}=await renderer();const selected=['c1-whale','c3-sardines'];
@@ -41,10 +41,6 @@ test('reduced motion is a still scene and composer uses a transparent top gradie
  const ctx=context();drawAquarium(ctx,800,180,2000,items,{mode:'composer'});assert.ok(ctx.calls.some(c=>c[0]==='fillText'));
  assert.ok(ctx.calls.some(c=>c[0]==='stop'&&c[1]===0&&c[2].endsWith(',0)')));
  assert.ok(ctx.calls.some(c=>c[0]==='set'&&c[1]==='globalCompositeOperation'&&c[2]==='destination-in'));
-});
-test('offline source uses the same renderer without browser globals or external dependencies',async()=>{
- const {aquariumRuntimeSource,drawAquarium}=await renderer();const runtime=Function('return '+aquariumRuntimeSource())();const a=context(),b=context();
- drawAquarium(a,720,420,2100,['c1-whale'],{color:'#8cbad7'});runtime.drawAquarium(b,720,420,2100,['c1-whale'],{color:'#8cbad7'});assert.deepEqual(a.calls,b.calls);
 });
 // Production scene lifecycle and new-conversation-only behavior live in panorama-lifecycle.test.mjs.
 test('school members and repeated large creatures have room to be recognized',async()=>{

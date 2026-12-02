@@ -5,7 +5,8 @@ import { mkdirSync, readFileSync, chmodSync, mkdtempSync, rmSync, existsSync } f
 import {tmpdir} from 'node:os';
 import { dirname, join } from 'node:path';
 import {z} from 'zod';
-import {collectionView,defaultPreferences,preferencesSchema,validatePreferences} from './collection.ts';
+import {OceanLedger, oceanBackupSchema} from './ocean-ledger.ts';
+import {collectionView,defaultPreferences,preferencesSchema,storedPreferencesSchema,validatePreferences} from './collection.ts';
 import type {CollectionView,Preferences} from './collection.ts';
 const catalog = JSON.parse(readFileSync(new URL('../assets/catalog.json', import.meta.url),'utf8')) as Badge[];
 export interface Badge { id:string; name:string; family:string; threshold:number; value:string; label:string; asset:string; }
@@ -68,7 +69,11 @@ const calendarSchema=z.union([
  z.strictObject({version:z.literal('CN-2026-v1'),dates:z.record(z.string(),z.string())}),
  z.strictObject({version:z.literal('CN-GLOBAL-2026-v2'),timezone:z.literal('Asia/Shanghai'),dates:z.record(z.string(),z.string().regex(/^\d{4}-\d{2}-\d{2}$/)),names:z.record(z.string(),z.string())})
 ]);
-const backupSchema=z.strictObject({schema:z.union([z.literal(1),z.literal(2),z.literal(3),z.literal(4)]),rulesVersion:z.union([z.literal(1),z.literal(2),z.literal(3),z.literal(4)]),calendar:calendarSchema,artworkCatalogHash:z.string().regex(/^[a-f0-9]{64}$/),profile:idSchema,timezone:z.string().min(1).max(100),facts:z.array(z.strictObject({id:idSchema,session:idSchema,seq:integer,time:integer,type:z.enum(factTypes),feature:featureSchema})).max(200000),sessions:z.array(z.strictObject({id:idSchema,meta:z.string().max(2048)})).max(50000),operations:z.array(z.strictObject({id:idSchema,session:idSchema,done:z.boolean(),time:integer,clock:integer,device:idSchema,refs:z.array(idSchema).max(10000)})).max(100000),awards:z.array(z.strictObject({id:idSchema,time:integer})).max(1000),preferences:preferencesSchema.optional()});
+const backupFields={rulesVersion:z.union([z.literal(1),z.literal(2),z.literal(3),z.literal(4)]),calendar:calendarSchema,artworkCatalogHash:z.string().regex(/^[a-f0-9]{64}$/),profile:idSchema,timezone:z.string().min(1).max(100),facts:z.array(z.strictObject({id:idSchema,session:idSchema,seq:integer,time:integer,type:z.enum(factTypes),feature:featureSchema})).max(200000),sessions:z.array(z.strictObject({id:idSchema,meta:z.string().max(2048)})).max(50000),operations:z.array(z.strictObject({id:idSchema,session:idSchema,done:z.boolean(),time:integer,clock:integer,device:idSchema,refs:z.array(idSchema).max(10000)})).max(100000),awards:z.array(z.strictObject({id:idSchema,time:integer})).max(1000),ocean:oceanBackupSchema.optional()};
+const backupSchema=z.discriminatedUnion('schema',[
+ z.strictObject({...backupFields,schema:z.union([z.literal(1),z.literal(2),z.literal(3),z.literal(4)]),preferences:storedPreferencesSchema.optional()}),
+ z.strictObject({...backupFields,schema:z.literal(5),preferences:preferencesSchema,ocean:oceanBackupSchema}),
+]);
 const identity=(badges:Badge[])=>hash(JSON.stringify(badges.map(({id,family,threshold})=>({id,family,threshold}))));
 const catalogHash=identity(catalog);
 const v2CatalogHash=identity(legacyCatalog);
@@ -94,8 +99,9 @@ function mergeFeature(type:string,a:Feature,b:Feature):Feature {
 
 /** The SQLite file owns normalized evidence; every achievement is derived automatically. */
 export class Engine {
- readonly db:DatabaseSync;readonly deviceId:string;private readonly now:()=>number;
+ readonly db:DatabaseSync;readonly deviceId:string;private readonly ocean:OceanLedger;private readonly now:()=>number;
  readonly file:string;readonly options:Options;
+ private hudCache?: {revision:string; view:LedgerView};
  constructor(file:string,options:Options){
   this.file=file;this.options=options;
   new Intl.DateTimeFormat('en-CA',{timeZone:options.timezone}).format();this.now=options.now??Date.now;
@@ -117,6 +123,13 @@ export class Engine {
    }catch(error){this.db.exec('ROLLBACK');throw error;}
   }
   this.setConfig('profile',options.profileId);this.setConfig('timezone',options.timezone);this.deviceId=this.config('device')??randomUUID();this.setConfig('device',this.deviceId);
+  // Retire the v1 profile card without touching tank choices, unlocks or shop history.
+  this.db.prepare("UPDATE config SET value=json_remove(value,'$.card') WHERE key='preferences' AND json_type(value,'$.card') IS NOT NULL").run();
+  this.ocean=new OceanLedger(this.db,time=>this.date(time),this.now);
+  if(this.config('oceanCatalogCutoff')===undefined) {
+   // A fresh install never inherits the previous chapter-to-decoration awards.
+   this.db.prepare('INSERT OR IGNORE INTO config VALUES (?,?)').run('oceanCatalogCutoff',String(existed?this.now():0));
+  }
  }
  private config(key:string):string|undefined{return (this.db.prepare('SELECT value FROM config WHERE key=?').get(key) as {value:string}|undefined)?.value;}
  private setConfig(key:string,value:string){this.db.prepare('INSERT OR REPLACE INTO config VALUES (?,?)').run(key,value);}
@@ -241,19 +254,36 @@ export class Engine {
   return {newFacts:added,duplicateFacts:incoming.facts.length-added,enrichedFacts:enriched,legacy:incoming.rulesVersion===1,earnedBefore:before.earned.length,earnedAfter:after.earned.length};
  }finally{stage?.close();rmSync(folder,{recursive:true,force:true});}}
  /** One transaction yields a portable fact package; legacy manual operations are never exported. */
- export():string {this.view();this.db.exec('BEGIN');try{const payload=JSON.stringify({schema:4,rulesVersion:4,preferences:this.preferences(),calendar:currentCalendar,artworkCatalogHash:catalogHash,profile:this.options.profileId,timezone:this.options.timezone,facts:this.facts(),sessions:this.backupSessions(),operations:[],awards:this.db.prepare('SELECT * FROM awards').all()});this.db.exec('COMMIT');return JSON.stringify({format:'dshbadge',checksum:hash(payload),payload});}catch(error){this.db.exec('ROLLBACK');throw error;}}
+ export():string {
+  return this.atomic(()=>{const view=this.view();this.initializeTank(view);
+   const payload=JSON.stringify({schema:5,rulesVersion:4,preferences:this.preferences(view),calendar:currentCalendar,artworkCatalogHash:catalogHash,profile:this.options.profileId,timezone:this.options.timezone,facts:this.facts(),sessions:this.backupSessions(),operations:[],awards:this.db.prepare('SELECT * FROM awards').all(),ocean:this.ocean.export()});
+   return JSON.stringify({format:'dshbadge',checksum:hash(payload),payload});
+  });
+ }
  /** Import evidence only. V1 manual operations and task/hidden award caches cannot grant anything. */
- import(text:string):LedgerView {
+ import(text:string):LedgerView {return this.importLedger(text,true);}
+ private importLedger(text:string,recoverLegacyDecor:boolean):LedgerView {
   if(text.length>50*1024*1024)throw new Error('backup too large');const box=z.strictObject({format:z.literal('dshbadge'),checksum:z.string(),payload:z.string()}).parse(JSON.parse(text));
   if(box.format!=='dshbadge'||typeof box.payload!=='string'||hash(box.payload)!==box.checksum)throw new Error('backup checksum mismatch');
   const data=backupSchema.parse(JSON.parse(box.payload));const legacy=data.rulesVersion===1;
   const expectedCalendar=data.rulesVersion>=3?currentCalendar:{version:'CN-2026-v1',dates:legacyFestivalDates};
   const expectedHash=data.rulesVersion===1?v1CatalogHash:data.rulesVersion===2?v2CatalogHash:data.rulesVersion===3?v3CatalogHash:catalogHash;
-  if(data.schema!==data.rulesVersion||data.profile!==this.options.profileId||data.timezone!==this.options.timezone||!equalMetadata(data.calendar,expectedCalendar)||data.artworkCatalogHash!==expectedHash)throw new Error('backup profile, timezone or rules mismatch');
+  const expectedRules=data.schema===5?4:data.schema;
+  if(expectedRules!==data.rulesVersion||data.profile!==this.options.profileId||data.timezone!==this.options.timezone||!equalMetadata(data.calendar,expectedCalendar)||data.artworkCatalogHash!==expectedHash)throw new Error('backup profile, timezone or rules mismatch');
   if((data.rulesVersion===4)!==(data.preferences!==undefined))throw new Error('backup preferences version mismatch');
   if(!legacy&&data.operations.length)throw new Error('manual operations are not supported');
   const sourceCatalog=data.rulesVersion===1?v1Catalog:data.rulesVersion===2?legacyCatalog:data.rulesVersion===3?v3Catalog:catalog;
   for(const award of data.awards)if(!sourceCatalog.some(b=>b.id===award.id))throw new Error('invalid award');
+  let legacyChapters:Set<string>|undefined;
+  if(recoverLegacyDecor && data.schema===4 && !data.ocean) {
+   // The imported v4 evidence must itself prove a legacy award. An empty old backup
+   // cannot convert chapters first earned on the destination into free store items.
+   const folder=mkdtempSync(join(tmpdir(),'whale-ocean-legacy-'));
+   let source:Engine|undefined;
+   try {source=new Engine(join(folder,'ledger.sqlite'),this.options);
+    legacyChapters=new Set(source.importLedger(text,false).collection.chapters.filter(c=>c.unlocked).map(c=>c.id));
+   } finally {source?.close();rmSync(folder,{recursive:true,force:true});}
+  }
   this.db.exec('BEGIN IMMEDIATE');try{
    for(const s of data.sessions){const m=metaSchema.parse(JSON.parse(s.meta));const existing=this.db.prepare('SELECT meta FROM sessions WHERE id=?').get(s.id) as {meta:string}|undefined;if(existing){const old=minimalMeta(JSON.parse(existing.meta));for(const key of Object.keys(m) as (keyof typeof m)[])if(old[key]!==undefined&&old[key]!==m[key])throw new Error('session metadata conflict');this.db.prepare('UPDATE sessions SET meta=? WHERE id=?').run(JSON.stringify({...old,...m}),s.id);}else this.db.prepare('INSERT INTO sessions VALUES (?,?)').run(s.id,JSON.stringify(m));}
    for(const f of data.facts)this.admitFact(f);
@@ -263,10 +293,60 @@ export class Engine {
     if(removedBadgeIds.has(a.id))continue;
     this.db.prepare('INSERT INTO awards VALUES (?,?) ON CONFLICT(id) DO UPDATE SET time=MIN(time,excluded.time)').run(a.id,a.time);
    }
-   const view=this.view();if(data.preferences&&this.config('preferences')===undefined)this.setConfig('preferences',JSON.stringify(validatePreferences(data.preferences,view.collection.unlockedDecor,view.earned.map(b=>b.id),false)));this.db.exec('COMMIT');return view;
+   const view=this.view();
+   this.initializeTank(view);
+   if(data.rulesVersion===4 && data.ocean) this.ocean.import(data.ocean,view);
+   if(legacyChapters) this.ocean.grandfather(view,this.now(),data.preferences?.aquarium.selected??[],legacyChapters);
+   if(data.preferences && this.config('preferences')===undefined)
+    this.setConfig('preferences',JSON.stringify(validatePreferences(data.preferences,view.collection.unlockedDecor,false)));
+   // Display preferences retain their local priority when merging two accounts' device layouts.
+   // Switch production at the merge time only, and retain the credited history of both devices.
+   this.ocean.execute({type:'stock',fish:this.preferences(view).aquarium.selected},view);
+   this.db.exec('COMMIT');return view;
   }catch(error){this.db.exec('ROLLBACK');throw error;}
  }
- preferences():Preferences {const stored=this.config('preferences');if(!stored)return defaultPreferences();const view=this.view();return validatePreferences(JSON.parse(stored),view.collection.unlockedDecor,view.earned.map(b=>b.id),false);}
- setPreferences(input:unknown):Preferences {const view=this.view();const value=validatePreferences(input,view.collection.unlockedDecor,view.earned.map(b=>b.id),true);this.setConfig('preferences',JSON.stringify(value));return value;}
+ preferences(view?:LedgerView):Preferences {
+  const stored=this.config('preferences');if(!stored)return defaultPreferences();view??=this.view();
+  return validatePreferences(JSON.parse(stored),view.collection.unlockedDecor,false);
+ }
+ private atomic<T>(fn:()=>T):T {
+  this.db.exec('BEGIN IMMEDIATE');
+  try {const result=fn();this.db.exec('COMMIT');return result;}
+  catch(error){this.db.exec('ROLLBACK');throw error;}
+ }
+ private initializeTank(view:LedgerView) {
+  this.ocean.adoptRates();
+  if(this.config('oceanTankReady')!==undefined)return;
+  const cutoff=Number(this.config('oceanCatalogCutoff')??0);
+  const raw=this.config('preferences');
+  if(cutoff && raw!==undefined) {
+   const old=storedPreferencesSchema.parse(JSON.parse(raw));
+   this.ocean.grandfather(view,cutoff,old.aquarium.selected);
+   this.ocean.execute({type:'stock',fish:this.preferences(view).aquarium.selected},view);
+  } else if(cutoff) this.ocean.grandfather(view,cutoff,[]);
+  this.setConfig('oceanTankReady','1');
+ }
+ economy(view?:LedgerView) {
+  return this.atomic(()=>{view??=this.view();this.initializeTank(view);return this.ocean.view(view);});
+ }
+ /** Reuse the evidence projection while the aquarium's clock advances. */
+ aquariumStatus() {
+  const revision=()=>[this.db.prepare('PRAGMA data_version').get()?.data_version,
+   this.db.prepare('SELECT total_changes() AS n').get()?.n,this.date(this.now())].join('/');
+  const stamp=revision();
+  const view=this.hudCache?.revision===stamp?this.hudCache.view:this.view();
+  const economy=this.economy(view);
+  if(!view.warnings.includes('clock'))this.hudCache={revision:revision(),view};
+  return {economy,badgeCount:view.earned.length,profileId:this.options.profileId};
+ }
+ buyItem(item:string) {this.atomic(()=>{const view=this.view();this.initializeTank(view);this.ocean.execute({type:'buy',item},view);});}
+ equipItem(item:string,equipped:boolean) {this.atomic(()=>{const view=this.view();this.initializeTank(view);this.ocean.execute({type:'equip',item,equipped},view);});}
+ setPreferences(input:unknown):Preferences {
+  return this.atomic(()=>{const view=this.view();this.initializeTank(view);
+   const value=validatePreferences(input,view.collection.unlockedDecor,true);
+   this.ocean.execute({type:'stock',fish:value.aquarium.selected},view);
+   this.setConfig('preferences',JSON.stringify(value));return value;
+  });
+ }
  close():void {this.db.close();}
 }

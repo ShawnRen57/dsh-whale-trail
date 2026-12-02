@@ -3,6 +3,10 @@ import {z} from 'zod';
 import {createTypertRemoteInfo} from '@deepseek-ai/dsh-typert-protocol/remote-info';
 export const requestSchema=z.discriminatedUnion('type',[
  z.strictObject({type:z.literal('snapshot')}),
+ z.strictObject({type:z.literal('aquarium-status')}),
+ z.strictObject({type:z.literal('buy-item'),itemId:z.string().min(1).max(128)}),
+ z.strictObject({type:z.literal('equip-item'),itemId:z.string().min(1).max(128),equipped:z.boolean()}),
+ z.strictObject({type:z.literal('set-aquarium'),aquarium:z.unknown()}),
  z.strictObject({type:z.literal('preferences'),preferences:z.unknown()}),
  z.strictObject({type:z.literal('preview-aquarium'),aquarium:z.unknown()}),
  z.strictObject({type:z.literal('backup')}),

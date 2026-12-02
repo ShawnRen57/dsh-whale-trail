@@ -1,4 +1,4 @@
-/** Pinned 0.2.1 account menu adapter: preserve every existing action and append one item. */
+/** Preserve the native account menu, its original actions, and its keyboard behavior. */
 import { Children, cloneElement, createElement, isValidElement, type ReactNode } from 'react';
 import {BadgeIcon} from './BadgeIcon.ts';
 interface MenuProps {items?:{id:string;label:ReactNode;icon?:ReactNode}[];onSelect?:(id:string)=>void;onClose?:()=>void;children?:ReactNode;}
@@ -15,4 +15,84 @@ export function addBadgeMenu(node:ReactNode,label:string,open:()=>void):ReactNod
  }
  if(props.children!==undefined)return cloneElement(node,{},Children.map(props.children,c=>addBadgeMenu(c,label,open)));
  return node;
+}
+
+export interface AccountMenuSeat {
+ button: HTMLButtonElement;
+ iconClass: string;
+ labelClass: string;
+}
+
+/** rc.5's settings launcher owns a notifications child. Keep the owner mounted.
+ * Its portaled menu includes every button[role=menuitem] in native keyboard navigation. */
+export function watchAccountMenu(doc: Document, mount: (seat: AccountMenuSeat | null) => void, open: () => void) {
+ const triggerSelector = 'button[data-signed-out][data-collapsed][aria-haspopup="menu"]';
+ const menuSelector = '[role="menu"][data-anchor-side="top"]';
+ let seat: AccountMenuSeat | null = null;
+ let row: HTMLElement | null = null;
+ let accountExpanded = false;
+ function clear() {
+  if (!seat) return;
+  row?.remove();
+  row = null;
+  seat = null;
+  mount(null);
+ }
+ function sync() {
+  const trigger = doc.querySelector<HTMLButtonElement>(triggerSelector + '[aria-expanded="true"]');
+  accountExpanded = !!trigger;
+  if (!trigger) { clear(); return; }
+  for (const menu of Array.from(doc.querySelectorAll(menuSelector))) {
+   const buttons = menu.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]:not([data-whale-menu-item])');
+   const settings = buttons[0], feedback = buttons[1];
+   if (buttons.length !== 3 || !settings || !feedback) continue;
+   const wrapped = settings.parentElement !== feedback.parentElement;
+   const settingsRow = wrapped ? settings.parentElement : settings;
+   const feedbackRow = wrapped ? feedback.parentElement : feedback;
+   if (!settingsRow || !feedbackRow || settingsRow.parentElement !== feedbackRow.parentElement) continue;
+   const shortcut = settings.getAttribute('aria-keyshortcuts') ?? '';
+   const settingsLabel = settings.children[1]?.textContent?.trim();
+   const feedbackLabel = feedback.children[1]?.textContent?.trim();
+   const knownLabels = (settingsLabel === '设置' && feedbackLabel === '意见反馈')
+    || (settingsLabel === 'Settings' && feedbackLabel === 'Feedback');
+   if (!shortcut.endsWith('+,') && !knownLabels) continue;
+   if (seat && row?.previousElementSibling === settingsRow) return;
+   clear();
+   const button = doc.createElement('button');
+   button.type = 'button';
+   button.setAttribute('role', 'menuitem');
+   button.dataset.whaleMenuItem = '';
+   button.className = feedback.className;
+   button.onclick = () => {
+    // Close through the native anchor. The dialog's focus trap records it for focus return.
+    trigger.focus();
+    if (trigger.getAttribute('aria-expanded') === 'true') trigger.click();
+    open();
+   };
+   row = button;
+   if (wrapped) {
+    row = doc.createElement('div');
+    row.className = feedbackRow.className;
+    row.append(button);
+   }
+   settingsRow.after(row);
+   seat = {button, iconClass: feedback.children[0]?.className ?? '', labelClass: feedback.children[1]?.className ?? ''};
+   mount(seat);
+   return;
+  }
+  clear();
+ }
+ const observer = new doc.defaultView!.MutationObserver(records => {
+  if (records.some(record => {
+   const target = record.target as Element;
+   if (record.type === 'attributes') return target.matches(triggerSelector);
+   if (!accountExpanded) return false;
+   if (target.closest?.(menuSelector) || (seat && !seat.button.isConnected)) return true;
+   return Array.from(record.addedNodes).some(node => node.nodeType === 1 &&
+    ((node as Element).matches(menuSelector) || (node as Element).querySelector(menuSelector)));
+  })) sync();
+ });
+ observer.observe(doc.body, {subtree:true, childList:true, attributes:true, attributeFilter:['aria-expanded']});
+ sync();
+ return () => { observer.disconnect(); row?.remove(); seat = null; };
 }
