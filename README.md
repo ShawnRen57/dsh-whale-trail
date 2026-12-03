@@ -4,7 +4,7 @@
 
 # Whale Trail · 鲸迹
 
-[![DeepSeek Harness 插件](https://img.shields.io/badge/DeepSeek%20Harness-%E6%8F%92%E4%BB%B6-215C76?style=flat-square)](https://awesome-dsh-plugin.com/zh/p/ShawnRen57/dsh-whale-trail/) [![印章徽章 91 枚](https://img.shields.io/badge/%E5%8D%B0%E7%AB%A0%E5%BE%BD%E7%AB%A0-91%20%E6%9E%9A-285D8D?style=flat-square)](#badges) [![水族生物 160 种](https://img.shields.io/badge/%E6%B0%B4%E6%97%8F%E7%94%9F%E7%89%A9-160%20%E7%A7%8D-18756C?style=flat-square)](#collection) [![缸景商品 68 件](https://img.shields.io/badge/%E7%BC%B8%E6%99%AF%E5%95%86%E5%93%81-68%20%E4%BB%B6-8D5A23?style=flat-square)](#shop)
+[![DeepSeek Harness 插件](https://img.shields.io/badge/DeepSeek%20Harness-%E6%8F%92%E4%BB%B6-215C76?style=flat-square)](https://awesome-dsh-plugin.com/zh/p/ShawnRen57/dsh-whale-trail/) [![印章徽章 91 枚](https://img.shields.io/badge/%E5%8D%B0%E7%AB%A0%E5%BE%BD%E7%AB%A0-91%20%E6%9E%9A-285D8D?style=flat-square)](#badge-atlas) [![水族生物 160 种](https://img.shields.io/badge/%E6%B0%B4%E6%97%8F%E7%94%9F%E7%89%A9-160%20%E7%A7%8D-18756C?style=flat-square)](#collection) [![缸景商品 68 件](https://img.shields.io/badge/%E7%BC%B8%E6%99%AF%E5%95%86%E5%93%81-68%20%E4%BB%B6-8D5A23?style=flat-square)](#shop)
 
 **[下载 v3.0.0](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v3.0.0/dsh-whale-trail-3.0.0.tgz)** · [安装方法](#install) · [看看 2027 限定](#star-tide)
 
@@ -35,6 +35,8 @@
 | <img src="assets/web/days.1.webp" width="135" alt="初次下潜，累计使用 1 天的鲸鱼印章"> | <img src="assets/web/dialogues.1.webp" width="135" alt="初声相遇，累计对话 1 轮的鲸鱼印章"> | <img src="assets/web/streak.3.webp" width="135" alt="三日同游，连续使用 3 天的鲸鱼印章"> |
 
 徽章达到条件就会自动点亮，最近获得的排在最前面。把指针移到灰色徽章上，可以看见获得方法。**隐藏典藏**只露出名字，图案要等发现那天才揭晓。
+
+想先翻翻整本图鉴？[常规款（37 枚）](#badge-atlas-regular) · [2026 年限定（24 枚）](#badge-atlas-2026) · [2027 年限定（24 枚）](#badge-atlas-2027) · [隐藏典藏（6 枚）](#badge-atlas-hidden)
 
 <details>
 <summary>查看 7 个系列的收藏条件</summary>
@@ -86,9 +88,7 @@
 
 ## 遇上节日，收藏一枚印章和一件缸景
 
-**「星潮航海志」是 2027 年的节日收藏，共有 24 枚独立绘制的印章。** 比如 2 月 6 日春节当天有效使用 Harness，就能点亮「醒狮踏浪」。之后攒到 1,480 金币，便能把印章里的醒狮带回鱼缸，变成一尊朱砂色的珊瑚摆件。
-
-![星潮航海志的 24 枚 2027 年节日徽章，附节日名称和日期](docs/images/festivals-2027.webp)
+**「星潮航海志」是 2027 年的节日收藏，共有 24 枚独立绘制的印章。** 比如 2 月 6 日春节当天有效使用 Harness，就能点亮「醒狮踏浪」。之后攒到 1,480 金币，便能把印章里的醒狮带回鱼缸，变成一尊朱砂色的珊瑚摆件。[翻看 2027 年的 24 枚节日印章](#badge-atlas-2027)
 
 | 节日 | 可以获得的印章 | 凭当年徽章和金币兑换 |
 | --- | --- | --- |
@@ -128,6 +128,44 @@ dsh plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-3.0.0.tgz
 - **已有收藏**随本地账本升级，获得的徽章、鱼缸布置、金币和购买记录都会保留。
 - **换设备**时，在「我的徽章」点 **导出备份**，带走生成的 `.dshbadge` 文件。在新设备使用相同档案和时区，点 **导入备份**，预览差异后确认合并。备份是带完整性校验的明文文件，请妥善保管。工资和排班需要在新设备上重新设置。
 - **本地统计**只保留判断成就所需的记录。账本不保存提示词、回复正文、附件或凭据。输入气泡只使用输入事件与位置。鲸迹不会产生额外的模型调用。
+
+<a id="badge-atlas"></a>
+
+## 完整徽章图鉴
+
+鲸迹共有 **91 枚徽章**。下面按常规款、两个年度的节日限定和隐藏典藏分册陈列，点图可以放大查看。
+
+<a id="badge-atlas-regular"></a>
+
+### 常规款 · 37 枚
+
+从「初次下潜」到「一岁鲸航」，同一系列的鲸鱼和场景会随里程碑变化。图中依次收录累计使用 9 枚、连续使用 6 枚、Token 回响 6 枚、累计对话 8 枚和探索航迹 8 枚。
+
+[![常规款全图，按五个系列展示 37 枚印章的名称和里程碑](docs/images/badges-regular.webp)](docs/images/badges-regular.webp)
+
+<a id="badge-atlas-2026"></a>
+
+### 2026 年限定 · 24 枚
+
+春节有「鲸喜迎春」，中秋有「月下鲸歌」。这 24 枚印章按 2026 年的节日日期排列。
+
+[![2026 年节日限定全图，24 枚印章各自对应的名称、节日与月日](docs/images/festivals-2026.webp)](docs/images/festivals-2026.webp)
+
+<a id="badge-atlas-2027"></a>
+
+### 2027 年限定 · 24 枚
+
+2027 年的「星潮航海志」给每个节日换上了新插画。可以对照两年的春节，看看「鲸喜迎春」和「醒狮踏浪」有什么不同。[查看配套的海洋商店陈设](#star-tide)
+
+[![星潮航海志全图，按日期展示 24 枚 2027 年节日印章及其名称](docs/images/festivals-2027.webp)](docs/images/festivals-2027.webp)
+
+<a id="badge-atlas-hidden"></a>
+
+### 隐藏典藏 · 6 枚
+
+六枚徽章都用问号占位。获得其中一枚后，就能在「我的徽章」里看到它的图案。
+
+[![六枚隐藏典藏的问号占位章：漂流瓶回信、异地接头、空手接需求、闰海来客、套娃没跑偏、瓶中海](docs/images/badges-hidden.webp)](docs/images/badges-hidden.webp)
 
 鲸迹会持续更新徽章、生物和缸景。如果有一种鱼，你特别想在下次打开 Harness 时遇见，欢迎告诉我们。[许愿或反馈](https://github.com/ShawnRen57/dsh-whale-trail/issues)
 
