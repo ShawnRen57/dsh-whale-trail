@@ -145,4 +145,4 @@ ASCII 研究参考 [dsh-ascii-whales](https://github.com/Chael-Chael/dsh-ascii-w
 
 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) 保留来源文件、读取记录、许可文本及历史 vendored 快照的许可差异，不能将某个上游当前分支的 MIT 声明套用到所有旧快照。
 
-鲸迹包声明为 `UNLICENSED`，不因公开源码而自动授予开源使用许可；第三方材料保留各自许可。
+鲸迹源代码采用 MIT 许可证，原创美术（包括嵌入构建产物的图像）保留权利。发行包内附源码的许可全文及美术的使用范围。[MIT 许可证](../LICENSE) · [源码与美术许可](../LICENSING.md)

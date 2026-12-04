@@ -6,6 +6,8 @@
 
 [![DeepSeek Harness 插件](https://img.shields.io/badge/DeepSeek%20Harness-%E6%8F%92%E4%BB%B6-215C76?style=flat-square)](https://awesome-dsh-plugin.com/zh/p/ShawnRen57/dsh-whale-trail/) [![印章徽章 91 枚](https://img.shields.io/badge/%E5%8D%B0%E7%AB%A0%E5%BE%BD%E7%AB%A0-91%20%E6%9E%9A-285D8D?style=flat-square)](#badge-atlas) [![水族生物 160 种](https://img.shields.io/badge/%E6%B0%B4%E6%97%8F%E7%94%9F%E7%89%A9-160%20%E7%A7%8D-18756C?style=flat-square)](#collection) [![缸景商品 68 件](https://img.shields.io/badge/%E7%BC%B8%E6%99%AF%E5%95%86%E5%93%81-68%20%E4%BB%B6-8D5A23?style=flat-square)](#shop)
 
+[![源码许可证 MIT](https://img.shields.io/badge/license-MIT-2563eb?style=flat-square)](LICENSING.md "源码采用 MIT，原创美术保留权利") [![GitHub Release 附件累计下载次数](https://img.shields.io/github/downloads/ShawnRen57/dsh-whale-trail/total?style=flat-square&label=downloads&color=0891b2)](https://github.com/ShawnRen57/dsh-whale-trail/releases "全部发行版附件的累计下载次数") [![GitHub 星数](https://img.shields.io/github/stars/ShawnRen57/dsh-whale-trail?style=flat-square&label=stars&color=b7791f)](https://github.com/ShawnRen57/dsh-whale-trail/stargazers) [![README 浏览计数](https://hits.sh/github.com/ShawnRen57/dsh-whale-trail.svg?view=total&style=flat-square&label=views&color=4f46e5)](https://hits.sh/github.com/ShawnRen57/dsh-whale-trail/ "从启用起累计的 README 计数器加载次数")
+
 **[下载 v3.0.0](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v3.0.0/dsh-whale-trail-3.0.0.tgz)** · [安装方法](#install) · [看看 2027 限定](#star-tide)
 
 </div>
@@ -169,4 +171,4 @@ dsh plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-3.0.0.tgz
 
 鲸迹会持续更新徽章、生物和缸景。如果有一种鱼，你特别想在下次打开 Harness 时遇见，欢迎告诉我们。[许愿或反馈](https://github.com/ShawnRen57/dsh-whale-trail/issues)
 
-鲸迹由社区独立开发与维护。插件按宿主能力适配，开发和备份格式详见开发说明。源代码和原创美术公开可查，项目声明为 `UNLICENSED`，第三方材料保留各自许可。[开发说明](docs/DEVELOPMENT.md) · [来源与许可](THIRD_PARTY_NOTICES.md)
+鲸迹由社区独立开发与维护。插件按宿主能力适配，开发和备份格式详见开发说明。鲸迹源码采用 MIT 许可证，原创美术保留权利，第三方材料沿用各自许可。[开发说明](docs/DEVELOPMENT.md) · [源码与美术许可](LICENSING.md) · [第三方来源与许可](THIRD_PARTY_NOTICES.md)

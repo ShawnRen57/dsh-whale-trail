@@ -3,7 +3,7 @@
   "version": "3.0.0",
   "description": "Whale Trail · 鲸迹 — local achievements, a collectible pixel aquarium and an ocean shop for DeepSeek Harness",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "SEE LICENSE IN LICENSING.md",
   "main": "lib/index.js",
   "exports": {
     ".": "./lib/index.js",
@@ -26,6 +26,8 @@
     "assets/legacy-catalog-v2.json",
     "assets/web",
     "README.md",
+    "LICENSE",
+    "LICENSING.md",
     "cordis.patch.yml",
     "screenshots.json",
     "docs/images/whale-trail-logo.png",
