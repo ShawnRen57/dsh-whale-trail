@@ -1,0 +1,148 @@
+# Whale Trail 开发与实现说明
+
+本文对应 **v3.0.0**，记录成就证据、宿主接入与旧档迁移。安装和使用方法见 [README](../README.md)。
+
+## 环境与构建
+
+开发要求 **Node.js 24 或更高版本**。宿主 SDK 从本机已安装的 Harness 发行包只读准备，不随公开仓库或插件包分发。
+
+```sh
+npm ci --legacy-peer-deps --ignore-scripts
+node scripts/prepare-local-dev.mjs
+npm test
+npm run typecheck
+npm run build
+npm pack --ignore-scripts
+```
+
+`prepare-local-dev.mjs` 当前从 macOS 已安装的 DeepSeek Harness 应用读取依赖，保存到忽略提交的 `vendor/`，并建立开发依赖链接；不会修改应用安装包。已有 `vendor/` 时不自动覆盖，因此切换宿主版本后需要主动核对开发 SDK，不能把旧缓存当成当前发行版。
+
+`npm test` 会构建生产包和测试用 UI，再运行自动测试。覆盖范围包括完整回合计数、成功工具归因、历史去重、旧版迁移、备份原子合并、章节奖励、外观约束、隐藏信息隔离、菜单注入、页面几何降级、动画清理和商店交易。自动测试不替代真实宿主的点击、布局与下载验收。
+
+Host 构建为 ESM，Client 为宿主支持的 lazy-CJS factory；Client 的外部运行依赖限于 React、React DOM 与 Zod。CSS 作为文本打包。`lib/` 是生成产物，`lib/build-info.json` 记录构建信息与 SDK 契约目标。
+
+图像工具使用开发依赖 `sharp`。`node scripts/materials.mjs` 从原始 PNG 生成 WebP、256px PNG 和物料总览。
+
+## 功能与源文件
+
+| 功能 | 主要位置 |
+| --- | --- |
+| 91 枚徽章目录、年度日历 | `assets/catalog.json`、`assets/calendar-2026.json`、`assets/calendar-2027.json` |
+| 最小事实、计数、授予与迁移 | `src/engine.ts` |
+| 20 章收藏、生物奖励与偏好校验 | `src/collection.ts` |
+| Host 订阅、历史只读扫描、RPC | `src/index.ts`、`src/remote.ts` |
+| 五个标签页与菜单入口 | `src/client/BadgeDialog.tsx`、`src/client/index.tsx` |
+| 可选宿主能力、页面矩形、本地 modal 与偏好事件 | `src/client/platform.tsx` |
+| 二维像素水族馆与场景绘制 | `src/pixel/`、`src/client/Aquarium.tsx` |
+| 商店、产币与交易 | `src/shop-catalog.ts`、`src/economy.ts`、`src/ocean-ledger.ts` |
+| 输入气泡与像素样式 | `src/client/composer-water.ts`、`src/client/style.css`、`src/pixel/scene.ts` |
+| 本机显示屏与日历 | `src/client/PixelInstrument.tsx`、`src/client/work-settings.tsx`、`src/work-clock.ts` |
+| 上游研究与许可记录 | [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) |
+
+## 宿主兼容与界面接入
+
+安装包通过 `dsh.bundle` 声明 `cordis.patch.yml`，CLI 将插件加入指定 profile。Host 订阅正式 Session 事件，通过 SessionPersistence 只读扫描可用历史；Client 通过严格的 Typert 请求交换快照、偏好与备份数据。
+
+包未声明 `engines.dsh`。测试使用 0.2.1-rc.2、0.2.1-rc.3 的发行包核对基础布局契约。本轮桌面实机目标为 macOS 上的 Harness 0.2.2-rc.5。可通过 `WHALE_TRAIL_RC2_SDK` 和 `WHALE_TRAIL_RC3_SDK` 指向各发行包的 `dsh-client-ui-conversation/lib/client.js` 来复验，相应版本的 `dsh-client-ui-layout` 应位于同一包目录层级。
+
+### 账户菜单
+
+`settings.launcher` 提供账户入口。对支持菜单包装的宿主，插件向现有菜单加入「我的徽章」。在账户启动器拥有子插槽的新版宿主，适配器识别展开的原生账户菜单，补上同级菜单项，关闭或卸载时清理。
+
+### 页面水族馆
+
+插件通过 `shell.overlay` 列表插槽挂载显示层。只在唯一可见的 `[data-slot="main.conversation"] > [data-phase="hero"]` 中启用，读取 `[data-composer-seat]`、`[data-composer-card]` 及页头矩形避开原生控件。阶段进入对话或锚点失效时移除页面装饰。
+
+开启水族馆时，插件给新对话容器附加局部样式属性，用 CSS 装饰原生输入区、工作区和模式选择。欢迎区只局部切换宿主的主文字颜色为白色，鲸鱼图形、悬停动画、标题排版和预览标签由 Harness 原组件渲染。输入事件只用于定位光标和触发气泡，中文组词确认后触发。原生编辑、菜单、键盘及发送行为由 Harness 处理。气泡的数量有上限，反应在本地场景内完成。关闭水族馆或切换页面后清理属性、监听器和动画。静水与系统减少动态设置会抑制连续动画。
+
+显示屏开关独立于水族馆，按当前设备和档案保存。距本年结束按本地自然日计算，不含今天，12 月 31 日为 0 天。工资与排班使用同档案的本机存储，不随徽章备份迁移。
+
+### 配置
+
+Host 配置示例：
+
+```yaml
+- id: whale-trail
+  config:
+    profileId: personal
+    timezone: Asia/Shanghai
+    scanHistory: true
+```
+
+`dataRoot` 可指定成就数据目录；默认位于用户主目录的 `.dsh-whale-trail` 下，再按 `profileId` 分开保存。档案与成就时区写入账本后需保持一致；一台 Host 不会根据登录 UID 自动切换个人统计档案，因此不适用于多人共用同一 Host 且要求账户级隔离的场景。
+
+验证独立环境时，既要隔离 Harness profile，也要显式指定独立的 `dataRoot` 与 `profileId`，并按验证范围决定是否关闭历史扫描。只隔离 `DSH_HOME` 不会改变插件默认的成就目录。
+
+## 事件与计数
+
+所有成就从最小事实推导，无打卡、领取、任务完成确认或撤销完成 RPC。
+
+- **有效使用日**：顶层会话的明确人类非空输入，与实际文本回复或成功工具结果配对；按输入时间决定自然日，跨午夜回复不额外增加一天。后台输入与子代理不计。
+- **完整对话轮次**：同一顶层 `turn/start` 中，人类有效直接输入获得可见 Agent 文本回复，并有匹配的 `turn/end reason.kind=completed`。一个回合最多计一次，排队合并输入不拆分；失败、中止、无可见回复不计。
+- **Token**：读取 `assistant/message`、`assistant/attempt`、`compaction/summary` 的正式用量。优先采用完整 total，否则组合不重叠的输入、缓存读写与输出；不重复叠加 reasoning，不估算缺失用量，不读取 Token Meter 压力代替实际消耗。
+- **日期与连续使用**：按固定时区计算累计、当前连续和最长连续；未来时间异常记录暂缓参与日期授予。当前连续允许从昨天接续。
+- **节日**：使用离线年度文化日历，当前覆盖 2026 和 2027 年；不以调休或假期范围替代文化节日当天，后续年份需要更新。详见[日历来源](calendar-sources.md)。
+
+事实按来源会话与原始序号去重，fork 继承、重复扫描和重复备份导入不会叠加计数。历史缺少完成状态或成功坐标时，只读回扫可补全；没有来源历史不能猜测。允许未知特征补全为已知；已知证据发生冲突则拒绝合并。
+
+### 探索航迹：8 枚新增徽章
+
+探索仅使用已正常闭合、由人类发起的顶层完整对话。对应规则为：
+
+| 徽章 ID | 阈值与证据 |
+| --- | --- |
+| `exploration.tools.1/.3/.8` | 累计成功使用 1 / 3 / 8 种不同名称的工具 |
+| `exploration.sessions.3/.10` | 在 3 / 10 个不同会话中完成正常对话 |
+| `exploration.revisit.3/.7` | 同一会话中 3 / 7 个不同自然日的正常对话；无需连续 |
+| `exploration.compaction.1` | 同会话成功压缩后，再次发生新的直接人类输入并正常完成对话 |
+
+工具成功要求调用与结果唯一匹配 `callId`、回合和步骤，调用先于结果、位于完整回合内，且有明确成功标记、无错误。兼容已核对的 rc.2 嵌套 `tool-result` 与 rc.3 原生 `role: tool` 结果形态。未知名称、仅一次调用、错误结果、鲸迹自身工具、子代理与继承记录不能贡献探索进度。
+
+压缩要求同一 `compactionId` 的开始、摘要和成功结束证据完整，所有者与顺序一致；随后是新的直接人类输入及完整回复。仅有摘要 Token 或后台续跑不构成该徽章的证据。
+
+### 航海收藏册
+
+20 章各收录 8 种生物。每章同时满足有效使用天数与完整对话轮次后自动完成。章节 ID 与奖励 ID 保持稳定，阈值与顺序见 [collection.ts](../src/collection.ts)。
+
+## 水族馆偏好
+
+`preferences.aquarium` 随账本保存展示开关、入缸生物、密度、速度、颜色和减少动态设置。首次手动切换后会记住用户的显式选择。页面背景和编辑器共用实际入缸名单，全图鉴预览独立展示。钱包、购买记录和已布置陈设由经济账本独立记账。
+
+## 账本、迁移与备份
+
+SQLite 保存最小事实、来源身份、规则版本、档案与时区、设备身份、最早授予时间和外观偏好。事实不保留提示词、回复正文、工具参数、附件或凭据。目录与文件使用收紧的权限。
+
+v3.0.0 的 `.dshbadge` 使用 **`schema: 6` / `rulesVersion: 5`**。备份包含年度日历、目录哈希、最小事实、授予缓存、鱼缸偏好和海洋经济账本。外层为带 SHA-256 完整性校验的明文逻辑快照，校验和不构成加密或防作弊认证。
+
+导入在暂存数据库先预演，用户确认后保存本地恢复快照，并在事务内合并和重算。损坏校验、无效结构、档案/时区/规则或已知事实冲突，不部分提交。重复导入保持幂等。
+
+### 从旧版本升级
+
+- 支持 schema 1 / 2 / 3 / 4 备份，按各版本的目录与日历校验，再从可核实事实推导新结果。
+- 旧账本迁移至规则 4 前创建一致性 SQLite 快照。保留真实日期、用量事实和设备身份；旧手动确认与任务缓存不转换为完整对话，隐藏、对话和探索授予缓存也不能代替证据。
+- 旧 10K / 100K Token 徽章不再展示、计数或写入新授予缓存，其真实使用事实继续保留。
+- 旧事实缺少工具成功坐标时，保留为未知，后续来源历史可补全，不凭旧缓存授予探索徽章。
+
+### 外观导入的合并规则
+
+schema 4–6 导入时会核对已解锁生物与鱼缸选择。首次读取旧账本和导入旧备份时会移除旧版名片的签名及精选徽章。既有的徽章授予记录继续保留。
+
+只有本机尚未保存 `preferences` 时，才采纳备份中的有效外观。已有本机偏好保留；schema 1 / 2 / 3 没有外观字段，不会清空偏好或章节进度。导入外观不能解锁任何奖励。
+
+日常跨设备迁移使用 `.dshbadge`，不要直接同步正在运行的 SQLite 文件。当前没有自动云同步或加密增量备份。
+
+## 隐藏徽章与已知边界
+
+未获得的隐藏徽章，在 Client 快照和界面中只提供名称与通用问号图，不提供真实图案或解锁条件。仓库和原始物料公开，因此这是产品展示隔离，不是对源代码阅读者的密码学保密。
+
+六枚隐藏设计中，四枚可从已验证行为自动识别；另外两枚依赖尚未可靠适配的子代理完整结算或跨 Host 来源，暂不授予。复制聊天、fork 或同步徽章不能冒充这些行为。
+
+缺少模型用量、回合闭合、工具配对或压缩证据的历史不会补造结果。年度节日日历、多用户账户隔离与未知宿主破坏性接口也不在自动保证范围内。兼容测试中的本地 SDK 检查在未提供相应发行包时会跳过，跳过不代表验证通过；实机验收需另行记录宿主版本、页面行为、偏好重载与实际导出结果。
+
+## 来源与许可
+
+ASCII 研究参考 [dsh-ascii-whales](https://github.com/Chael-Chael/dsh-ascii-whales)、[ascii-sharks](https://github.com/stackedlol/ascii-sharks)、[ascii-kanji-sharks](https://github.com/michikusa404/ascii-kanji-sharks)。36 件字符图和渲染逻辑为独立实现，不分发上述项目的代码、轮廓、字体、素材或运行时。
+
+[THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) 保留来源文件、读取记录、许可文本及历史 vendored 快照的许可差异，不能将某个上游当前分支的 MIT 声明套用到所有旧快照。
+
+鲸迹源代码采用 MIT 许可证，原创美术（包括嵌入构建产物的图像）保留权利。发行包内附源码的许可全文及美术的使用范围。[MIT 许可证](../LICENSE) · [源码与美术许可](../LICENSING.md)

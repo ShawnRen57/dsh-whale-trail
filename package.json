@@ -1,0 +1,115 @@
+{
+  "name": "dsh-whale-trail",
+  "version": "3.0.0",
+  "description": "Whale Trail · 鲸迹 — local achievements, a collectible pixel aquarium and an ocean shop for DeepSeek Harness",
+  "type": "module",
+  "license": "SEE LICENSE IN LICENSING.md",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./remote": "./lib/remote.js",
+    "./typert": "./lib/typert.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/index.js.map",
+    "lib/client.js",
+    "lib/remote.js",
+    "lib/typert.js",
+    "lib/build-info.json",
+    "assets/catalog.json",
+    "assets/calendar-2026.json",
+    "assets/calendar-2027.json",
+    "assets/legacy-catalog-v2.json",
+    "assets/web",
+    "README.md",
+    "LICENSE",
+    "LICENSING.md",
+    "cordis.patch.yml",
+    "screenshots.json",
+    "docs/images/whale-trail-logo.png",
+    "docs/images/ocean-aquarium.png",
+    "docs/images/badges-regular.webp",
+    "docs/images/festivals-2026.webp",
+    "docs/images/festivals-2027.webp",
+    "docs/images/badges-hidden.webp",
+    "docs/images/ocean-shop-2027.webp",
+    "docs/images/my-badges.png",
+    "docs/images/ocean-collection.png",
+    "docs/images/ocean-shop.png",
+    "docs/images/ocean-display.png",
+    "docs/images/badges-entry.png",
+    "docs/images/voyage-marine-160.webp",
+    "docs/images/aquarium-waters.webp",
+    "docs/DEVELOPMENT.md",
+    "docs/calendar-sources.md",
+    "assets/legacy-catalog-v3.json",
+    "assets/legacy-catalog-v4.json",
+    "THIRD_PARTY_NOTICES.md",
+    "assets/collection",
+    "docs/art/*.md",
+    "docs/art/*.json"
+  ],
+  "dsh": {
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-settings-account",
+        "@deepseek-ai/dsh-client-ui-settings-general",
+        "@deepseek-ai/dsh-api-remotes"
+      ]
+    },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.5",
+    "@deepseek-ai/dsh-typert-protocol": "*",
+    "@deepseek-ai/schemastery": "*"
+  },
+  "scripts": {
+    "test": "node scripts/build.mjs && node scripts/test-build.mjs && node --test tests/*.test.mjs",
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.0",
+    "@types/react": "^18.3.26",
+    "@types/react-dom": "^18.3.7",
+    "@types/three": "0.180.0",
+    "esbuild": "^0.25.12",
+    "jsdom": "^26.1.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "sharp": "^0.35.5",
+    "three": "0.180.0",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "zod": "4.4.3"
+  },
+  "private": true,
+  "homepage": "https://github.com/ShawnRen57/dsh-whale-trail",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ShawnRen57/dsh-whale-trail.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ShawnRen57/dsh-whale-trail/issues"
+  },
+  "author": "ShawnRen57",
+  "keywords": [
+    "deepseek-harness",
+    "dsh-plugin",
+    "badges",
+    "achievements",
+    "whale-trail"
+  ]
+}
