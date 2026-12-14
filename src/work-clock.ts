@@ -4,6 +4,7 @@ export interface WorkSchedule {
   end: string;
   weekdays: number[];
   annual: number;
+  hidePay?: boolean;
   breakStart?: string;
   breakEnd?: string;
   extraWork: string[];
@@ -27,7 +28,7 @@ function validDate(value:unknown):value is string {
 export function validSchedule(x:unknown):x is WorkSchedule {
   if (!x || typeof x !== 'object') return false;
   const v=x as WorkSchedule;
-  if (!clock.test(v.start) || !clock.test(v.end) || v.start===v.end || !Number.isFinite(v.annual) || v.annual<=0 || v.annual>1e10) return false;
+  if (!clock.test(v.start) || !clock.test(v.end) || v.start===v.end || !Number.isFinite(v.annual) || v.annual<0 || (v.hidePay!==undefined && typeof v.hidePay!=='boolean') || v.annual>1e10) return false;
   if (!Array.isArray(v.weekdays) || !v.weekdays.length || v.weekdays.length>7 || new Set(v.weekdays).size!==v.weekdays.length ||
       !v.weekdays.every(n=>Number.isInteger(n) && n>=0 && n<=6)) return false;
   if (![v.extraWork,v.extraRest].every(a=>Array.isArray(a) && a.length<=1000 && a.every(validDate)) ||

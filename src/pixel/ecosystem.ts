@@ -23,19 +23,25 @@ interface Actor extends Inhabitant {
   restX:number; restY:number;
   foodAt:number; foodAffinity:number; interceptX:number; interceptY:number;
   vx:number; vy:number; seed:number; avoidance:number; follower:number;
+  lane:number; next?:Actor;
 }
 
 function actor(kind:ExhibitKind, seed:number):Actor {
   const h=habitatOf(kind);
   return {kind,seed,visible:true,x:h.x,y:h.y,restX:h.x,restY:h.y,z:h.z,
     width:h.width,anchored:h.anchored,exposed:1,phase:h.start+seed,facing:1,heading:{side:0,progress:1,backtrack:0,hold:0},tilt:0,depth:1,
-    foodAt:-Infinity,foodAffinity:0,interceptX:0,interceptY:0,vx:0,vy:0,avoidance:0,follower:0};
+    foodAt:-Infinity,foodAffinity:0,interceptX:0,interceptY:0,vx:0,vy:0,avoidance:0,follower:0,lane:0};
 }
 
 /** A path's circuit determines position; local gait determines where the animal pushes or coasts. */
 function route(a:Actor,time:number,aspect:number) {
   const h=habitatOf(a.kind);
-  const theta=time*tau/h.period+h.start;
+  // A pulse of current alternates fin strokes and coasting. Followers share the main
+  // wave but feel its shorter eddies at slightly different moments.
+  const drifting=!a.anchored && h.gait!=='shoal';
+  const eddy=drifting?Math.sin(time*.93+h.start*2+a.seed*.06):0;
+  const tide=drifting?Math.sin(time*.21+h.start):0;
+  const theta=(time+.31*eddy+.66*tide)*tau/h.period+h.start;
   const s=Math.sin(theta), c=Math.cos(theta);
   const wavelength=theta*2+a.seed;
   let u=s, v=Math.cos(wavelength+.3)*.73+.24*Math.sin(theta+a.seed);
@@ -188,8 +194,9 @@ function route(a:Actor,time:number,aspect:number) {
   const center=clamp(h.x,margin+minimumLane,1-margin-minimumLane);
   const span=Math.min(h.reach,center-margin,1-margin-center);
   a.restX=center+span*u;
-  a.restY=h.y+(a.anchored?v:h.rise*v);
-  a.depth=1+depthChange*c;
+  a.restY=h.y+(a.anchored?v:h.rise*(v+.14*eddy+.18*tide));
+  a.depth=1+depthChange*(c+.41*tide);
+  power*=1+.21*eddy+.09*tide;
   return {power,turn,pitchLimit};
 }
 
@@ -241,7 +248,34 @@ export function createEcosystem(selected:readonly string[],density:number) {
       actors.push(follower);residents.push(follower);
     }
   }
-  const moray=actors.find(a=>a.kind==='moray');
+  const crowd=ease((kinds.size-15)/125);
+  const schools=actors.filter(a=>!a.anchored&&a.kind!=='baitball'&&a.kind!=='jellyfish');
+  // A reusable, sparse grid limits a fish's attention to nearby silhouettes. Separation
+  // acts normal to the current, so two fish will pass rather than jitter nose-to-nose.
+  const grid=new Map<number,Actor>();
+  const cell=.126;
+  function separate(aspect:number) {
+    grid.clear();
+    for(const a of schools){
+      a.lane=0;
+      const x=Math.floor(a.x*aspect/cell), y=Math.floor(a.y/cell);
+      for(let col=x-1;col<=x+1;col++){
+        for(let row=y-1;row<=y+1;row++){
+          for(let b=grid.get(col*32+row);b;b=b.next) {
+            if(Math.abs(a.z-b.z)>.28||a.kind===b.kind)continue;
+            const w=(a.width+b.width)*.51;
+            const dx=(a.x-b.x)*aspect/w, dy=(a.y-b.y)/(w*.59);
+            const overlap=1-dx*dx-dy*dy;
+            if(overlap<=0)continue;
+            const lift=Math.sign(dy||a.seed-b.seed)*overlap*w*.32;
+            a.lane+=lift;b.lane-=lift;
+          }
+        }
+      }
+      const key=x*32+y;
+      a.next=grid.get(key);grid.set(key,a);
+    }
+  }
   const largePassers=residents.filter(a=>!a.anchored && a.width>=.135);
   const bluewhale=pelagics.find(p=>p.kind==='bluewhale')?.actor;
   const school=core.sardines.map((fish):Inhabitant=>({...fish,kind:'sardines',
@@ -253,6 +287,7 @@ export function createEcosystem(selected:readonly string[],density:number) {
     time+=dt;
     for(const p of pelagics) swimPelagic(p.actor,p.kind,time,dt,aspect,screenSeconds);
     core.advance(dt,aspect,bluewhale,screenSeconds);
+    if(kinds.size>4)separate(aspect);
     for(const a of actors) {
       const h=habitatOf(a.kind);
       if(a.kind==='jellyfish') {
@@ -288,14 +323,9 @@ export function createEcosystem(selected:readonly string[],density:number) {
       // lanes progressively above or below the composer, retaining the depths of rooted exhibits.
       const narrow=ease((1.03-aspect)/.47);
       if(narrow>0 && !a.anchored && h.y>.29 && h.y<.66) {
-        a.restY+=narrow*(h.y<.47 ? -.105 : Math.max(.115,.690-h.y));
+        a.restY+=narrow*(h.y<.47 ? -.045 : .071)*(1-.44*crowd);
       }
-      if(a.kind==='cleanerwrasse' && moray) {
-        // Return to the den lip to inspect its host before setting off on the next short loop.
-        const inspection=ease((Math.cos(time*.32-.72)-.10)/.65);
-        a.restX+=(moray.x-.028/aspect-a.restX)*inspection;
-        a.restY+=(moray.y-moray.width*.24+.004*Math.sin(time*4)-a.restY)*inspection;
-      }
+
       if(!dt && time===0) {a.x=a.restX;a.y=a.restY;turnToCourse(a,turn,0,0,a.width);if(h.gait==='ribbon') a.tilt=-1.29;}
       const moving=h.gait!=='relic' && h.gait!=='root';
       const since=time-a.foodAt;
@@ -318,18 +348,20 @@ export function createEcosystem(selected:readonly string[],density:number) {
       if(!a.anchored && moving && kinds.size>4 && a.kind!=='cleanerwrasse') {
         // Same-depth small swimmers give large bodies room. Crossings on different planes are retained.
         for(const passer of largePassers) {
-          if(passer===a || passer.width<=a.width*1.12 || Math.abs(passer.z-a.z)>.18) continue;
+          if(passer===a || passer.width<=a.width*1.12 || Math.abs(passer.z-a.z)>.27) continue;
           const dx=(a.restX+a.interceptX-passer.x)*aspect/(passer.width*.57+a.width*.5);
           const dy=(a.restY+a.interceptY-passer.y)/(passer.width*.19+.042);
           const overlap=1-dx*dx-dy*dy;
           if(overlap>0) yieldOffset+=Math.sign(dy||a.seed-10)*overlap*.034;
         }
       }
-      a.avoidance+=(clamp(yieldOffset,-.047,.047)-a.avoidance)*(1-Math.exp(-3.8*dt));
+      const previousLift=a.avoidance;
+      const avoid=clamp(yieldOffset+a.lane*(1-interest*.91),-.066,.066);
+      a.avoidance+=(avoid-a.avoidance)*(1-Math.exp(-4.0*dt));
       a.x=clamp(a.restX+a.interceptX,.017,.983);
       a.y=clamp(a.restY+a.interceptY+a.avoidance,.042,.911);
       const dx=dt?(a.restX-oldX)*aspect/dt+a.vx*aspect:0;
-      const dy=dt?(a.restY-oldY)/dt+a.vy:0;
+      const dy=dt?(a.restY-oldY+.47*(a.avoidance-previousLift))/dt+a.vy:0;
       if(moving && dt) {
         const rootedFacing=a.kind==='seahorse'||a.kind==='moray'||h.gait==='pulse'||h.gait==='ribbon';
         turnToCourse(a,rootedFacing ? turn : dx,dt,screenSeconds,a.width);
@@ -358,10 +390,15 @@ export function createEcosystem(selected:readonly string[],density:number) {
   return {residents, food:core.food, get time(){return time;},
     reframe(aspect:number) { arrange(0,Math.max(.30,aspect)); },
     projectedWidth(p:Inhabitant,w:number,h:number) {
-      if(p.pelagicLayer) return h*projectedPelagicSpan(p.width,w/h)*p.depth;
+      if(p.pelagicLayer) {
+        const stretch=p.kind==='whale'?1+.45*(1-fullness):1;
+        return h*projectedPelagicSpan(p.width,w/h)*p.depth*stretch*(1-crowd*(p.pelagicLayer==='far'?.116:.078));
+      }
       // A narrow pane looks into a smaller patch of reef. Keep room to read neighbouring silhouettes.
       const portrait=ease((1.04-w/h)/.60)*fullness;
-      const scale=1-portrait*(p.anchored ? .18 : .28);
+      const perspective=.80+.24*p.z;
+      const sparse=p.anchored?.14:.33;
+      const scale=(1-portrait*(p.anchored ? .29 : .34))*perspective*(1+sparse*(1-fullness)-crowd*.132);
       return Math.min(h*p.width*scale,w*(p.anchored ? .188 : .395))*p.depth;
     },
     advance(dt:number,aspect:number,screenSeconds=dt) {

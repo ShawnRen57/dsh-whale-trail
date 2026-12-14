@@ -1,9 +1,10 @@
 import {useEffect,useMemo,useState} from 'react';
+import {useIntroduction,dismissIntroduction} from './lagoon.ts';
 import {compileWorkYear,daysLeftInYear,readWorkClock,timeLeft} from '../work-clock.ts';
 import {projectedBalance,type EconomyView} from '../economy.ts';
 import {useInstrumentVisible,useWorkSchedule} from './work-settings.tsx';
 
-export type InstrumentTab='shop'|'settings';
+export type InstrumentTab='shop'|'settings'|'badges';
 const tiles={
  coin:['..aaa..','.ababa.','abbaaab','abbabab','abbaaab','.ababa.','..aaa..'],
  badge:['..aaa..','.abbba.','abbabba','.abbba.','..aaa..','.ab.ba.','.a...a.'],
@@ -13,13 +14,14 @@ export function PixelIcon({kind}:{kind:keyof typeof tiles}) {
   const shadows=tiles[kind].flatMap((row,y)=>Array.from(row,(mark,x)=>mark==='.'?null:(2*x)+'px '+(2*y)+'px var(--wt-tile-'+mark+')').filter(Boolean)).join(',');
   return <span className={'wt-tile wt-tile-'+kind} aria-hidden="true"><i style={{boxShadow:shadows}}/></span>;
 }
-interface InstrumentProps {economy?:EconomyView;badges?:number;profile?:string;english?:boolean;onOpen:(tab:InstrumentTab)=>void;}
+interface InstrumentProps {starter?:boolean;economy?:EconomyView;badges?:number;profile?:string;english?:boolean;onOpen:(tab:InstrumentTab)=>void;}
 export function PixelInstrument(props:InstrumentProps) {
   const visible=useInstrumentVisible(props.profile);
   return visible?<Readouts {...props}/>:null;
 }
-function Readouts({economy,badges,profile,english=false,onOpen}:InstrumentProps) {
+function Readouts({starter,economy,badges,profile,english=false,onOpen}:InstrumentProps) {
   const schedule=useWorkSchedule(profile);
+  const showStarter=useIntroduction(profile)&&starter;
   const [now,setNow]=useState(()=>new Date());
   const [zone,setZone]=useState(()=>Intl.DateTimeFormat().resolvedOptions().timeZone);
   useEffect(()=>{
@@ -47,12 +49,15 @@ function Readouts({economy,badges,profile,english=false,onOpen}:InstrumentProps)
     <div className="wt-pressure-rim" aria-hidden="true"><i/><i/><i/><i/></div>
     <div className="wt-sonar-screen">
     <div className="wt-instrument-assets"><button type="button" onClick={()=>onOpen('shop')} title={t('打开海洋商店','Open Ocean Shop')}><PixelIcon kind="coin"/><span>{t('金币','Coins')} <strong>{balance?.toLocaleString()??'—'}</strong></span></button>
-      <span><PixelIcon kind="badge"/><span>{t('徽章','Badges')} <strong>{badges?.toLocaleString()??'—'}</strong></span></span><button type="button" className="wt-gear" onClick={()=>onOpen('settings')} aria-label={t('显示屏设置','Instrument settings')} title={t('显示屏设置','Instrument settings')}><PixelIcon kind="gear"/></button></div>
-    <div className="wt-readouts"><span className="wt-sonar-scope" aria-hidden="true"><i/></span><dl><div><dt>{t('距离下班','Shift ends in')}</dt><dd title={work?.state==='before'?t('今日尚未上班','Before today’s shift'):undefined}>{shift}</dd></div>
-      <div><dt>{t('今天已赚工资','Earned today')}</dt><dd>{work?format.format(work.today):'—'}</dd></div>
-      <div><dt>{t('今年已赚工资','Earned this year')}</dt><dd>{work?format.format(work.year):'—'}</dd></div>
+      <button type="button" onClick={()=>onOpen('badges')} title={t('打开我的徽章','Open badges')}><PixelIcon kind="badge"/><span>{t('徽章','Badges')} <strong>{badges?.toLocaleString()??'—'}</strong></span></button><button type="button" className="wt-gear" onClick={()=>onOpen('settings')} aria-label={t('显示屏设置','Instrument settings')} title={t('显示屏设置','Instrument settings')}><PixelIcon kind="gear"/></button></div>
+    <div className="wt-readouts"><span className="wt-sonar-scope" aria-hidden="true"><i/></span><dl>{work&&<div><dt>{t('距离下班','Shift ends in')}</dt><dd title={work?.state==='before'?t('今日尚未上班','Before today’s shift'):undefined}>{shift}</dd></div>}
+      {work&&schedule&&schedule.annual>0&&!schedule.hidePay&&<><div><dt>{t('今天已赚工资','Earned today')}</dt><dd>{work?format.format(work.today):'—'}</dd></div>
+      <div><dt>{t('今年已赚工资','Earned this year')}</dt><dd>{work?format.format(work.year):'—'}</dd></div></>}
       <div title={t('按本地日期计算，不含今天','Calendar days after today, in local time')}><dt>{t('距本年结束','Year ends in')}</dt><dd>{remainingDays}{t(' 天',remainingDays===1?' day':' days')}</dd></div></dl></div>
-    {!schedule && <button type="button" className="wt-configure" onClick={()=>onOpen('settings')}>{t('设置排班与年薪','Set schedule & pay')} <span aria-hidden="true">›</span></button>}
+    {showStarter?<div className="wt-first-beacon">
+      <button type="button" onClick={()=>onOpen('badges')}>{t('小蓝鲸和小丑鱼等你安家','Meet your first fish')}　›</button>
+      <button type="button" onClick={()=>dismissIntroduction(profile)} aria-label={t('跳过本次介绍','Dismiss')}>×</button>
+    </div>:!schedule && <button type="button" className="wt-configure" onClick={()=>onOpen('settings')}>{t('设置下班倒计时','Set shift countdown')} <span aria-hidden="true">›</span></button>}
     </div>
   </aside>;
 }

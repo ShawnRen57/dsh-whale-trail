@@ -22,7 +22,7 @@ export function DecorPortrait({id}: {id: string}) {
   const slot = addedSlot ?? slots.get(kind);
   const sheetRows = addedSlot === undefined ? rows : Math.ceil(marineFish.length / columns);
   const sheetStyle:CSSProperties = addedSlot === undefined ? {} :
-    {backgroundImage:'var(--wt-expedition-sheet)', backgroundSize:columns*100+'% '+sheetRows*100+'%'};
+    {backgroundImage:'var(--wt-print-expedition,var(--wt-expedition-sheet))', backgroundSize:columns*100+'% '+sheetRows*100+'%'};
   if (slot === undefined) return null;
   return <div className="wt-decor-portrait" aria-hidden="true" data-specimen={id}>
     <i style={{...sheetStyle, backgroundPosition: (slot % columns) * 100 / (columns - 1) + '% ' + Math.floor(slot / columns) * 100 / Math.max(1, sheetRows - 1) + '%'}}/>

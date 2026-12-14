@@ -13,6 +13,10 @@ import {en,zh} from './locales.ts';
 import {PixelInstrument,type InstrumentTab} from './PixelInstrument.tsx';
 import type {EconomyView} from '../economy.ts';
 import style from './style.css';
+import guideStyle from './voyage.css';
+import habitatStyle from './habitat.css';
+import {readyToStart} from './lagoon.ts';
+import {rememberEncounter} from './encounters.ts';
 interface Observable {getSnapshot():{active:string};subscribe(fn:()=>void):()=>void;}
 interface ClientContext extends Context {
  remote:{$mount(info:typeof TYPERT_REMOTE):Promise<()=>void>;whaleTrail:{request(request:Request):Promise<{ok:true;value:unknown}|{ok:false;error:Error}>}};
@@ -25,16 +29,16 @@ export const inject=['slots','locale','remote'];
 export async function apply(base:Context):Promise<void>{const ctx=base as ClientContext;const unmount=await ctx.remote.$mount(TYPERT_REMOTE);ctx.effect(()=>unmount,'whale-trail: RPC contribution');ctx.plugin({name:'whale-trail-surface',inject:['slots','locale','remote','remote.whaleTrail'],apply:install});}
 const OpenInstrument=createContext<(tab:InstrumentTab)=>void>(()=>{});
 interface PagePreferences extends Preferences {
-  economy?:EconomyView;badgeCount?:number;profileId?:string;
+  economy?:EconomyView;badgeCount?:number;profileId?:string;revisit?:boolean;starter?:boolean;
 }
 function displayPreferences(data:Snapshot):PagePreferences {
- return {...data.preferences,economy:data.economy,badgeCount:data.earned.length,profileId:data.profileId};
+ return {...data.preferences,economy:data.economy,badgeCount:data.earned.length,starter:readyToStart(data),revisit:data.earned.some(b=>b.id==="exploration.revisit.3"),profileId:data.profileId};
 }
 function AquariumBackground({preferences,mode,region,backgroundHost}:{preferences:PagePreferences;region?:SurfaceRegion;backgroundHost?:HTMLElement;mode:'full'|'composer'|'preview'}){
- return <Aquarium variant="pixel" equipped={preferences.economy?.equipped} preferences={preferences.aquarium} mode={mode} region={region} backgroundHost={backgroundHost}/>;
+ return <Aquarium variant="pixel" revisit={preferences.revisit} onEncounter={id=>rememberEncounter(id,preferences.profileId)} equipped={preferences.economy?.equipped} preferences={preferences.aquarium} mode={mode} region={region} backgroundHost={backgroundHost}/>;
 }
 function install(base:Context):void{const ctx=base as ClientContext;
- const css=document.createElement('style');css.textContent=style;css.dataset.whaleTrail='';document.head.append(css);ctx.effect(()=>()=>css.remove(),'whale-trail: stylesheet');
+ const css=document.createElement('style');css.textContent=[style,habitatStyle,guideStyle].join('\n');css.dataset.whaleTrail='';document.head.append(css);ctx.effect(()=>()=>css.remove(),'whale-trail: stylesheet');
  const api=createClientApi(request=>ctx.remote.whaleTrail.request(request),data=>publishPreferences(displayPreferences(data)));
  const preferencesStore=createPreferencesStore(async()=>displayPreferences(await api.snapshot()));
  function InstrumentSurface({preferences}:{preferences:PagePreferences}){
@@ -49,13 +53,20 @@ function install(base:Context):void{const ctx=base as ClientContext;
        if(document.hidden || performance.now()-last<1500)return;
        last=performance.now();const rev=++counter.current;
        try {const {economy,badgeCount,profileId}=await api.aquariumStatus();
-         if(mounted && rev===counter.current && economy)setLive({economy,badges:badgeCount,profile:profileId});
+         if(!mounted||rev!==counter.current||!economy)return;
+         setLive({economy,badges:badgeCount,profile:profileId});
+         // After a chat, a changed badge count can also unlock the starter pair or a return voyage.
+         const previous=preferencesStore.getSnapshot() as PagePreferences|undefined;
+         if(previous && (previous.badgeCount!==badgeCount || previous.profileId!==profileId)) {
+           const snapshot=await api.snapshot();
+           if(mounted&&rev===counter.current)publishPreferences(displayPreferences(snapshot));
+         }
        } catch {/* The initial snapshot supplies the same fields during host updates. */}
      };
      void refresh();window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);
      return ()=>{mounted=false;window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};
    },[]);
-   return <PixelInstrument economy={live?.economy??preferences.economy} badges={live?.badges??preferences.badgeCount} profile={live?.profile??preferences.profileId} english={copy===en} onOpen={open}/>;
+   return <PixelInstrument starter={preferences.starter} economy={live?.economy??preferences.economy} badges={live?.badges??preferences.badgeCount} profile={live?.profile??preferences.profileId} english={copy===en} onOpen={open}/>;
  }
  function BackgroundSurface(){
   const [tab,setTab]=useState<InstrumentTab>();

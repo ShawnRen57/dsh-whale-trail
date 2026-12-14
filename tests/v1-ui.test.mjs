@@ -185,7 +185,8 @@ test('the Display tab can hide and restore the instrument without salary or an e
  const hud=()=>document.querySelector('[data-whale-instrument]');
  const toggle=()=>document.querySelector('.wt-work-settings [role="switch"]');
  assert.ok(hud());assert.match(hud().textContent,/距本年结束\d+ 天/);
- assert.match(hud().textContent,/今天已赚工资—/);
+ assert.doesNotMatch(hud().textContent,/今天已赚工资|今年已赚工资|距离下班/);
+ assert.ok(hud().querySelector('button[title="打开我的徽章"]'));
  await ui.click(ui.button('显示屏'));
  assert.equal(toggle().checked,true);
  await ui.click(toggle());assert.equal(hud(),null);
@@ -207,4 +208,194 @@ test('idle display updates across midnight even before the first fish or salary 
  assert.match(hud.textContent,/距本年结束0 天/);
  await act(async()=>t.mock.timers.tick(2000));
  assert.match(hud.textContent,/距本年结束365 天/);
+});
+
+test('settlement is independent from display, including a hidden legacy tank, and filters follow changes',async t=>{
+ const s=snapshot(),writes=[];
+ s.preferences.aquarium.selected=['c1-whale'];
+ s.collection.chapters[0].completedAt=Date.now()-3600_000;
+ const ui=await mount(t,React.createElement(AquariumEditor,{preferences:s.preferences,collection:s.collection,onSave:async p=>{writes.push(structuredClone(p.aquarium));}}));
+ await ui.click(resident('小蓝鲸'));
+ assert.deepEqual(writes.at(-1).settled,['c1-whale']);
+ assert.deepEqual(writes.at(-1).selected,[]);
+ assert.equal(writes.at(-1).visibilityChosen,true);
+ await ui.click(ui.button('仅安家 · 小丑鱼'));
+ assert.deepEqual(writes.at(-1).settled,['c1-whale','c1-clownfish']);
+ assert.deepEqual(writes.at(-1).selected,[]);
+ await ui.click(resident('小丑鱼'));
+ assert.equal(writes.at(-1).enabled,false);
+ assert.deepEqual(writes.at(-1).selected,['c1-clownfish']);
+ const scope=document.querySelector('select[aria-label="生物状态"]');
+ for(const [name,count] of [['settled',2],['unlocked',2],['recent',2],['displayed',1]]){
+  await act(async()=>{scope.value=name;scope.dispatchEvent(new ui.dom.window.Event('change',{bubbles:true}));});
+  assert.equal(document.querySelectorAll('.wt-decor-item').length,count);
+ }
+ assert.equal(writes.length,3);
+});
+
+test('all 160 unlocked residents can settle without being displayed; recalling a scene uses one write, leaving production intact',async t=>{
+ const {collectionView,settledFish}=await import('../src/collection.ts');
+ const times=Array.from({length:1000},(_,i)=>i);
+ const s=snapshot(),writes=[];
+ s.collection=collectionView(times,times);
+ const a=s.preferences.aquarium;
+ a.presets=[{id:'saved',name:'晨光浅滩',selected:['c1-whale'],equipped:['c1-shell','water-sunlit'],density:52,speed:1.2,timeOfDay:'dawn',reducedMotion:false}];
+ const ui=await mount(t,React.createElement(AquariumEditor,{preferences:s.preferences,collection:s.collection,onSave:async(p,items)=>{writes.push(structuredClone({tank:p.aquarium,items}));}}));
+ await ui.click(ui.button('全部安家 +'+COLLECTION_SIZE));
+ assert.equal(writes[0].tank.settled.length,COLLECTION_SIZE);
+ assert.deepEqual(writes[0].tank.selected,[]);
+ assert.equal(writes[0].tank.enabled,false);
+ await ui.click(ui.button('全部展示'));
+ assert.equal(writes[1].tank.selected.length,COLLECTION_SIZE);
+ await ui.click(ui.button('我的布景'));
+ await ui.click(ui.button('切换'));
+ const {items,tank}=writes[2];
+ assert.equal(writes.length,3);
+ assert.deepEqual(items,a.presets[0].equipped);
+ assert.deepEqual(tank.selected,['c1-whale']);
+ assert.equal(tank.timeOfDay,'dawn');
+ assert.equal(tank.density,52);
+ assert.equal(tank.speed,1.2);
+ assert.equal(tank.reducedMotion,false);
+ assert.equal(settledFish(tank).length,COLLECTION_SIZE);
+});
+
+test('collection placement shows and settles an unlocked animal, without unlocking or showing a locked chapter',async t=>{
+ const {settledFish}=await import('../src/collection.ts');
+ const s=snapshot(),writes=[];
+ const api={snapshot:async()=>structuredClone(s),saveAquarium:async a=>{
+  writes.push(a);s.preferences.aquarium=a;return structuredClone(s);
+ }};
+ const ui=await mount(t,React.createElement(BadgeDialog,{api,copy:zh,onClose:()=>{},initialTab:'collection'}));
+ await ui.click(ui.button('小蓝鲸'));await ui.click(ui.button('放入鱼缸'));
+ assert.deepEqual(writes[0].selected,['c1-whale']);assert.deepEqual(settledFish(writes[0]),['c1-whale']);
+ assert.equal(writes[0].enabled,true);
+ await ui.click(ui.button('鳐鱼'));
+ assert.equal(document.querySelector('.wt-field-note button'),null);
+ await ui.click(ui.button('整章放入鱼缸'));
+ assert.deepEqual(writes[1].selected,['c1-whale','c1-clownfish']);
+ assert.deepEqual(settledFish(writes[1]),writes[1].selected);
+});
+
+test('an observed encounter can be replayed without changing the tank, or counting a second discovery',async t=>{
+ const s=snapshot(),writes=[];
+ const ui=await mount(t,React.createElement(AquariumEditor,{preferences:s.preferences,collection:s.collection,profileId:'local-reef',onSave:async p=>writes.push(p)}));
+ const key='whale-trail.encounters.v1.local-reef';
+ await act(async()=>{window.localStorage.setItem(key,'home');window.dispatchEvent(new window.Event('storage'));});
+ await ui.click([...document.querySelectorAll('.wt-habitat-tabs button')].find(b=>b.textContent.includes('共栖图鉴')));
+ assert.equal(document.querySelectorAll('[data-encounter]').length,20);
+ assert.equal(document.querySelectorAll('[data-seen=true]').length,1);
+ await ui.click(ui.button('回看 · 小丑鱼回家'));
+ assert.ok(document.querySelector('.wt-trial-scene canvas'));
+ await ui.click(ui.button('再看一次'));await ui.click(ui.button('关闭回看'));
+ assert.equal(window.localStorage.getItem(key),'home');
+ assert.equal(document.querySelector('.wt-trial-scene'),null);
+ assert.deepEqual(writes,[]);
+});
+
+test('the first three shop offers are affordable; trial and comparison preserve the wallet, buying and placing uses a single request',async t=>{
+ const s=snapshot(),calls=[];
+ s.economy={owned:['driftwood'],equipped:['driftwood'],balance:60,coinsPerHour:2,asOf:Date.now(),remainder:0};
+ const api={snapshot:async()=>structuredClone(s),equipItem:async(id,place)=>{
+  calls.push(['equip',id,place]);s.economy.equipped=place?[id]:[];return structuredClone(s);
+ },buyItem:async(id,place)=>{
+  calls.push([id,place]);s.economy.owned.push(id);if(place)s.economy.equipped=[id];
+  return structuredClone(s);
+ }};
+ const ui=await mount(t,React.createElement(BadgeDialog,{api,copy:zh,onClose:()=>{},initialTab:'shop'}));
+ const cards=[...document.querySelectorAll('.wt-product')];
+ assert.deepEqual(cards.slice(0,3).map(c=>c.dataset.product),['c1-kelp','little-anchor','c1-shell']);
+ for(const c of cards.slice(0,3))assert.match(c.textContent,/仅购买购买并布置/);
+ assert.match(cards[0].textContent,/布置将替换「白露沉木」/);
+ assert.match(cards[3].textContent,/还差 660 枚 · 约/);
+ await ui.click(ui.button('试摆 · 晴潮石阶'));
+ const items=()=>document.querySelector('.wt-trial-scene').dataset.trialItems;
+ assert.equal(items(),'driftwood water-sunlit');
+ await ui.click(ui.button('当前鱼缸'));assert.equal(items(),'driftwood');
+ await ui.click(ui.button('关闭试摆'));
+ await ui.click(ui.button('试摆 · 摇曳海带'));
+ assert.equal(items(),'c1-kelp');
+ assert.deepEqual(calls,[]);
+ await ui.click(document.querySelector('.wt-shop-trial .wt-sea-action'));
+ assert.deepEqual(calls,[['c1-kelp',true]]);
+ assert.ok(document.querySelector('[data-focus-item="c1-kelp"]'));
+ await ui.click(ui.button('撤销替换'));
+ assert.deepEqual(calls.at(-1),['equip','driftwood',true]);
+ assert.ok(s.economy.owned.includes('c1-kelp'));
+ assert.equal(document.querySelector('.wt-trial-scene'),null);
+ await ui.click(cards[1].querySelector('.wt-product-foot button'));
+ assert.deepEqual(calls.at(-1),['little-anchor',undefined]);
+});
+
+test('shop estimates include fractional progress and recorded years protect annual offers without replacing a festival badge',async()=>{
+ const {offerFor,shortDelay}=await import('../src/client/shop-rules.ts');
+ const {SHOP_ITEMS,isInSeason}=await import('../src/shop-catalog.ts');
+ const item=id=>SHOP_ITEMS.find(g=>g.id===id);
+ const now=Date.parse('2027-01-01T07:30Z'),today='2027-01-01';
+ const wallet={owned:[],equipped:[],balance:44,coinsPerHour:1,asOf:now-900_000,remainder:1_800_000};
+ const badge=item('spring-lamp').badgeId;
+ const offer=(g,days=[],badges=[],day=today)=>offerFor(g,wallet,new Set(badges),day,now,isInSeason(g,day,days));
+ const kelp=offer(item('c1-kelp'));
+ assert.equal(kelp.state,'saving');assert.equal(kelp.missing,1);
+ assert.equal(shortDelay(kelp.delay,false),'15 分钟');
+ assert.equal(offer(item('whale-cup-2026')).state,'ended');
+ assert.equal(offer(item('whale-cup-2026'),['2026-05-12']).state,'saving');
+ assert.equal(offer(item('orrery-2027'),[],[],'2026-12-31').state,'upcoming');
+ assert.equal(offer(item('spring-lamp'),['2026-02-17']).state,'badge');
+ assert.equal(offer(item('spring-lamp'),[],[badge]).state,'saving');
+});
+test('first round can start the pair without a claim, auto-opens the tank and remembers dismissal per profile',async t=>{
+ const s={...snapshot(2),profileId:'first-cove'};
+ const api={snapshot:async()=>structuredClone(s),saveAquarium:async tank=>{
+   s.preferences={aquarium:structuredClone(tank)};return structuredClone(s);
+ }};
+ const ui=await mount(t,React.createElement(BadgeDialog,{api,copy:zh,onClose:()=>{}}));
+ await ui.click(ui.button('放入浅湾'));
+ assert.equal(s.preferences.aquarium.enabled,true);
+ assert.deepEqual(s.preferences.aquarium.selected,['c1-whale','c1-clownfish']);
+ assert.deepEqual(s.preferences.aquarium.settled,s.preferences.aquarium.selected);
+ assert.ok(document.querySelector('.wt-editor'));
+ await ui.click(ui.button('我的徽章'));
+ assert.equal(document.querySelector('.wt-first-lagoon'),null);
+});
+test('a manually hidden tank stays hidden on the welcome path, no mutation required',async t=>{
+ const s={...snapshot(2),profileId:'quiet'};
+ s.preferences.aquarium.visibilityChosen=true;
+ const ui=await mount(t,React.createElement(BadgeDialog,{api:{snapshot:async()=>s},copy:zh,onClose:()=>{}}));
+ assert.doesNotMatch(document.body.textContent,/放入浅湾/);
+ await ui.click(ui.button('看看鱼缸'));
+ assert.equal(document.querySelector('.wt-editor [role=switch]').checked,false);
+});
+test('a saved shift works without pay, and pay masking and visibility remain separate',async t=>{
+ const profile='just-hours',s={...snapshot(),profileId:profile};
+ const api={snapshot:async()=>s};
+ const ui=await mount(t,React.createElement(React.Fragment,null,
+  React.createElement(PixelInstrument,{profile,badges:2,onOpen:()=>{}}),
+  React.createElement(BadgeDialog,{api,copy:zh,initialTab:'settings',onClose:()=>{}})));
+ assert.equal(document.querySelector('.wt-work-settings [type=number]').required,false);
+ await act(async()=>document.querySelector('.wt-work-settings form').dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true})));
+ const hud=()=>document.querySelector('[data-whale-instrument]').textContent;
+ assert.match(hud(),/距离下班/);assert.doesNotMatch(hud(),/工资/);
+ const key='whale-trail.work-clock.v1.'+profile;
+ const shift=JSON.parse(window.localStorage.getItem(key));
+ assert.equal(shift.annual,0);
+ for(const hidePay of [false,true]){
+  window.localStorage.setItem(key,JSON.stringify({...shift,annual:33000,hidePay}));
+  await act(async()=>window.dispatchEvent(new window.Event('whale-trail:work-clock')));
+  assert.equal(hud().includes('今天已赚工资'),!hidePay);
+  assert.match(hud(),/距离下班/);
+ }
+});
+test('art requests are lazy per tab and never include a locked secret; import warning is explicit',async t=>{
+ const requests=[];
+ const s={...snapshot(2),art:{},warnings:['web-import'],unearned:[{id:'hidden.future',name:'未来',family:'hidden',threshold:1}]};
+ const api={snapshot:async()=>structuredClone(s),badgeArt:async ids=>{requests.push(ids);return Object.fromEntries(ids.map(id=>[id,image]));}};
+ const ui=await mount(t,React.createElement(BadgeDialog,{api,copy:zh,initialTab:'aquarium',onClose:()=>{}}));
+ assert.equal(requests.length,0);
+ await ui.click(ui.button('我的徽章'));
+ assert.deepEqual(requests,[['days.1','days.2']]);
+ assert.match(document.body.textContent,/已排除网页版/);
+ assert.equal(document.querySelector('[data-badge-id="days.2"] img').getAttribute('src'),image);
+ await ui.click(ui.button('水族馆'));await ui.click(ui.button('我的徽章'));
+ assert.equal(requests.length,1);
 });

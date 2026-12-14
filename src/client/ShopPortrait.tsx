@@ -1,12 +1,14 @@
 import {artUrl} from './art-url.ts';
-import {useRef,useState,type CSSProperties} from 'react';
+import {useLayoutEffect,useRef,useState,type CSSProperties,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {useModalLayer} from './platform.tsx';
 import sheets from '../pixel/art/shop/postcards.webp';
 import {CloseIcon} from './HeaderIcons.tsx';
 import sheet from '../pixel/art/shop/items.webp';
 import {tiles,columns,rows} from '../pixel/art/shop/index.ts';
-import {waterPoster} from '../pixel/shop-setting.ts';
+import type {Preferences} from '../collection.ts';
+import {Aquarium} from './Aquarium.tsx';
+import {placedShopItems,fittingRect} from '../pixel/shop-setting.ts';
 
 // Attach once to the shelf. Expanding the embedded atlas URL in every product style would
 // make a densely populated shop allocate and parse tens of megabytes of repeated CSS.
@@ -25,25 +27,68 @@ export function ShopPortrait({id}:{id:string}) {
   const i=tile[0];
   return <span aria-hidden="true" data-shop-portrait={id} style={{
     display:'inline-block',width:'100%',maxWidth:'100%',aspectRatio:'1',imageRendering:'pixelated',
-    backgroundImage:'var(--wt-shop-sheet)',backgroundRepeat:'no-repeat',
+    backgroundImage:'var(--wt-print-objects,var(--wt-shop-sheet))',backgroundRepeat:'no-repeat',
     backgroundSize:columns*100+'% '+rows*100+'%',
     backgroundPosition:(i%columns)*100/(columns-1)+'% '+Math.floor(i/columns)*100/(rows-1)+'%',
   }}/>;
 }
 
+/** Use the renderer's own crop and footing, including on unusually shallow panes. */
+function TrialMarker({id,items,still}:{id:string;items:string[];still:boolean}) {
+  const marker=useRef<HTMLSpanElement>(null);
+  useLayoutEffect(()=>{
+    const dot=marker.current, root=dot?.parentElement;
+    if(!dot||!root)return;
+    const position=()=>{
+      const w=root.clientWidth, h=root.clientHeight*.93;
+      if(!w||!h)return;
+      const prop=placedShopItems(items,w/h).find(p=>p.id===id);
+      if(!prop)return;
+      const {x,y,width,height}=fittingRect(prop,w,h);
+      Object.assign(dot.style,{left:x+width/2+'px',top:y+height/2+'px',
+        width:Math.max(width+14,30)+'px',height:Math.max(height+14,30)+'px'});
+    };
+    position();
+    if(typeof ResizeObserver==='undefined')return;
+    const observer=new ResizeObserver(position);
+    observer.observe(root);return ()=>observer.disconnect();
+  },[id,items]);
+  return <span className="wt-focus-prop" data-still={still} data-focus-item={id} ref={marker} aria-hidden="true"/>;
+}
 
-export function WaterPostcard({id,name,english}:{id:string;name:string;english:boolean}){
-  const [open,setOpen]=useState(false);
+/** One canvas only, on demand. Comparing layouts never writes to the host. */
+export function ShopTrial({id,name,preferences,equipped,trial,english,placed,onClose,children}:{
+  id:string;
+  name:string;
+  preferences:Preferences['aquarium'];
+  equipped:string[];
+  trial:string[];
+  placed:boolean;
+  english:boolean;
+  onClose:()=>void;
+  children:ReactNode;
+}) {
+  const [compare,setCompare]=useState(placed);
   const panel=useRef<HTMLDivElement>(null);
-  useModalLayer(panel,open,()=>setOpen(false));
-  const label=english?'Preview scenery':'预览缸景';
-  return <><button type="button" className="wt-water-postcard" aria-label={label+' · '+name} aria-haspopup="dialog" onClick={()=>setOpen(true)}>
-    <ShopPortrait id={id}/><span className="wt-water-zoom">{label} ↗</span>
-  </button>
-  {open&&createPortal(<div className="wt-overlay wt-gallery-lightbox">
-    <div className="wt-mask" onClick={()=>setOpen(false)}/>
-    <div ref={panel} role="dialog" aria-modal="true" aria-label={name} className="wt-gallery-print">
-      <header><h2>{name}</h2><button type="button" onClick={()=>setOpen(false)} aria-label={english?'Close preview':'关闭缸景预览'}><CloseIcon/></button></header>
-      <img alt={name} src={artUrl(waterPoster([id]))}/>
-    </div></div>,document.body)}</>;
+  useModalLayer(panel,true,onClose);
+  const fittings=compare?equipped:trial;
+  return createPortal(<div className="wt-overlay wt-gallery-lightbox">
+    <div className="wt-mask" onClick={onClose}/>
+    <div ref={panel} role="dialog" aria-modal="true" aria-label={name} className="wt-gallery-print wt-shop-trial">
+      <header><h2>{name}</h2>
+        <button type="button" onClick={onClose} aria-label={english?'Close preview':'关闭试摆'}><CloseIcon/></button>
+      </header>
+      <div className="wt-trial-scene" data-trial-items={fittings.join(' ')}>
+        <Aquarium preferences={{...preferences,enabled:true}} mode="preview" variant="pixel" equipped={fittings}/>
+        {fittings.includes(id)&&!waterCards.includes(id)&&<TrialMarker id={id} items={fittings} still={preferences.reducedMotion}/>}
+      </div>
+      <div className="wt-trial-tools">
+        <div role="group" aria-label={english?'Compare':'对比布景'}>
+          <button type="button" aria-pressed={compare} onClick={()=>setCompare(true)}>{english?'Current':'当前鱼缸'}</button>
+          <button type="button" aria-pressed={!compare} onClick={()=>setCompare(false)}>{placed?(english?'After removal':'收起后'):(english?'Preview':'试摆效果')}</button>
+        </div>
+        {children}
+      </div>
+    </div>
+  </div>,document.body);
 }

@@ -8,7 +8,9 @@ const known = (ids: readonly string[] = []) => ids.filter(id => rewards.has(id))
 type Aquarium = Preferences['aquarium'];
 
 function aquarium(value: Aquarium): Aquarium {
-  return {...value, selected: known(value.selected)};
+  return {...value, selected: known(value.selected),
+    ...(value.settled && {settled:known(value.settled)}),
+    ...(value.presets && {presets:value.presets.map(p=>({...p,selected:known(p.selected)}))})};
 }
 
 // During a hot update the running host can still return a catalogue from the previous version.
@@ -58,9 +60,10 @@ export function createClientApi(call:(request:Request)=>Promise<RpcResult>, onSa
     return cached;
   }
   return {
-    saveAquarium: settings=>enqueue(()=>savePart({type:'set-aquarium',aquarium:settings})),
+    badgeArt: async ids => (await send({type:'badge-art',ids}) as {art:Record<string,string>}).art,
+    saveAquarium: (settings,equipped)=>enqueue(()=>savePart({type:'set-aquarium',aquarium:settings,...(equipped&&{equipped})})),
     aquariumStatus: async () => await send({type:'aquarium-status'}) as InstrumentStatus,
-    buyItem: itemId => enqueue(()=>view({type:'buy-item',itemId})),
+    buyItem: (itemId,equipped) => enqueue(()=>view({type:'buy-item',itemId,...(equipped && {equipped:true})})),
     equipItem: (itemId,equipped) => enqueue(()=>view({type:'equip-item',itemId,equipped})),
     snapshot: () => enqueue(()=>view({type:'snapshot'})),
     savePreferences: preferences => view({type:'preferences',preferences}),

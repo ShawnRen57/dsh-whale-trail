@@ -1,100 +1,170 @@
-import {useLayoutEffect, useRef, useState} from 'react';
-import {CHAPTERS, type CollectionView, type Preferences} from '../collection.ts';
+import {useLayoutEffect,useRef,useState} from 'react';
+import {CHAPTERS, settledFish, type CollectionView, type Preferences, type TimeOfDay} from '../collection.ts';
 import {tankCoinRate,rateText} from '../economy.ts';
 import {DECOR} from '../aquarium.ts';
+import {SYMBIOSIS,type Encounter} from '../symbiosis.ts';
 import {Aquarium} from './Aquarium.tsx';
-import {albumStyle, DecorPortrait} from './DecorPortrait.tsx';
+import {albumStyle,DecorPortrait} from './DecorPortrait.tsx';
 import {fieldGuide} from './field-guide.ts';
 import {useStudyChoice,selectStudy,storedView} from './study-choice.ts';
 import {VisibilitySwitch} from './VisibilitySwitch.tsx';
+import {rememberEncounter,useEncounters} from './encounters.ts';
+import {HabitatScenes} from './HabitatScenes.tsx';
+import {HabitatEncounters} from './HabitatEncounters.tsx';
+import {allSpecies,changeTank,settle,showFish,type Settings,type SaveHabitat} from './habitat.ts';
 
-const pieces = new Map(DECOR.map(item => [item.id, item]));
-const allIds = CHAPTERS.flatMap(c => c.rewards);
-const ordinals = new Map(CHAPTERS.map((c,i) => [c.id,i+1]));
-const pageSize = 32;
-type Settings = Preferences['aquarium'];
+const pieces=new Map(DECOR.map(item=>[item.id,item]));
+const ordinals=new Map(CHAPTERS.map((c,i)=>[c.id,i+1]));
+const pageSize=32;
+type Pane='fish'|'scenes'|'encounters';
+type Scope='all'|'unlocked'|'displayed'|'settled'|'recent';
 interface Props {
-  preferences: Preferences;
-  collection: CollectionView;
-  onSave: (p: Preferences) => Promise<void>;
-  localPreview?: boolean;
-  studyControls?: boolean;
-  english?: boolean;
-  equipped?: readonly string[];
+  preferences:Preferences; collection:CollectionView; onSave:SaveHabitat;
+  localPreview?:boolean; studyControls?:boolean; english?:boolean; equipped?:readonly string[];
+  profileId?:string; revisit?:boolean;
 }
 
-export function AquariumEditor({preferences, collection, onSave, localPreview = false, studyControls = false, english = false, equipped}: Props) {
+/** Dragging a range must not issue a stream of writes or restart the renderer on every pixel. */
+function MotionRange({label,value,min,max,step=1,save}:{label:string;value:number;min:number;max:number;step?:number;save:(n:number)=>void}) {
+  const [draft,setDraft]=useState(value);
+  const dragging=useRef(false);
+  useLayoutEffect(()=>{if(!dragging.current)setDraft(value);},[value]);
+  function release(input:HTMLInputElement) {
+    if(!dragging.current)return;
+    dragging.current=false;
+    if(input.valueAsNumber!==value)save(input.valueAsNumber);
+  }
+  return <label>{label}<input type="range" min={min} max={max} step={step} value={draft}
+    onPointerDown={e=>{dragging.current=true;e.currentTarget.setPointerCapture?.(e.pointerId);}}
+    onPointerUp={e=>release(e.currentTarget)} onLostPointerCapture={e=>release(e.currentTarget)}
+    onPointerCancel={e=>release(e.currentTarget)} onBlur={e=>release(e.currentTarget)}
+    onChange={e=>{const n=e.target.valueAsNumber;setDraft(n);if(!dragging.current)save(n);}}/>
+    {draft}{step<1?'×':''}</label>;
+}
+
+export function AquariumEditor({preferences,collection,onSave,localPreview=false,studyControls=false,english=false,equipped=[],profileId,revisit=false}:Props) {
   const [settings,setSettings]=useState(preferences.aquarium);
-  const latest=useRef(settings), sequence=useRef(0);
+  const latest=useRef(settings),sequence=useRef(0);
   const [failed,setFailed]=useState(false);
-  const [chapter,setChapter]=useState(''), [page,setPage]=useState(0);
+  const [chapter,setChapter]=useState(''),[page,setPage]=useState(0);
+  const [query,setQuery]=useState(''),[scope,setScope]=useState<Scope>('all');
+  const [pane,setPane]=useState<Pane>('fish');
+  const [replay,setReplay]=useState<Encounter>();
+  const seen=useEncounters(profileId);
   const t=(cn:string,en:string)=>english?en:cn;
   useLayoutEffect(()=>{
     latest.current=preferences.aquarium;
     setSettings(preferences.aquarium);
   },[preferences.aquarium]);
-  const study=useStudyChoice(), variant=localPreview && studyControls?study:'pixel';
+  useLayoutEffect(()=>{setPage(0);setChapter('');setQuery('');setScope('all');setReplay(undefined);},[localPreview]);
+  const study=useStudyChoice(),variant=localPreview&&studyControls?study:'pixel';
   const config=localPreview?preferences.aquarium:settings;
   const available=new Set(collection.unlockedDecor);
-  const currentRate=tankCoinRate(config.selected);
-  const inventory=CHAPTERS.find(c=>c.id===chapter)?.rewards??allIds;
+  const unlocked=allSpecies.filter(id=>available.has(id));
+  const residents=new Set(settledFish(config));
+  const selected=new Set(config.selected);
+  const newFish=new Set(collection.chapters.filter(c=>c.unlocked&&c.completedAt!==undefined&&c.completedAt>=Date.now()-7*86400000).flatMap(c=>c.rewards));
+  const name=(id:string)=>(english?fieldGuide(id)?.[0]:undefined)??pieces.get(id)?.name??id;
+  const scopes:[Scope,string][]=[['all',t('全部生物','All fish')],['unlocked',t('已解锁','Unlocked')],['displayed',t('已展示','Displayed')],['settled',t('已安家','Settled')],['recent',t('新获得 · 7 天','New · 7 days')]];
+  const lights:[TimeOfDay,string][]=[['auto',t('跟随时间','Automatic')],['dawn',t('晨曦','Dawn')],['day',t('白昼','Day')],['dusk',t('黄昏','Dusk')],['night',t('夜晚','Night')]];
+  const panes:[Pane,string][]=[['fish',t('生物','Fish')],['scenes',t('我的布景','Scenes')],['encounters',t('共栖图鉴','Encounters')]];
+  const filter={all:undefined,unlocked:available,displayed:selected,settled:residents,recent:newFish}[scope];
+  const keyword=query.trim().toLowerCase();
+  const inventory=(CHAPTERS.find(c=>c.id===chapter)?.rewards??allSpecies).filter(id=>
+    (!filter||filter.has(id))&&(!keyword||[id,pieces.get(id)?.name,fieldGuide(id)?.[0]].join(' ').toLowerCase().includes(keyword)));
   const pages=Math.ceil(inventory.length/pageSize);
-  function patch(change:Partial<Settings>){
-    if(localPreview)return;
-    const before=latest.current;
-    // In older profiles, a stocked but hidden tank already represents a visibility choice.
-    const hiddenLegacyTank=!before.enabled && before.selected.length>0 && !before.visibilityChosen;
-    const next={...before,...(hiddenLegacyTank && {visibilityChosen:true}),...change};
-    const revision=++sequence.current;
+  const index=Math.min(page,Math.max(0,pages-1));
+  const group=inventory.filter(id=>available.has(id));
+  const allShown=group.every(id=>selected.has(id));
+  const grouped=!!(keyword||scope!=='all'||chapter);
+  const toSettle=unlocked.filter(id=>!residents.has(id));
+  async function patch(change:Partial<Settings>,items?:string[]) {
+    if(localPreview)return false;
+    const next=changeTank(latest.current,change);
+    const rev=++sequence.current;
     latest.current=next;setSettings(next);setFailed(false);
-    void onSave({...preferences,aquarium:next}).catch(()=>{
-      if(sequence.current===revision){setFailed(true);latest.current=preferences.aquarium;setSettings(preferences.aquarium);}
-    });
+    try{
+      await onSave({...preferences,aquarium:next},items);
+      return true;
+    }catch{
+      if(sequence.current===rev){setFailed(true);latest.current=preferences.aquarium;setSettings(preferences.aquarium);}
+      return false;
+    }
+  }
+  function display(ids:string[],remove:boolean) {
+    const tank=latest.current;
+    void patch(showFish(tank,remove?tank.selected.filter(id=>!ids.includes(id)):[...tank.selected,...ids]));
   }
   return <div className="wt-editor" style={albumStyle}>
     {!localPreview&&<VisibilitySwitch label={t('在新对话页显示水族馆','Show aquarium in new conversations')} checked={config.enabled}
       help={t('同时启用像素风输入框和打字气泡。','Also enables the pixel composer and typing bubbles.')}
-      onChange={enabled=>patch({enabled,visibilityChosen:true})}/>}
+      onChange={enabled=>void patch({enabled,visibilityChosen:true})}/>}
     <div className="wt-aquarium-stage" data-tank-mode={localPreview?'preview':'earned'}>
-      <Aquarium preferences={{...config,enabled:true}} mode="preview" variant={variant} equipped={equipped}/>
-      <span>{variant==='pixel'?config.selected.length:variant==='spatial'?4:36} {t('种生物','species')}</span>
+      <Aquarium preferences={{...config,enabled:true,reducedMotion:!!replay||config.reducedMotion}} mode="preview" variant={variant} equipped={equipped}
+        revisit={revisit} onEncounter={localPreview||replay?undefined:id=>rememberEncounter(id,profileId)}/>
+      <span>{variant==='pixel'?config.selected.length:variant==='spatial'?4:36} {localPreview?t('种生物','species'):'/ '+allSpecies.length+t(' 种展示',' displayed')}</span>
     </div>
     {localPreview&&studyControls&&<details className="wt-water-options"><summary>{t('本机样片','Local studies')}</summary>
       <label>{t('水族馆视图','Aquarium view')} <select value={variant} onChange={e=>selectStudy(storedView(e.target.value))}>
         <option value="pixel">{t('二维像素鱼箱','Pixel aquarium')}</option><option value="spatial">{t('三维样片','3D study')}</option><option value="illustration">{t('原版插画','Original illustrations')}</option>
       </select></label></details>}
-    {!localPreview&&<details className="wt-water-options"><summary>{t('显示与动效','Display and motion')}</summary>
-      <div className="wt-editor-controls">
-        <label><input type="checkbox" checked={config.reducedMotion} onChange={e=>patch({reducedMotion:e.target.checked})}/>{t('静水模式（减少动态）','Still water (reduced motion)')}</label>
-        <label>{t('生物密度','Density')}<input type="range" min="1" max="100" value={config.density} onChange={e=>patch({density:Number(e.target.value)})}/></label>
-        <label>{t('游动速度','Speed')}<input type="range" min=".1" max="3" step=".1" value={config.speed} onChange={e=>patch({speed:Number(e.target.value)})}/></label>
-      </div></details>}
-    <div className="wt-album-toolbar"><label>{t('浏览航程','Browse')}<select value={chapter} onChange={e=>{setChapter(e.target.value);setPage(0);}}>
-      <option value="">{t('全部章节','All chapters')}</option>
-      {CHAPTERS.map((c,i)=><option key={c.id} value={c.id}>{String(i+1).padStart(2,'0')} · {c.name}</option>)}
-    </select></label><span role="status">{failed?t('保存失败，请重试。','Could not save. Try again.'):localPreview?t('全图鉴展示','Full collection'):t('已解锁 ','Unlocked ')+available.size+' / '+allIds.length}</span></div>
-    <div className="wt-decor-grid">{inventory.slice(page*pageSize,(page+1)*pageSize).map(id=>{
-      const item=pieces.get(id)!;
-      const name=english?(fieldGuide(id)?.[0]??item.name):item.name;
-      const unlocked=available.has(id),selected=config.selected.includes(id);
-      const label=localPreview?t('图鉴展示','On display'):unlocked?(selected?t('已放入','Placed'):t('点选放入','Add')):t('第','Ch. ')+ordinals.get(item.chapterId)+t('章解锁','');
-      const adjusted=localPreview||!unlocked?currentRate:tankCoinRate(selected?config.selected.filter(key=>key!==id):[...config.selected,id]);
-      const delta=rateText(Math.abs(currentRate-adjusted),english);
-      const production=localPreview||!unlocked?'': ' · '+(selected?t('移出 −','Remove −'):t('加入 +','Add +'))+delta+t(' 金币/时',' coins/h');
-      return <button key={id} type="button" className="wt-decor-item" data-selected={!localPreview&&selected} data-locked={!localPreview&&!unlocked}
-        disabled={localPreview||!unlocked} aria-pressed={selected} title={name+' · '+label+production}
-        onClick={()=>{
-          const tank=latest.current;
-          const selected=tank.selected.includes(id)?tank.selected.filter(x=>x!==id):[...tank.selected,id];
-          const firstPlacement=selected.length===1 && !tank.selected.length && !tank.visibilityChosen;
-          patch(firstPlacement?{selected,enabled:true}:{selected});
-        }}>
-        <DecorPortrait id={id}/><strong>{name}</strong><span>{label}</span>
-      </button>;
-    })}</div>
-    {pages>1&&<nav className="wt-fish-pages" aria-label={t('生物分页','Specimen pages')}>
-      <button disabled={!page} onClick={()=>setPage(page-1)}>{t('上一页','Previous')}</button>
-      <span>{page+1} / {pages}</span><button disabled={page+1>=pages} onClick={()=>setPage(page+1)}>{t('下一页','Next')}</button>
-    </nav>}
+    {!localPreview&&<>
+      <div className="wt-habitat-bar">
+        <div className="wt-habitat-tabs" role="group" aria-label={t('水族馆管理','Tank management')}>
+          {panes.map(([id,label])=><button type="button" key={id} aria-pressed={pane===id} onClick={()=>setPane(id)}>{label}
+            {id==='encounters'&&<small>{seen.length}/{SYMBIOSIS.length}</small>}</button>)}
+        </div>
+        <label>{t('光照','Light')}<select value={config.timeOfDay??'auto'} onChange={e=>void patch({timeOfDay:e.target.value as TimeOfDay})}>
+          {lights.map(([id,label])=><option key={id} value={id}>{label}</option>)}
+        </select></label>
+        <details className="wt-water-options"><summary>{t('动效','Motion')}</summary>
+          <div className="wt-editor-controls">
+            <label><input type="checkbox" checked={config.reducedMotion} onChange={e=>void patch({reducedMotion:e.target.checked})}/>{t('静水模式','Still water')}</label>
+            <MotionRange label={t('生物密度','Density')} min={1} max={100} value={config.density} save={density=>void patch({density})}/>
+            <MotionRange label={t('游动速度','Speed')} min={.1} max={3} step={.1} value={config.speed} save={speed=>void patch({speed})}/>
+          </div></details>
+      </div>
+      {failed&&<p className="wt-warning" role="alert">{t('保存失败，请重试。','Could not save. Try again.')}</p>}
+      {pane==='scenes'&&<HabitatScenes tank={config} equipped={equipped} english={english} save={patch}/>}
+      {pane==='encounters'&&<HabitatEncounters tank={config} equipped={equipped} english={english} name={name} seen={seen} revisit={revisit} replay={replay} onReplay={setReplay}/>}
+      {pane==='fish'&&<div className="wt-settlement">
+        <div><strong>{t('已安家 ','Settled ')}{residents.size} / {unlocked.length}</strong> · {rateText(tankCoinRate([...residents]),english)} {t('枚/时','coins/h')}
+          <small>{t('首次展示自动安家，收起后照常产币。','First display settles a fish. Hidden residents still earn.')}</small>
+        </div>
+        {toSettle.length>0&&<button type="button" className="wt-sea-action" onClick={()=>void patch(settle(latest.current,unlocked))}>{t('全部安家','Settle all')} +{toSettle.length}</button>}
+        {group.length>0&&<button type="button" onClick={()=>display(group,allShown)}>{grouped?(allShown?t('收起本组','Hide group'):t('展示本组','Show group')):allShown?t('全部收起','Hide all'):t('全部展示','Display all')}</button>}
+      </div>}
+    </>}
+    {(localPreview||pane==='fish')&&<>
+      <div className="wt-album-toolbar">
+        <input type="search" value={query} placeholder={t('搜索生物','Search species')} aria-label={t('搜索生物','Search species')} onChange={e=>{setQuery(e.target.value);setPage(0);}}/>
+        {!localPreview&&<select aria-label={t('生物状态','Fish status')} value={scope} onChange={e=>{setScope(e.target.value as Scope);setPage(0);}}>
+          {scopes.map(([id,label])=><option key={id} value={id}>{label}</option>)}
+        </select>}
+        <select aria-label={t('浏览航程','Browse')} value={chapter} onChange={e=>{setChapter(e.target.value);setPage(0);}}>
+          <option value="">{t('全部章节','All chapters')}</option>
+          {CHAPTERS.map((c,i)=><option key={c.id} value={c.id}>{String(i+1).padStart(2,'0')} · {c.name}</option>)}
+        </select>
+        <span role="status">{localPreview?t('全图鉴展示','Full collection'):t('已解锁 ','Unlocked ')+unlocked.length+' / '+allSpecies.length}</span>
+      </div>
+      {!inventory.length&&<div className="wt-no-fish">{t('没有符合条件的生物。','No matching species.')} <button type="button" onClick={()=>{setChapter('');setQuery('');setScope('all');setPage(0);}}>{t('清除筛选','Clear filters')}</button></div>}
+      <div className="wt-decor-grid">{inventory.slice(index*pageSize,(index+1)*pageSize).map(id=>{
+        const item=pieces.get(id)!;
+        const unlocked=available.has(id),shown=selected.has(id),settled=residents.has(id);
+        const label=localPreview?t('图鉴展示','On display'):!unlocked?t('第','Ch. ')+ordinals.get(item.chapterId)+t('章解锁',''):shown?t('已展示','Displayed'):settled?t('已安家','Settled'):t('点选展示','Display');
+        return <div key={id} className="wt-occupant">
+          <button type="button" className="wt-decor-item" data-selected={!localPreview&&shown} data-locked={!localPreview&&!unlocked}
+            disabled={localPreview||!unlocked} aria-pressed={shown} title={name(id)+' · '+label} onClick={()=>display([id],shown)}>
+            <DecorPortrait id={id}/><strong>{name(id)}</strong><span>{label}</span>
+          </button>
+          {!localPreview&&unlocked&&!settled&&<button type="button" className="wt-settle-one" aria-label={t('仅安家 · ','Settle only · ')+name(id)}
+            onClick={()=>void patch(settle(latest.current,[id]))}>{t('仅安家','Settle only')}</button>}
+        </div>;
+      })}</div>
+      {pages>1&&<nav className="wt-fish-pages" aria-label={t('生物分页','Specimen pages')}>
+        <button type="button" disabled={!index} onClick={()=>setPage(index-1)}>{t('上一页','Previous')}</button>
+        <span>{index+1} / {pages}</span><button type="button" disabled={index+1>=pages} onClick={()=>setPage(index+1)}>{t('下一页','Next')}</button>
+      </nav>}
+    </>}
   </div>;
 }

@@ -1,0 +1,55 @@
+.wt-first-lagoon,.wt-panel button.wt-voyage-link{display:flex;align-items:center;gap:15px;margin:0 0 20px;padding:12px 18px;border-radius:12px;position:relative;overflow:hidden}
+.wt-first-lagoon{background:#e1f2ed;color:#113f4b;padding:13px 33px 13px 10px;flex-wrap:wrap}
+.wt-first-lagoon strong{font-size:15px}
+.wt-first-lagoon p{margin:4px 0 0;color:#38626a;font-size:12px}
+.wt-first-lagoon button{margin-left:auto;background:#135255;color:white;border-color:transparent}
+.wt-first-lagoon button:hover{background:#226665}
+.wt-first-lagoon .wt-skip{margin:0;position:absolute;top:0;right:0;background:none;color:#345968;font-size:19px;padding:0 8px}
+.wt-first-lagoon .wt-skip:hover{background:#c9e3df}
+.wt-first-pair{display:flex;align-items:center}
+.wt-first-pair .wt-decor-portrait{height:60px;width:84px}
+.wt-first-pair .wt-decor-portrait+div{height:37px;width:51px;margin-left:-12px;margin-top:24px}
+.wt-panel button.wt-voyage-link{justify-content:space-between;background-color:#103353;background-size:cover;background-position:50% 40%;width:100%;text-align:left;border:none;color:#fff;min-height:87px;padding:15px 24px}
+.wt-panel button.wt-voyage-link:hover{background-size:cover;background-position:50% 40%;filter:brightness(1.08)}
+.wt-voyage-link small{display:block;color:#a5f4e9;font:600 10px ui-monospace,monospace;letter-spacing:1.6px}
+.wt-voyage-link strong{display:block;margin-top:5px;font-size:19px;letter-spacing:1px}
+.wt-voyage-link strong span{color:#fed797;margin-left:7px}
+.wt-voyage-link .wt-decor-portrait{position:absolute;right:6%;width:169px;height:120px;transform:rotate(-8deg);transition:transform .45s}
+@media(prefers-reduced-motion:no-preference){.wt-voyage-link:hover .wt-decor-portrait{transform:rotate(-3deg) translate(-7px,-3px)}}
+.wt-print-nav{display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:15px;flex-wrap:wrap}
+.wt-print-nav select{border:1px solid var(--dsw-alias-border-primary,#d9dee4);border-radius:8px;background:transparent;color:inherit;padding:7px 9px;font:inherit}
+.wt-print-nav label{display:flex;align-items:center;gap:4px}
+.wt-print{position:relative;overflow:hidden;border-radius:11px;background:#082134;color:#fff}
+.wt-print canvas{width:100%;height:auto;display:block}
+.wt-print [role=status]{position:absolute;inset:0;display:grid;place-items:center}
+.wt-yearbook p{font-size:12px;line-height:1.7;margin:10px 0 0;color:var(--dsw-alias-label-secondary,#596c7a)}
+.wt-submarine .wt-instrument-assets button:nth-child(2) strong{color:#a6ebdc}
+@media(max-width:530px){.wt-first-pair{display:none}.wt-panel button.wt-voyage-link{padding-inline:14px}.wt-voyage-link .wt-decor-portrait{width:86px;right:3%}.wt-voyage-link strong{font-size:16px}}
+
+.wt-yearbook p.wt-year-story{font-size:13px;font-weight:550;color:inherit;margin-top:16px}
+.wt-print{width:min(100%,max(395px,calc((100vh - 292px)*1.48148)));margin-inline:auto}
+.wt-print-nav{width:min(100%,max(395px,calc((100vh - 292px)*1.48148)));margin-inline:auto}
+.wt-yearbook p{text-align:center}
+[data-whale-replay] :is([data-whale-companion],[data-whale-kitten],[data-kitten-shadow]){display:none!important}
+.wt-panel .wt-tabs button[aria-pressed=true]{border-color:#247b76;color:var(--dsw-alias-label-primary,#143942)}
+
+.wt-first-beacon{display:flex;align-items:center;justify-content:space-between;padding-top:4px;border-top:1px dashed #426664;margin-top:4px}
+.wt-submarine .wt-first-beacon button{color:#ffe29b;text-align:left;font-size:11px}
+.wt-submarine .wt-first-beacon button:last-child{font-size:15px;color:#9dc9ba}
+.wt-submarine .wt-first-beacon button:hover{color:white}
+.wt-panel .wt-decor-portrait i{background-image:var(--wt-print-specimen,var(--wt-specimen-sheet))}
+.wt-panel .wt-voyage .wt-mini-reward[data-locked=false]{
+  color:#153b48;background-color:#dfefec;border-color:#c4dad7;
+  background-image:linear-gradient(160deg,#ffffff52 0 23%,transparent 23% 26%,#fff2 26% 31%,transparent 31%),
+  linear-gradient(174deg,#def6f3 4%,#c6e3e3 80%,#d8ebea 80%);
+  position:relative;isolation:isolate;overflow:hidden
+}
+.wt-voyage .wt-mini-reward[data-locked=false] .wt-decor-portrait:before{content:"";position:absolute;top:14px;right:13px;width:3px;height:3px;background:#fff;box-shadow:-5px 7px #ffffffad,1px 12px #ffffff99}
+.wt-panel .wt-voyage .wt-mini-reward[data-locked=false]:is(:hover,[aria-pressed=true]){border-color:#2d736d;box-shadow:inset 0 0 0 1px #2d736d}
+.wt-voyage .wt-mini-reward[data-locked=false] .wt-decor-portrait i{filter:drop-shadow(0 3px 0 #0d51651a)}
+.wt-voyage .wt-mini-reward[data-locked=false] .wt-decor-portrait{position:relative}
+.wt-voyage .wt-mini-reward>span{font-weight:550}
+@media(prefers-reduced-motion:no-preference){
+ .wt-voyage .wt-mini-reward .wt-decor-portrait i{transition:transform .24s ease-out}
+ .wt-voyage .wt-mini-reward[data-locked=false]:hover .wt-decor-portrait i{transform:translateY(-3px)}
+}

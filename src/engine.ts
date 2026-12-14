@@ -3,21 +3,23 @@ import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, chmodSync, mkdtempSync, rmSync, existsSync } from 'node:fs';
 import {tmpdir} from 'node:os';
+import {isDeepStrictEqual} from 'node:util';
 import { dirname, join } from 'node:path';
 import {z} from 'zod';
 import {OceanLedger, oceanBackupSchema} from './ocean-ledger.ts';
-import {collectionView,defaultPreferences,preferencesSchema,storedPreferencesSchema,validatePreferences} from './collection.ts';
+import {voyageYears,type VoyageYear} from './voyage-year.ts';
+import {collectionView,settledFish,defaultPreferences,preferencesSchema,storedPreferencesSchema,validatePreferences} from './collection.ts';
 import type {CollectionView,Preferences} from './collection.ts';
 const catalog = JSON.parse(readFileSync(new URL('../assets/catalog.json', import.meta.url),'utf8')) as Badge[];
 export interface Badge { id:string; name:string; family:string; threshold:number; value:string; label:string; asset:string; }
 export interface BadgeView extends Badge { achievedAt?:number; how?:string; festivalDate?:string; }
-export interface MergePreview {newFacts:number;duplicateFacts:number;enrichedFacts:number;legacy:boolean;earnedBefore:number;earnedAfter:number;}
-export interface LedgerView { collection:CollectionView; earned:BadgeView[]; unearned:BadgeView[]; activeDates:string[]; metrics:{days:number;streak:number;bestStreak:number;tokens:number;dialogues:number;missingUsage:number}; timezone:string; warnings:string[]; }
+export interface MergePreview {balanceBefore:number;balanceAfter:number;ownedBefore:number;ownedAfter:number;settledBefore:number;settledAfter:number;newFacts:number;duplicateFacts:number;enrichedFacts:number;legacy:boolean;earnedBefore:number;earnedAfter:number;}
+export interface LedgerView { years:VoyageYear[]; collection:CollectionView; earned:BadgeView[]; unearned:BadgeView[]; activeDates:string[]; metrics:{days:number;streak:number;bestStreak:number;tokens:number;dialogues:number;missingUsage:number}; timezone:string; warnings:string[]; }
 export interface InputEvent {seq:number;time:number;type:string;data:unknown;}
 interface Meta {origin?:string;inheritedEventCount?:number;parentSession?:string;createdAt?:number;}
-interface Feature {human?:boolean;visible?:boolean;usage?:number;missing?:boolean;success?:boolean;tools?:number;name?:string;compactionId?:string;turn?:number;completed?:boolean;callId?:string;step?:number;verifiedSuccess?:boolean;owner?:string;}
+interface Feature {webImport?:true;human?:boolean;visible?:boolean;usage?:number;missing?:boolean;success?:boolean;tools?:number;name?:string;compactionId?:string;turn?:number;completed?:boolean;callId?:string;step?:number;verifiedSuccess?:boolean;owner?:string;}
 interface Fact {id:string;session:string;seq:number;time:number;type:string;feature:Feature;}
-interface Round {id:string;session:string;startSeq:number;turn:number;endSeq:number;time:number;inputs:Fact[];}
+interface Round {id:string;session:string;startSeq:number;turn:number;endSeq:number;time:number;inputs:Fact[];tools?:string[];}
 interface Options {profileId:string;timezone:string;now?:()=>number;}
 function obj(x:unknown):Record<string,unknown>{return x!==null&&typeof x==='object'&&!Array.isArray(x)?x as Record<string,unknown>:{};}
 function nonempty(content:unknown):boolean {return typeof content==='string'?content.trim().length>0:Array.isArray(content)&&content.some(v=>{const b=obj(v);return b.type==='text'?typeof b.text==='string'&&b.text.trim().length>0:['image','audio','file','video'].includes(String(b.type));});}
@@ -28,9 +30,18 @@ function usage(x:unknown):number|undefined {const u=obj(x);if(count(u.totalToken
 function streamUsage(x:unknown):number|undefined {if(!Array.isArray(x))return;let n:number|undefined;for(const v of x){const b=obj(v);const candidate=usage(obj(b.chunk).usage??b.usage??obj(b.data).usage);if(candidate!==undefined)n=candidate;}return n;}
 function feature(e:InputEvent):Feature|undefined {const d=obj(e.data);switch(e.type){
  case 'turn/start':return {turn:count(d.turn)};
- case 'turn/end':return {turn:count(d.turn),...(typeof obj(d.reason).kind==='string'?{completed:obj(d.reason).kind==='completed'}:{})};
+ case 'turn/end':{
+  const reason=obj(d.reason);
+  const webImport=reason.kind==='error' && String(obj(reason.error).code??'').startsWith('DEEPSEEK_EXPORT_');
+  return {turn:count(d.turn),...(webImport?{webImport:true}:{}),...(typeof reason.kind==='string'?{completed:reason.kind==='completed'}:{})};
+ }
  case 'user/message':return {human:obj(d.source).kind==='user'&&nonempty(d.content)};
- case 'assistant/message':{const n=usage(d.usage);return {turn:count(d.turn),visible:nonempty(obj(d.message).content),...(n===undefined?{missing:true}:{usage:n})};}
+ case 'assistant/message':{
+  const n=usage(d.usage),source=obj(obj(d.message).source);
+  // DSH's web-conversation importer uses ordinary user events. Only the synthetic
+  // model source identifies the imported turns. Do not infer from message contents.
+  const webImport=source.kind==='model' && source.provider==='deepseek-chat-export';
+  return {...(webImport?{webImport:true}:{}),turn:count(d.turn),visible:nonempty(obj(d.message).content),...(n===undefined?{missing:true}:{usage:n})};}
  case 'assistant/attempt':{const n=streamUsage(d.stream);return n===undefined?{missing:true}:{usage:n};}
  case 'compaction/summary':{const n=usage(d.usage);return {...(n===undefined?{missing:true}:{usage:n}),compactionId:typeof d.compactionId==='string'?d.compactionId:undefined,turn:count(d.turn)};}
  case 'tool/call':return {name:typeof d.name==='string'?d.name:String(obj(d.call).name??'unknown'),callId:typeof d.callId==='string'?d.callId:undefined,turn:count(d.turn),step:count(d.step)};
@@ -76,7 +87,7 @@ for(const season of [calendar2026,calendar2027]){
 const metaSchema=z.strictObject({origin:z.literal('subagent').optional(),inheritedEventCount:z.number().int().nonnegative().safe().optional(),parentSession:z.string().min(1).max(256).optional(),createdAt:z.number().int().nonnegative().safe().optional()});
 const minimalMeta=(meta:unknown)=>{const value=z.record(z.string(),z.unknown()).parse(meta);return metaSchema.parse(Object.fromEntries(Object.entries(value).filter(([key])=>['origin','inheritedEventCount','parentSession','createdAt'].includes(key))));};
 const idSchema=z.string().min(1).max(512);const integer=z.number().int().nonnegative().safe();
-const featureSchema=z.strictObject({human:z.boolean().optional(),visible:z.boolean().optional(),usage:integer.optional(),missing:z.boolean().optional(),success:z.boolean().optional(),tools:integer.optional(),name:z.string().max(512).optional(),compactionId:z.string().max(512).optional(),turn:integer.optional(),completed:z.boolean().optional(),callId:z.string().max(512).optional(),step:integer.optional(),verifiedSuccess:z.boolean().optional(),owner:z.string().regex(/^(standalone|turn:\d+)$/).optional()});
+const featureSchema=z.strictObject({webImport:z.literal(true).optional(),human:z.boolean().optional(),visible:z.boolean().optional(),usage:integer.optional(),missing:z.boolean().optional(),success:z.boolean().optional(),tools:integer.optional(),name:z.string().max(512).optional(),compactionId:z.string().max(512).optional(),turn:integer.optional(),completed:z.boolean().optional(),callId:z.string().max(512).optional(),step:integer.optional(),verifiedSuccess:z.boolean().optional(),owner:z.string().regex(/^(standalone|turn:\d+)$/).optional()});
 const factTypes=['turn/start','turn/end','user/message','assistant/message','assistant/attempt','compaction/summary','tool/call','tool/result','request/header','compaction/start','compaction/end'] as const;
 const calendarSchema=z.union([
  z.strictObject({version:z.literal('CN-2026-v1'),dates:z.record(z.string(),z.string())}),
@@ -107,6 +118,8 @@ const equalMetadata=(a:unknown,b:unknown):boolean=>{
 /** New normalized coordinates may enrich older facts, while existing evidence stays immutable. */
 function mergeFeature(type:string,a:Feature,b:Feature):Feature {
  const enrichable: (keyof Feature)[]=['completed','callId','step','verifiedSuccess'];
+ if(type==='assistant/message'||type==='turn/end')enrichable.push('webImport');
+ else if(a.webImport||b.webImport)throw new Error('unexpected source marker');
  if(type==='tool/call'||type.startsWith('compaction/'))enrichable.push('turn');
  if(type==='compaction/summary')enrichable.push('compactionId');
  if(type==='compaction/start'||type==='compaction/end')enrichable.push('owner');
@@ -115,14 +128,42 @@ function mergeFeature(type:string,a:Feature,b:Feature):Feature {
  return {...a,...b,...Object.fromEntries(enrichable.filter(k=>a[k]!==undefined||b[k]!==undefined).map(k=>[k,a[k]??b[k]]))};
 }
 
+// Drop only the synthetic turn, including imported tool usage, not the entire session.
+// Source-less legacy facts can be enriched on replay, in either backup merge order.
+function withoutImportedTurns(facts:Fact[]):Fact[] {
+ const imported=new Map<string,Fact[]>();
+ for(const f of facts)if(f.feature.webImport)imported.set(f.session,[]);
+ if(!imported.size)return facts;
+ for(const f of facts)imported.get(f.session)?.push(f);
+ const skip=new Set<string>();
+ for(const list of imported.values()){
+  list.sort((a,b)=>a.seq-b.seq);
+  let start=0,web=false;
+  for(let i=0;i<list.length;i++){
+   const f=list[i]!;
+   if(f.type==='turn/start'){start=i;web=false;}
+   if(f.feature.webImport&&!web){
+    web=true;
+    for(let j=start;j<i;j++)skip.add(list[j]!.id);
+   }
+   if(web)skip.add(f.id);
+   if(f.type==='turn/end'){start=i+1;web=false;}
+  }
+ }
+ return facts.filter(f=>!skip.has(f.id));
+}
+
 /** The SQLite file owns normalized evidence; every achievement is derived automatically. */
 export class Engine {
  readonly db:DatabaseSync;readonly deviceId:string;private readonly ocean:OceanLedger;private readonly now:()=>number;
  readonly file:string;readonly options:Options;
- private hudCache?: {revision:string; view:LedgerView};
+ private cache?: {revision:string; view:LedgerView};
+ private readonly calendar:Intl.DateTimeFormat;
+ private readonly findFact;
+ private readonly saveFact;
  constructor(file:string,options:Options){
   this.file=file;this.options=options;
-  new Intl.DateTimeFormat('en-CA',{timeZone:options.timezone}).format();this.now=options.now??Date.now;
+  this.calendar=new Intl.DateTimeFormat('en-CA',{timeZone:options.timezone,year:'numeric',month:'2-digit',day:'2-digit'});this.now=options.now??Date.now;
   const existed=existsSync(file);mkdirSync(dirname(file),{recursive:true,mode:0o700});this.db=new DatabaseSync(file);chmodSync(file,0o600);
   this.db.exec('PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS config(key TEXT PRIMARY KEY,value TEXT NOT NULL); CREATE TABLE IF NOT EXISTS facts(id TEXT PRIMARY KEY,session TEXT NOT NULL,seq INTEGER NOT NULL,time INTEGER NOT NULL,type TEXT NOT NULL,feature TEXT NOT NULL); CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY,meta TEXT NOT NULL); CREATE TABLE IF NOT EXISTS operations(id TEXT PRIMARY KEY,session TEXT NOT NULL,done INTEGER NOT NULL,time INTEGER NOT NULL,clock INTEGER NOT NULL,device TEXT NOT NULL); CREATE TABLE IF NOT EXISTS awards(id TEXT PRIMARY KEY,time INTEGER NOT NULL);');
   if(!this.db.prepare('PRAGMA table_info(operations)').all().some(c=>c.name==='refs'))this.db.exec("ALTER TABLE operations ADD COLUMN refs TEXT NOT NULL DEFAULT '[]'");
@@ -138,11 +179,13 @@ export class Engine {
     if(version===undefined||version==='1')this.db.exec("DELETE FROM awards WHERE id LIKE 'tasks.%' OR id LIKE 'hidden.%'");
     for(const id of removedBadgeIds)this.db.prepare('DELETE FROM awards WHERE id=?').run(id);
     this.setConfig('rulesVersion','5');this.db.exec('COMMIT');
-   }catch(error){this.db.exec('ROLLBACK');throw error;}
+   }catch(error){this.db.exec('ROLLBACK');this.cache=undefined;throw error;}
   }
   this.setConfig('profile',options.profileId);this.setConfig('timezone',options.timezone);this.deviceId=this.config('device')??randomUUID();this.setConfig('device',this.deviceId);
   // Retire the v1 profile card without touching tank choices, unlocks or shop history.
   this.db.prepare("UPDATE config SET value=json_remove(value,'$.card') WHERE key='preferences' AND json_type(value,'$.card') IS NOT NULL").run();
+  this.findFact=this.db.prepare('SELECT * FROM facts WHERE id=?');
+  this.saveFact=this.db.prepare('INSERT INTO facts VALUES (?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET feature=excluded.feature');
   this.ocean=new OceanLedger(this.db,time=>this.date(time),this.now);
   if(this.config('oceanCatalogCutoff')===undefined) {
    // A fresh install never inherits the previous chapter-to-decoration awards.
@@ -152,34 +195,59 @@ export class Engine {
  private config(key:string):string|undefined{return (this.db.prepare('SELECT value FROM config WHERE key=?').get(key) as {value:string}|undefined)?.value;}
  private setConfig(key:string,value:string){this.db.prepare('INSERT OR REPLACE INTO config VALUES (?,?)').run(key,value);}
  private backupSessions():{id:string;meta:string}[]{return (this.db.prepare('SELECT * FROM sessions').all() as unknown as {id:string;meta:string}[]).map(row=>({id:row.id,meta:JSON.stringify(minimalMeta(JSON.parse(row.meta)))}));}
- date(time:number):string{return new Intl.DateTimeFormat('en-CA',{timeZone:this.options.timezone,year:'numeric',month:'2-digit',day:'2-digit'}).format(time);}
+ date(time:number):string{return this.calendar.format(time);}
  private facts():Fact[]{return (this.db.prepare('SELECT * FROM facts ORDER BY time,session,seq').all() as unknown as (Omit<Fact,'feature'>&{feature:string})[]).map(f=>({...f,feature:JSON.parse(f.feature) as Feature}));}
- private admitFact(f:Fact):void {if(f.id!==f.session+':'+f.seq)throw new Error('invalid canonical fact id');const prior=this.db.prepare('SELECT * FROM facts WHERE id=?').get(f.id);
+ private admitFact(f:Fact):void {if(f.id!==f.session+':'+f.seq)throw new Error('invalid canonical fact id');const prior=this.findFact.get(f.id);
   if(prior&&(prior.time!==f.time||prior.type!==f.type||prior.session!==f.session||prior.seq!==f.seq))throw new Error('canonical fact conflict');
-  const value=prior?mergeFeature(f.type,JSON.parse(String(prior.feature)) as Feature,f.feature):mergeFeature(f.type,f.feature,f.feature);
-  this.db.prepare('INSERT INTO facts VALUES (?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET feature=excluded.feature').run(f.id,f.session,f.seq,f.time,f.type,canonical(value));
+  if(!prior&&(f.feature.webImport&&f.type!=='assistant/message'&&f.type!=='turn/end'||f.feature.completed!==undefined&&f.type!=='turn/end'))throw new Error('canonical fact conflict');
+  const value=prior?mergeFeature(f.type,JSON.parse(String(prior.feature)) as Feature,f.feature):f.feature;
+  const encoded=canonical(value);
+  if(prior?.feature!==encoded)this.saveFact.run(f.id,f.session,f.seq,f.time,f.type,encoded);
  }
  /** Admit only normalized metadata and new, non-inherited events. */
  ingest(session:string,events:readonly InputEvent[],meta:Meta={}):void {
   const normalized=metaSchema.parse(Object.fromEntries(Object.entries(meta).filter(([k])=>['origin','inheritedEventCount','parentSession','createdAt'].includes(k))));
   this.db.exec('BEGIN IMMEDIATE');try{
    const old=this.db.prepare('SELECT meta FROM sessions WHERE id=?').get(session) as {meta:string}|undefined;
-   if(old){const previous=minimalMeta(JSON.parse(old.meta));for(const key of Object.keys(normalized) as (keyof Meta)[])if(previous[key]!==undefined&&previous[key]!==normalized[key])throw new Error('session metadata conflict');this.db.prepare('UPDATE sessions SET meta=? WHERE id=?').run(JSON.stringify({...previous,...normalized}),session);}else this.db.prepare('INSERT INTO sessions VALUES (?,?)').run(session,JSON.stringify(normalized));
-   for(const e of events){if(e.seq<Math.max(meta.inheritedEventCount??0,old?(JSON.parse(old.meta) as Meta).inheritedEventCount??0:0))continue;const f=feature(e);if(!f)continue;
-    if(!Number.isSafeInteger(e.seq)||e.seq<0||!Number.isFinite(e.time))throw new Error('invalid event metadata');
+   if(old){
+    const previous=minimalMeta(JSON.parse(old.meta));
+    for(const key of Object.keys(normalized) as (keyof Meta)[])
+     if(previous[key]!==undefined&&previous[key]!==normalized[key])throw new Error('session metadata conflict');
+    const value=JSON.stringify({...previous,...normalized});
+    if(value!==old.meta)this.db.prepare('UPDATE sessions SET meta=? WHERE id=?').run(value,session);
+   }else this.db.prepare('INSERT INTO sessions VALUES (?,?)').run(session,JSON.stringify(normalized));
+   const prefix=Math.max(meta.inheritedEventCount??0,old?(JSON.parse(old.meta) as Meta).inheritedEventCount??0:0);
+   for(const e of events){if(e.seq<prefix)continue;const f=feature(e);if(!f)continue;
+    if(!Number.isSafeInteger(e.seq)||e.seq<0||!Number.isSafeInteger(e.time)||e.time<0||e.time>253402300799999)throw new Error('invalid event metadata');
     this.admitFact({id:session+':'+e.seq,session,seq:e.seq,time:e.time,type:e.type,feature:f});
    }this.db.exec('COMMIT');
-  }catch(error){this.db.exec('ROLLBACK');throw error;}
+  }catch(error){this.db.exec('ROLLBACK');this.cache=undefined;throw error;}
+ }
+ private revision():string {
+  return [this.db.prepare('PRAGMA data_version').get()?.data_version,
+   this.db.prepare('SELECT total_changes() AS n').get()?.n,this.date(this.now())].join('/');
  }
  /** Redacted browser projection: locked hidden artwork and rules are absent. */
  view():LedgerView {
+  const stamp=this.revision();
+  if(this.cache?.revision===stamp)return this.cache.view;
+  const view=this.project(false);
+  if(!view.warnings.includes('clock'))this.cache={revision:this.revision(),view};
+  return view;
+ }
+ // The old projection exists only to validate historic, already paid receipts.
+ // Never use it to authorize a new unlock, a new purchase, or a new stock choice.
+ private project(historical:boolean):LedgerView {
   // Repeated historical scans share civil-date conversions within one immutable evidence view.
   const dateCache=new Map<number,string>();const localDate=(time:number):string=>{let value=dateCache.get(time);if(value===undefined){value=this.date(time);dateCache.set(time,value);}return value;};
   const now=this.now();const todayDate=localDate(now);
-  const facts=this.facts();const metas=new Map((this.db.prepare('SELECT * FROM sessions').all() as unknown as {id:string;meta:string}[]).map(s=>[s.id,JSON.parse(s.meta) as Meta]));
-  const active=new Map<string,number>();const interactions=new Map<string,Fact[]>();const sessions=new Map<string,Fact[]>();let tokens=0,missingUsage=0;
+  const metas=new Map((this.db.prepare('SELECT * FROM sessions').all() as unknown as {id:string;meta:string}[]).map(s=>[s.id,JSON.parse(s.meta) as Meta]));
+  const original=this.facts().filter(f=>f.seq>=(metas.get(f.session)?.inheritedEventCount??0));
+  const facts=historical?original:withoutImportedTurns(original);
+  const corrected=facts.length!==original.length;
+  const active=new Map<string,number>();const interactions=new Set<string>();const sessions=new Map<string,Fact[]>();let tokens=0,missingUsage=0;
   const warnings:string[]=[];let future=false,legacyClosure=false;const rounds:Round[]=[];
-  for(const f of facts){if(f.seq<(metas.get(f.session)?.inheritedEventCount??0))continue;const a=sessions.get(f.session)??[];a.push(f);sessions.set(f.session,a);tokens+=f.feature.usage??0;if(f.feature.missing)missingUsage++;}
+  for(const f of facts){const a=sessions.get(f.session)??[];a.push(f);sessions.set(f.session,a);tokens+=f.feature.usage??0;if(f.feature.missing)missingUsage++;}
   for(const [id,unordered] of sessions){const list=unordered.sort((a,b)=>a.seq-b.seq);let pending:Fact[]=[];const isChild=metas.get(id)?.origin==='subagent';let start:Fact|undefined,reply:Fact|undefined;let inputs:Fact[]=[];
    for(const f of list){
     if(f.type==='turn/start'){if(start&&inputs.length&&reply)legacyClosure=true;start=f;reply=undefined;inputs=[];}
@@ -199,13 +267,13 @@ export class Engine {
      for(const input of pending){const d=localDate(input.time);
      if(Math.max(input.time,f.time)>now+300000||d>todayDate){future=true;continue;}
      active.set(d,Math.min(active.get(d)??Infinity,Math.max(input.time,f.time)));
-     const a=interactions.get(id)??[];if(!a.some(v=>v.id===input.id))a.push(input);interactions.set(id,a);}pending=[];
+     interactions.add(id);}pending=[];
     }
    }
    if(!isChild&&!list.some(f=>f.type==='turn/start')&&interactions.has(id)&&list.some(f=>f.feature.visible))legacyClosure=true;
   }
   rounds.sort((a,b)=>a.time-b.time||a.id.localeCompare(b.id));
-  if(future)warnings.push('clock');if(missingUsage)warnings.push('usage');if(legacyClosure)warnings.push('dialogues');
+  if(corrected)warnings.push('web-import');if(future)warnings.push('clock');if(missingUsage)warnings.push('usage');if(legacyClosure)warnings.push('dialogues');
   const dates=[...active.keys()].sort();let bestStreak=0,run=0,previous=-Infinity;const streakTimes=new Map<number,number>();
   let segment:number[]=[];const thresholds=catalog.filter(a=>a.family==='streak').map(a=>a.threshold);const maxWindow=Math.max(...thresholds);
   for(const d of dates){const n=serial(d);if(n!==previous+1)segment=[];run=n===previous+1?run+1:1;previous=n;bestStreak=Math.max(bestStreak,run);segment.push(active.get(d)!);if(segment.length>maxWindow)segment.shift();for(const threshold of thresholds)if(run>=threshold){const at=Math.max(...segment.slice(-threshold));streakTimes.set(threshold,Math.min(streakTimes.get(threshold)??Infinity,at));}}
@@ -221,58 +289,155 @@ export class Engine {
    if(a.family==='festival')at=active.get(currentCalendar.dates[a.id]!);
    if(at!==undefined)qualified.set(a.id,at);
   }
-  for(const round of rounds){const list=(sessions.get(round.session)??[]).filter(f=>f.seq<=round.endSeq);const humans=list.filter(f=>f.type==='user/message'&&f.feature.human);
-   const priorRounds=rounds.filter(r=>r.session===round.session&&r.endSeq<=round.endSeq);const completedHumans=priorRounds.flatMap(r=>r.inputs);
-   const born=metas.get(round.session)?.createdAt;
-   if(born!==undefined&&round.inputs.some(h=>{const d=localDate(h.time);return d.endsWith('-02-29')&&localDate(born)===d&&localDate(round.time)===d;}))award('hidden.leap-day',round.time);
-   const compactions=list.filter(f=>f.type==='compaction/end'&&f.feature.success&&f.feature.compactionId);const ids=new Set(compactions.map(c=>c.feature.compactionId));
-   if(ids.size>=2&&compactions.some((c,i)=>compactions.slice(i+1).some(n=>n.feature.compactionId!==c.feature.compactionId&&humans.some(h=>h.seq>c.seq&&h.seq<n.seq))))award('hidden.ocean-in-bottle',round.time);
-   if(humans.some((h,i)=>{if(!i||!round.inputs.some(v=>v.id===h.id))return false;const gap=serial(localDate(h.time))-serial(localDate(humans[i-1]!.time));const delay=serial(localDate(round.time))-serial(localDate(h.time));return gap>=31&&delay>=0&&delay<=6;}))award('hidden.bottle-reply',round.time);
-   // Child relationships must be known; missing tool evidence never means zero tools.
-   const child=[...metas.values()].some(m=>m.origin==='subagent'&&m.parentSession===round.session);
-   const header=list.find(f=>f.type==='request/header'&&f.feature.tools!==undefined);
-   if(!child&&priorRounds.length>=3&&new Set(completedHumans.map(h=>localDate(h.time))).size>=2&&(header?.feature.tools??0)>=5&&!list.some(f=>f.type==='tool/call'&&!String(f.feature.name).startsWith('whale_trail')))award('hidden.empty-hands',round.time);
-  }
-  // Exploration uses only closed, human-initiated top-level rounds. Legacy facts without
-  // pairing coordinates cannot prove tool success and are deliberately left unknown.
-  const exploredTools=new Set<string>(),exploredSessions=new Set<string>(),revisitDates=new Map<string,Set<string>>();
+  // Walk each session once in logical order. Repeatedly filtering all preceding
+  // rounds made opening a long-running session quadratic in its history length.
+  const children=new Set([...metas.values()].filter(m=>m.origin==='subagent').map(m=>m.parentSession));
+  const byEnd=new Map(rounds.map(r=>[r.session+':'+r.endSeq,r]));
   const selfTool=(name:string)=>/whale[._-]?trail/i.test(name);
+  for(const [id,list] of sessions){
+   const born=metas.get(id)?.createdAt;
+   const completedDays=new Set<string>();
+   const compactIds=new Set<string>(), separated=new Set<string>();
+   const compactions=new Map<string,{starts:number;summaries:number;start?:Fact;summary?:Fact}>();
+   let completed=0,priorHuman:Fact|undefined,tools:number|undefined,usedTool=false;
+   let lastCompaction:string|undefined,bottle=false,canResume=false;
+   let start=0;
+   const returning=new Set<string>(),resumeInputs=new Set<string>();
+   for(let i=0;i<list.length;i++){
+    const f=list[i]!,a=f.feature;
+    if(f.type==='turn/start')start=i;
+    if(f.type==='request/header'&&a.tools!==undefined)tools??=a.tools;
+    if(f.type==='tool/call'&&!String(a.name).startsWith('whale_trail'))usedTool=true;
+    if(f.type==='user/message'&&a.human){
+     if(priorHuman && serial(localDate(f.time))-serial(localDate(priorHuman.time))>=31)returning.add(f.id);
+     if(canResume)resumeInputs.add(f.id);
+     priorHuman=f;
+     if(lastCompaction && !bottle)for(const key of compactIds){separated.add(key);if(separated.size>1)break;}
+    }
+    if(a.compactionId){
+     const key=a.compactionId, proof=compactions.get(key)??{starts:0,summaries:0};
+     compactions.set(key,proof);
+     if(f.type==='compaction/start'){proof.starts++;proof.start=f;}
+     if(f.type==='compaction/summary'){proof.summaries++;proof.summary=f;}
+     if(f.type==='compaction/end'&&a.success){
+      if(separated.size>1||separated.size===1&&!separated.has(key))bottle=true;
+      lastCompaction=key;compactIds.add(key);
+      if(proof.starts===1 && proof.summaries===1 && proof.start!.seq<proof.summary!.seq &&
+       a.owner!==undefined&&proof.start!.feature.owner===a.owner)canResume=true;
+     }
+    }
+    if(f.type!=='turn/end')continue;
+    const round=byEnd.get(f.id);if(!round)continue;
+    completed++;
+    for(const input of round.inputs){
+     const day=localDate(input.time);
+     completedDays.add(day);
+     if(born!==undefined&&day.endsWith('-02-29')&&localDate(born)===day&&localDate(round.time)===day)award('hidden.leap-day',round.time);
+     if(returning.has(input.id)){
+      const delay=serial(localDate(round.time))-serial(day);
+      if(delay>=0&&delay<=6)award('hidden.bottle-reply',round.time);
+     }
+    }
+    if(bottle)award('hidden.ocean-in-bottle',round.time);
+    if(!children.has(id)&&completed>=3&&completedDays.size>=2&&(tools??0)>=5&&!usedTool)award('hidden.empty-hands',round.time);
+    const meta=metas.get(id);if(meta?.origin==='subagent'||meta?.parentSession)continue;
+    if(resumeInputs.has(round.inputs[0]!.id))award('exploration.compaction.1',round.time);
+
+    // Successful tools require exactly one matching call and one verified result.
+    const calls=new Map<string,Fact|null>(), results=new Map<string,Fact|null>();
+    for(let j=start+1;j<i;j++){
+     const step=list[j]!, feature=step.feature, key=feature.callId;
+     if(!key||step.seq<=round.inputs[0]!.seq||feature.turn!==round.turn)continue;
+     if(step.type==='tool/call'&&feature.step!==undefined&&feature.name?.trim()&&feature.name!=='unknown'&&!selfTool(feature.name))
+      calls.set(key,calls.has(key)?null:step);
+     if(step.type==='tool/result')results.set(key,results.has(key)?null:step);
+    }
+    for(const [key,call] of calls){
+     const result=results.get(key);
+     if(call&&result&&result.seq>call.seq&&result.feature.step===call.feature.step&&result.feature.verifiedSuccess===true)
+      (round.tools??=[]).push(call.feature.name!);
+    }
+   }
+  }
+  // Cross-session achievements advance in wall-clock order, independent of scan order.
+  const exploredTools=new Set<string>(),exploredSessions=new Set<string>(),revisitDates=new Map<string,Set<string>>();
   for(const round of rounds){
    const meta=metas.get(round.session);if(meta?.origin==='subagent'||meta?.parentSession)continue;
-   const list=sessions.get(round.session)??[];
-   const inside=list.filter(f=>f.seq>round.inputs[0]!.seq&&f.seq<round.endSeq&&f.feature.turn===round.turn);
-   const calls=inside.filter(f=>f.type==='tool/call'&&f.feature.callId&&f.feature.step!==undefined&&f.feature.name?.trim()&&f.feature.name!=='unknown'&&!selfTool(f.feature.name));
-   for(const call of calls){const matches=calls.filter(c=>c.feature.callId===call.feature.callId);const results=inside.filter(f=>f.type==='tool/result'&&f.feature.callId===call.feature.callId);if(matches.length===1&&results.length===1){const result=results[0]!;if(result.seq>call.seq&&result.feature.step===call.feature.step&&result.feature.verifiedSuccess===true)exploredTools.add(call.feature.name!);}}
+   for(const name of round.tools??[])exploredTools.add(name);
    exploredSessions.add(round.session);const dates=revisitDates.get(round.session)??new Set<string>();for(const input of round.inputs)dates.add(localDate(input.time));revisitDates.set(round.session,dates);
    for(const n of [1,3,8])if(exploredTools.size>=n)award('exploration.tools.'+n,round.time);
    for(const n of [3,10])if(exploredSessions.size>=n)award('exploration.sessions.'+n,round.time);
    for(const n of [3,7])if(dates.size>=n)award('exploration.revisit.'+n,round.time);
-   // A successful complete compaction bracket must precede a fresh human input.
-   const before=list.filter(f=>f.seq<round.inputs[0]!.seq);
-   for(const end of before.filter(f=>f.type==='compaction/end'&&f.feature.success&&f.feature.compactionId)){
-    const starts=before.filter(f=>f.type==='compaction/start'&&f.feature.compactionId===end.feature.compactionId&&f.seq<end.seq&&f.feature.owner!==undefined&&f.feature.owner===end.feature.owner);
-    const summaries=before.filter(f=>f.type==='compaction/summary'&&f.feature.compactionId===end.feature.compactionId);
-    if(starts.length===1&&summaries.length===1&&summaries[0]!.seq>starts[0]!.seq&&summaries[0]!.seq<end.seq)award('exploration.compaction.1',round.time);
-   }
   }
+  const previousAwards=new Map(this.db.prepare('SELECT id,time FROM awards').all().map(row=>[String(row.id),Number(row.time)]));
+  const saveAward=this.db.prepare('INSERT OR REPLACE INTO awards VALUES (?,?)');
   const earned:BadgeView[]=[],unearned:BadgeView[]=[];
   for(const badge of catalog){const {id,name,family,threshold,value,label,asset}=badge;const a={id,name,family,threshold,value,label,asset,...(family==='festival'?{festivalDate:currentCalendar.dates[id]}:{})};const at=qualified.get(id);
-   if(at!==undefined){this.db.prepare('INSERT INTO awards VALUES (?,?) ON CONFLICT(id) DO UPDATE SET time=MIN(time,excluded.time)').run(id,at);const first=Number(this.db.prepare('SELECT time FROM awards WHERE id=?').get(id)?.time??at);earned.push({...a,achievedAt:first,...family==='hidden'?{}:{how:this.how(badge)}});}
-   else unearned.push({...a,asset:family==='hidden'?'hidden-placeholder.svg':asset,...family==='hidden'?{}:{how:this.how(badge)}});
+   if(at!==undefined){
+    // A former web-import grant may have an earlier cached date than the first
+    // genuine round. Recalculate corrected awards from evidence in this case.
+    const first=historical||corrected?at:Math.min(at,previousAwards.get(id)??Infinity);
+    if(!historical&&previousAwards.get(id)!==first)saveAward.run(id,first);
+    earned.push({...a,achievedAt:first,...family==='hidden'?{}:{how:this.how(badge)}});
+   }else{
+    if(corrected && previousAwards.has(id))this.db.prepare('DELETE FROM awards WHERE id=?').run(id);
+    unearned.push({...a,asset:family==='hidden'?'hidden-placeholder.svg':asset,...family==='hidden'?{}:{how:this.how(badge)}});
+   }
   }
   earned.sort((a,b)=>(b.achievedAt??0)-(a.achievedAt??0)||a.id.localeCompare(b.id));
-  return {collection:collectionView(dayProofTimes,rounds.map(r=>r.time)),earned,unearned,activeDates:dates,metrics:{days:dates.length,streak,bestStreak,tokens,dialogues:rounds.length,missingUsage},timezone:this.options.timezone,warnings};
+  const collection=collectionView(dayProofTimes,rounds.map(r=>r.time));
+  if(corrected)collection.unlockedDecor=[...new Set([...collection.unlockedDecor,...this.ocean.historicalResidents()])];
+  const years=voyageYears(todayDate,localDate,dates,facts,rounds,earned,collection);
+  return {collection,years,earned,unearned,activeDates:dates,metrics:{days:dates.length,streak,bestStreak,tokens,dialogues:rounds.length,missingUsage},timezone:this.options.timezone,warnings};
  }
  private how(a:Badge):string {switch(a.family){case 'exploration':{const kind=a.id.split('.')[1];if(kind==='tools')return `在正常完成的顶层人类对话中成功使用 ${a.threshold} 种不同工具（不含鲸迹自身）。`;if(kind==='sessions')return `在 ${a.threshold} 个不同会话中完成由你发起的正常对话。`;if(kind==='revisit')return `在同一个会话的 ${a.threshold} 个不同自然日完成正常对话。`;return '成功完成一次上下文压缩后，再次发起并完成正常对话。';}case 'days':return `累计在 ${a.threshold} 个自然日有效使用 DeepSeek Harness。`;case 'streak':return `连续 ${a.threshold} 个自然日有效使用 DeepSeek Harness。`;case 'tokens':return `累计获得完整用量记录的 Token 达到 ${a.threshold.toLocaleString('en-US')}。`;case 'dialogues':return `累计完成 ${a.threshold} 轮有效对话：你发起一次输入，Agent 完成对应回复，自动计 1 轮。`;default:return `在 ${currentCalendar.dates[a.id]} ${currentCalendar.names[a.id]}有效使用一次。`;}}
- /** Validate a merge in an isolated temporary database before presenting counts. */
- inspect(text:string):MergePreview {const folder=mkdtempSync(join(tmpdir(),'whale-trail-merge-'));let stage:Engine|undefined;try{
-  stage=new Engine(join(folder,'ledger.sqlite'),this.options);stage.import(this.export());const before=stage.view();const facts=Number(stage.db.prepare('SELECT COUNT(*) AS n FROM facts').get()?.n);
-  const known=new Set(stage.facts().filter(f=>f.type==='turn/end'&&f.feature.completed!==undefined).map(f=>f.id));
-  const after=stage.import(text);const added=Number(stage.db.prepare('SELECT COUNT(*) AS n FROM facts').get()?.n)-facts;
-  const incoming=JSON.parse(JSON.parse(text).payload) as {rulesVersion:number;facts:Fact[]};
-  const enriched=incoming.facts.filter(f=>f.type==='turn/end'&&f.feature.completed!==undefined&&!known.has(f.id)&&this.db.prepare('SELECT id FROM facts WHERE id=?').get(f.id)).length;
-  return {newFacts:added,duplicateFacts:incoming.facts.length-added,enrichedFacts:enriched,legacy:incoming.rulesVersion===1,earnedBefore:before.earned.length,earnedAfter:after.earned.length};
- }finally{stage?.close();rmSync(folder,{recursive:true,force:true});}}
+ /** Rehearse the merge in an isolated copy, including local prices, layouts and valid stock receipts. */
+ inspect(text:string):MergePreview {
+  const folder=mkdtempSync(join(tmpdir(),'whale-trail-merge-'));
+  const file=join(folder,'ledger.sqlite');
+  let stage:Engine|undefined;
+  try{
+   // Copy the exact local state. In particular, an absent preferences key means
+   // this device has not chosen a layout, so the incoming layout should win.
+   this.db.prepare('VACUUM INTO ?').run(file);
+   const now=this.now();
+   stage=new Engine(file,{...this.options,now:()=>now});
+   const before=stage.view(),walletBefore=stage.economy(before);
+   const settledBefore=settledFish(stage.preferences(before).aquarium).length;
+   const facts=Number(stage.db.prepare('SELECT COUNT(*) AS n FROM facts').get()?.n);
+   const after=stage.import(text),walletAfter=stage.economy(after);
+   const added=Number(stage.db.prepare('SELECT COUNT(*) AS n FROM facts').get()?.n)-facts;
+   const incoming=JSON.parse(JSON.parse(text).payload) as {rulesVersion:number;facts:Fact[]};
+   let enriched=0;
+   for(const f of incoming.facts){
+    if(!f.feature.webImport && (f.type!=='turn/end'||f.feature.completed===undefined))continue;
+    const prior=this.findFact.get(f.id);if(!prior)continue;
+    const value=JSON.parse(String(prior.feature)) as Feature;
+    if(f.feature.webImport?!value.webImport:value.completed===undefined)enriched++;
+   }
+   return {newFacts:added,duplicateFacts:incoming.facts.length-added,enrichedFacts:enriched,
+    legacy:incoming.rulesVersion===1,earnedBefore:before.earned.length,earnedAfter:after.earned.length,
+    balanceBefore:walletBefore.balance,balanceAfter:walletAfter.balance,
+    ownedBefore:walletBefore.owned.length,ownedAfter:walletAfter.owned.length,
+    settledBefore,settledAfter:settledFish(stage.preferences(after).aquarium).length};
+  }finally{stage?.close();rmSync(folder,{recursive:true,force:true});}
+ }
+ /** A user-requested file must restore into an empty profile, not merely parse as JSON. */
+ verifiedExport():string {
+  const text=this.export(),view=this.view(),expected=this.economy(view);
+  const folder=mkdtempSync(join(tmpdir(),'whale-trail-verify-'));
+  let stage:Engine|undefined;
+  try{
+   stage=new Engine(join(folder,'ledger.sqlite'),{...this.options,now:()=>expected.asOf});
+   const restored=stage.import(text);
+   const check=(engine:Engine,state:LedgerView)=>[
+    state.metrics,state.activeDates,state.earned.map(b=>b.id),engine.preferences(state)
+   ];
+   if(!isDeepStrictEqual(check(this,view),check(stage,restored))||!isDeepStrictEqual(stage.economy(restored),expected))
+    throw new Error('备份恢复自检未通过。统计、布景或余额不一致，请保留本机账本。');
+   return text;
+  }finally{stage?.close();rmSync(folder,{recursive:true,force:true});}
+ }
  /** One transaction yields a portable fact package; legacy manual operations are never exported. */
  export():string {
   return this.atomic(()=>{const view=this.view();this.initializeTank(view);
@@ -283,7 +448,7 @@ export class Engine {
  /** Import evidence only. V1 manual operations and task/hidden award caches cannot grant anything. */
  import(text:string):LedgerView {return this.importLedger(text,true);}
  private importLedger(text:string,recoverLegacyDecor:boolean):LedgerView {
-  if(text.length>50*1024*1024)throw new Error('backup too large');const box=z.strictObject({format:z.literal('dshbadge'),checksum:z.string(),payload:z.string()}).parse(JSON.parse(text));
+  if(Buffer.byteLength(text,'utf8')>50*1024*1024)throw new Error('backup too large');const box=z.strictObject({format:z.literal('dshbadge'),checksum:z.string(),payload:z.string()}).parse(JSON.parse(text));
   if(box.format!=='dshbadge'||typeof box.payload!=='string'||hash(box.payload)!==box.checksum)throw new Error('backup checksum mismatch');
   const data=backupSchema.parse(JSON.parse(box.payload));const legacy=data.rulesVersion===1;
   const revision=backupRevisions[data.rulesVersion];
@@ -312,17 +477,37 @@ export class Engine {
     if(removedBadgeIds.has(a.id))continue;
     this.db.prepare('INSERT INTO awards VALUES (?,?) ON CONFLICT(id) DO UPDATE SET time=MIN(time,excluded.time)').run(a.id,a.time);
    }
-   const view=this.view();
+   let view=this.view();
    this.initializeTank(view);
-   if(data.rulesVersion>=4 && data.ocean) this.ocean.import(data.ocean,view);
+   if(data.rulesVersion>=4 && data.ocean){
+    const corrected=view.warnings.includes('web-import');
+    this.ocean.import(data.ocean,corrected?this.project(true):view);
+    if(corrected)view=this.view();
+   }
    if(legacyChapters) this.ocean.grandfather(view,this.now(),data.preferences?.aquarium.selected??[],legacyChapters);
-   if(data.preferences && this.config('preferences')===undefined)
-    this.setConfig('preferences',JSON.stringify(validatePreferences(data.preferences,view.collection.unlockedDecor,false)));
+   if(data.preferences){
+    const incoming=validatePreferences(data.preferences,view.collection.unlockedDecor,false);
+    if(this.config('preferences')===undefined){
+     this.setConfig('preferences',JSON.stringify(incoming));
+    }else{
+     const local=this.preferences(view);
+     // A compact v3.0 layout has no explicit stock choice. Preserve the old
+     // merge rule for two such layouts. Explicit homes on either device accrue
+     // together from this merge, with no retroactive income for the union.
+     if(local.aquarium.settled || incoming.aquarium.settled){
+      const merged=[...new Set([...settledFish(local.aquarium),...settledFish(incoming.aquarium)])];
+      if(merged.length!==settledFish(local.aquarium).length){
+       local.aquarium.settled=merged;
+       this.setConfig('preferences',JSON.stringify(local));
+      }
+     }
+    }
+   }
    // Display preferences retain their local priority when merging two accounts' device layouts.
    // Switch production at the merge time only, and retain the credited history of both devices.
-   this.ocean.execute({type:'stock',fish:this.preferences(view).aquarium.selected},view);
+   this.ocean.execute({type:'stock',fish:settledFish(this.preferences(view).aquarium)},view);
    this.db.exec('COMMIT');return view;
-  }catch(error){this.db.exec('ROLLBACK');throw error;}
+  }catch(error){this.db.exec('ROLLBACK');this.cache=undefined;throw error;}
  }
  preferences(view?:LedgerView):Preferences {
   const stored=this.config('preferences');if(!stored)return defaultPreferences();view??=this.view();
@@ -330,8 +515,16 @@ export class Engine {
  }
  private atomic<T>(fn:()=>T):T {
   this.db.exec('BEGIN IMMEDIATE');
-  try {const result=fn();this.db.exec('COMMIT');return result;}
-  catch(error){this.db.exec('ROLLBACK');throw error;}
+  // This wrapper only covers preference and wallet activity, never importing or
+  // ingesting evidence. Retain a warm projection across these unrelated writes.
+  const prior=this.cache;
+  const fresh=prior && prior.revision===this.revision();
+  try {
+   const result=fn();
+   if(this.cache && (fresh||this.cache!==prior))this.cache.revision=this.revision();
+   this.db.exec('COMMIT');return result;
+  }
+  catch(error){this.db.exec('ROLLBACK');this.cache=undefined;throw error;}
  }
  private initializeTank(view:LedgerView) {
   this.ocean.adoptRates();
@@ -341,7 +534,7 @@ export class Engine {
   if(cutoff && raw!==undefined) {
    const old=storedPreferencesSchema.parse(JSON.parse(raw));
    this.ocean.grandfather(view,cutoff,old.aquarium.selected);
-   this.ocean.execute({type:'stock',fish:this.preferences(view).aquarium.selected},view);
+   this.ocean.execute({type:'stock',fish:settledFish(this.preferences(view).aquarium)},view);
   } else if(cutoff) this.ocean.grandfather(view,cutoff,[]);
   this.setConfig('oceanTankReady','1');
  }
@@ -350,20 +543,21 @@ export class Engine {
  }
  /** Reuse the evidence projection while the aquarium's clock advances. */
  aquariumStatus() {
-  const revision=()=>[this.db.prepare('PRAGMA data_version').get()?.data_version,
-   this.db.prepare('SELECT total_changes() AS n').get()?.n,this.date(this.now())].join('/');
-  const stamp=revision();
-  const view=this.hudCache?.revision===stamp?this.hudCache.view:this.view();
+  const view=this.view();
   const economy=this.economy(view);
-  if(!view.warnings.includes('clock'))this.hudCache={revision:revision(),view};
   return {economy,badgeCount:view.earned.length,profileId:this.options.profileId};
  }
- buyItem(item:string) {this.atomic(()=>{const view=this.view();this.initializeTank(view);this.ocean.execute({type:'buy',item},view);});}
+ buyItem(item:string,equipped=false) {this.atomic(()=>{
+  const view=this.view();this.initializeTank(view);
+  this.ocean.execute({type:'buy',item},view);
+  if(equipped)this.ocean.execute({type:'equip',item,equipped:true},view);
+ });}
  equipItem(item:string,equipped:boolean) {this.atomic(()=>{const view=this.view();this.initializeTank(view);this.ocean.execute({type:'equip',item,equipped},view);});}
- setPreferences(input:unknown):Preferences {
+ setPreferences(input:unknown,equipped?:readonly string[]):Preferences {
   return this.atomic(()=>{const view=this.view();this.initializeTank(view);
    const value=validatePreferences(input,view.collection.unlockedDecor,true);
-   this.ocean.execute({type:'stock',fish:value.aquarium.selected},view);
+   this.ocean.execute({type:'stock',fish:settledFish(value.aquarium)},view);
+   if(equipped)this.ocean.applyLayout(equipped);
    this.setConfig('preferences',JSON.stringify(value));return value;
   });
  }

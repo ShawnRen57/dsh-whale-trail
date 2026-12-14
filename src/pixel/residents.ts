@@ -1,3 +1,4 @@
+import {finishSheet,reefInk} from './inks.ts';
 import {ALBUM_KINDS} from './art/album-index.ts';
 import {marineFish} from '../marine-fish.ts';
 import {expeditionCells, expeditionClips, expeditionPages} from './art/expedition-poses.ts';
@@ -53,6 +54,8 @@ interface PoseCanvas {
 interface IndexedResident {
   indices: Uint8Array;
   palette: Uint32Array;
+  lit: Uint32Array;
+  shade: Uint32Array;
   slots: PoseCanvas[];
   next: number;
 }
@@ -84,7 +87,7 @@ function unpack(doc: Document, image: HTMLImageElement, length: number): Uint8Ar
  * also cover two independently animated members of the same school without cache churn. */
 export function createResidents(doc: Document, selected: readonly ResidentKind[] = residentKinds) {
   const table = cells();
-  const pages = new Map<number, HTMLImageElement>();
+  const pages = new Map<number, HTMLCanvasElement>();
   const indexed = new Map<number, IndexedResident>();
   const loading = new Set<HTMLImageElement>();
   const required = new Set<number>();
@@ -108,17 +111,26 @@ export function createResidents(doc: Document, selected: readonly ResidentKind[]
       await image.decode();
       if (disposed) return;
       if (source) {
+        const colours=new Uint32Array(binaryBytes(source.palette).buffer);
         indexed.set(index, {
           indices: unpack(doc, image, source.length),
-          palette: new Uint32Array(binaryBytes(source.palette).buffer),
+          palette:colours.map(c=>reefInk(c)),
+          lit:colours.map(c=>reefInk(c,1)),
+          shade:colours.map(c=>reefInk(c,2)),
           slots: [], next: 0,
         });
       } else {
-        pages.set(index, image);
+        const surface=doc.createElement('canvas');
+        surface.width=image.naturalWidth;
+        surface.height=image.naturalHeight;
+        const ctx=surface.getContext('2d')!;
+        ctx.drawImage(image,0,0);
+        finishSheet(ctx,surface.width,surface.height);
+        pages.set(index,surface);
       }
     } finally {
       loading.delete(image);
-      if (source || disposed) image.removeAttribute('src');
+      image.removeAttribute('src');
     }
   }
 
@@ -155,11 +167,15 @@ export function createResidents(doc: Document, selected: readonly ResidentKind[]
       slot = resident.slots[resident.next];
       resident.next ^= 1;
     }
-    const {indices, palette} = resident;
+    const {indices,palette,lit,shade}=resident;
     const output = slot.rgba;
     for (let y = 0; y < h; y++) {
       const row = y * size.maxW;
-      for (let x = 0; x < w; x++) output[row + x] = palette[indices[offset++]];
+      for(let x=0;x<w;x++,offset++){
+        const ink=indices[offset];
+        output[row+x]=ink===0?0:y===0||!indices[offset-w]?lit[ink]:
+          y+1===h||!indices[offset+w]?shade[ink]:palette[ink];
+      }
     }
     slot.context.putImageData(slot.data, 0, 0, 0, 0, w, h);
     slot.pose = pos;
@@ -168,7 +184,7 @@ export function createResidents(doc: Document, selected: readonly ResidentKind[]
 
   return {
     prepare,
-    draw(ctx: CanvasRenderingContext2D, kind: ResidentKind, x: number, y: number, width: number, phase: number, facing: number, tilt: number) {
+    draw(ctx: CanvasRenderingContext2D, kind: ResidentKind, x: number, y: number, width: number, phase: number, facing: number, tilt: number, reducedGrid = false) {
       if (disposed || width <= 0 || !Number.isFinite(width + phase + x + y + facing + tilt)) return;
       const [start, count, angles, sideWidth] = clips[exhibit(kind)];
       const yaw = Math.asin(Math.min(1, Math.abs(facing))) * 2 / Math.PI * (angles - 1);
@@ -206,14 +222,16 @@ export function createResidents(doc: Document, selected: readonly ResidentKind[]
       ctx.translate(x, y);
       ctx.rotate(tilt);
       ctx.scale(angle > 0 && facing < 0 ? -scaleX : scaleX, scale);
-      ctx.imageSmoothingEnabled = false;
+      // Integrate fine stippling before reduction to the replay grid. The final display
+      // remains nearest-neighbour, so the enlarged blocks do not blur at the edges.
+      ctx.imageSmoothingEnabled = reducedGrid;
       ctx.drawImage(image, sx, sy, w, h, ox, oy, w, h);
       ctx.restore();
     },
     dispose() {
       disposed = true;
       for (const image of loading) image.removeAttribute('src');
-      for (const image of pages.values()) image.removeAttribute('src');
+      for (const image of pages.values()) image.width=image.height=0;
       for (const resident of indexed.values()) {
         for (const slot of resident.slots) slot.canvas.width = slot.canvas.height = 0;
       }

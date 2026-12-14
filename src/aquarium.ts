@@ -2,6 +2,7 @@ import marineSilhouettes from './marine-silhouettes.json' with {type:'json'};
 import {marineFish, isSchoolExhibit} from './marine-fish.ts';
 /** Original Whale Trail ASCII art. Reference research and notices: THIRD_PARTY_NOTICES.md. */
 export interface AquariumPreferences {
+  timeOfDay?: import('./collection.ts').TimeOfDay;
   enabled: boolean;
   selected: string[];
   density: number;

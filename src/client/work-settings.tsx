@@ -53,7 +53,7 @@ export function WorkSettings({profile,english=false}:{profile:string;english?:bo
     try {
       saveSchedule(profile,clear?null:s);
       if(clear){setDraft(defaults);setExtraWork('');setExtraRest('');}
-      setNote(clear?t('已清除本机工资设置。','Local pay settings cleared.'):t('已保存排班与薪资。','Schedule and pay saved.'));
+      setNote(clear?t('已清除本机工资设置。','Local pay settings cleared.'):t('已保存显示屏设置。','Display settings saved.'));
     } catch {setNote(t('本机存储不可用，请检查设置后重试。','Local storage unavailable. Check settings and retry.'));}
   };
   const days=[1,2,3,4,5,6,0],names=english?['Sun','Mon','Tue','Wed','Thu','Fri','Sat']:['日','一','二','三','四','五','六'];
@@ -62,9 +62,10 @@ export function WorkSettings({profile,english=false}:{profile:string;english?:bo
       help={t('在新对话页右上角查看金币、徽章和距本年结束的天数。','Show coins, badges and days left in the year in the upper-right corner of new conversations.')}/>
     {displayError&&<p className="wt-warning" role="alert">{t('开关未保存，请检查本机存储后重试。','Could not save this setting. Check local storage and try again.')}</p>}
     <div className="wt-tab-intro"><h2>{t('排班与薪资','Schedule and pay')}</h2>
-      <p>{t('按你的本地排班估算下班倒计时和税前工资。薪资仅保存在此设备的当前鲸迹档案中。','Estimate shift time and gross pay using your local schedule. Pay stays with this profile on this device.')}</p></div>
+      <p>{t('只看下班倒计时，可将年薪留空。填写年薪后可估算税前工资。薪资仅保存在此设备的当前鲸迹档案中。','Leave pay blank for a countdown only. Pay stays with this profile on this device.')}</p></div>
     <form onSubmit={e=>{e.preventDefault();update();}}>
-      <label>{t('税前年薪（人民币）','Annual gross pay (CNY)')}<input type="number" required min="0.01" max="10000000000" step="0.01" value={draft.annual||''} placeholder={t('输入年薪','Enter annual pay')} onChange={e=>change({annual:Number(e.target.value)})}/></label>
+      <label>{t('税前年薪（人民币）','Annual gross pay (CNY)')}<input type="number" min="0.01" max="10000000000" step="0.01" value={draft.annual||''} placeholder={t('选填，留空不显示工资','Optional')} onChange={e=>change({annual:Number(e.target.value)})}/></label>
+      {draft.annual>0&&<label className="wt-inline-check"><input type="checkbox" checked={!!draft.hidePay} onChange={e=>change({hidePay:e.target.checked})}/>{t('在显示屏上隐藏工资金额','Hide pay on the display')}</label>}
       <div className="wt-work-pair"><label>{t('上班时间','Shift start')}<input required type="time" value={draft.start} onChange={e=>change({start:e.target.value})}/></label>
       <label>{t('下班时间','Shift end')}<input required type="time" value={draft.end} onChange={e=>change({end:e.target.value})}/></label></div>
       <label className="wt-inline-check"><input type="checkbox" checked={draft.breakStart!==undefined}

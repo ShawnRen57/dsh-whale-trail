@@ -125,3 +125,10 @@ export const legacyShopPrices: Readonly<Record<string,number>> = {
   'ocean-globe':245, 'lotus-lamp':160, 'whale-cup-2026':280, 'starmap-2026':600,
   'orrery-2027':420,
 };
+
+/** A year edition remains on sale to people who used Harness in that civil year. */
+export function isInSeason(item:ShopItem,day:string,activeDates:readonly string[]):boolean {
+  if(item.startsOn && day<item.startsOn)return false;
+  if(!item.endsOn || day<=item.endsOn)return true;
+  return item.category==='yearly' && activeDates.some(date=>date.slice(0,4)===item.endsOn!.slice(0,4));
+}

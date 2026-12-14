@@ -24,7 +24,14 @@ export function projectedPelagicSpan(width:number,aspect:number) {
  * The same motion is used with one exhibit, mixed decorations, or the full collection. */
 export function swimPelagic(a:Swimmer & {z:number},kind:PelagicKind,time:number,dt:number,aspect:number,screenSeconds=dt) {
   const h=habitatOf(kind);
-  const theta=time*tau/h.period+h.start;
+  // A short powered stroke precedes the glide. A second, slower current changes the
+  // next lap without accumulating error or allowing the time derivative to reverse.
+  const stroke=time*h.beat*.36+h.start*3;
+  const current=time*.107+h.start*1.7;
+  const thrust=kind==='dolphin'||kind==='orca'?.39:h.gait==='hover'?.11:.21;
+  const clock=time+thrust*Math.sin(stroke)/(h.beat*.36)+1.37*Math.sin(current);
+  const rate=1+thrust*Math.cos(stroke)+.14659*Math.cos(current);
+  const theta=clock*tau/h.period+h.start;
   const s=Math.sin(theta), c=Math.cos(theta);
   let x=s, dx=c, y=-.72*c, dy=.72*s, effort=.82+.22*c*c;
   let bankLimit=.34;
@@ -68,6 +75,9 @@ export function swimPelagic(a:Swimmer & {z:number},kind:PelagicKind,time:number,
       y=.87*c;dy=-.87*s;effort=.77+.22*c*c;break;
   }
 
+  // Different phases of the depth current separate bodies when two surface lanes cross.
+  const swell=.25*Math.sin(current+theta*.73);
+  y+=swell;dy+=.25*(.73+.107*h.period/(tau*rate))*Math.cos(current+theta*.73);
   const width=projectedPelagicSpan(h.width,aspect);
   // Enclose a fully extended tail, a rolled ray wing, and an off-centre sprite origin through a turn.
   const xMargin=.015+.71*width/aspect;
@@ -78,13 +88,14 @@ export function swimPelagic(a:Swimmer & {z:number},kind:PelagicKind,time:number,
   // The composer covers the middle of very narrow glass. Keep the two hovering silhouettes
   // beside its upper and lower corners, preserving a continuous path through resizes.
   const preferredY=h.y+portrait*(kind==='sunfish' ? -.118 : kind==='oarfish' ? -.143 : 0);
-  const centerY=clamp(preferredY,yMargin+h.rise,.916-yMargin-h.rise);
+  const centerY=clamp(preferredY,yMargin+h.rise*1.23,.916-yMargin-h.rise*1.23);
   a.x=centerX+reach*x;
   a.y=centerY+h.rise*y;
-  turnToCourse(a,kind==='oarfish' ? 1 : dx*reach*aspect*tau/h.period,dt,screenSeconds,width);
+  turnToCourse(a,kind==='oarfish' ? 1 : dx*reach*aspect*tau*rate/h.period,dt,screenSeconds,width);
   const slope=Math.atan2(h.rise*dy,Math.abs(dx)*reach*aspect+.025);
-  a.tilt=kind==='oarfish' ? -1.06-.19*c : clamp(a.facing*slope,-bankLimit,bankLimit);
-  a.depth=1+.042*Math.cos(theta+.6);
-  a.z=h.z+.10*(a.depth-1);
-  a.phase+=dt*h.beat*effort;
+  const pitch=kind==='oarfish' ? -1.06-.19*c : clamp(a.facing*slope,-bankLimit,bankLimit);
+  a.tilt+=(pitch-a.tilt)*(dt>0?1-Math.exp(-dt*(3.2+2*rate)):1);
+  a.depth=1+.075*Math.cos(theta+.6)+.038*Math.sin(current);
+  a.z=h.z+.14*(a.depth-1);
+  a.phase+=dt*h.beat*effort*(.91+.26*Math.cos(stroke+.55))*(1+.22*(1-Math.abs(a.facing)));
 }

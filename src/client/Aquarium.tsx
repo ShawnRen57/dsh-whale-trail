@@ -18,6 +18,9 @@ import type {SurfaceRegion} from './platform.tsx';
 
 export interface AquariumProps {
   preferences: AquariumPreferences;
+  revisit?: boolean;
+  replay?: string;
+  onEncounter?: (id:string)=>void;
   mode: AquariumMode;
   className?: string;
   equipped?: readonly string[];
@@ -65,9 +68,11 @@ function companionPainter(button: HTMLButtonElement) {
   };
 }
 
-export function Aquarium({preferences, mode, className, region, backgroundHost, study = false, variant = study ? 'spatial' : 'illustration', equipped = []}: AquariumProps) {
+export function Aquarium({preferences, revisit, replay, onEncounter, mode, className, region, backgroundHost, study = false, variant = study ? 'spatial' : 'illustration', equipped = []}: AquariumProps) {
   const sample = variant !== 'illustration';
   const backdrop = variant === 'pixel' ? waterPoster(equipped) : sample ? lagoonPoster : HABITAT_ART;
+  const observe=useRef(onEncounter);
+  observe.current=onEncounter;
   const canvas = useRef<HTMLCanvasElement>(null);
   const poster = useRef<HTMLImageElement>(null);
   const glass = useRef<HTMLDivElement>(null);
@@ -155,8 +160,10 @@ export function Aquarium({preferences, mode, className, region, backgroundHost, 
       if (element!.width !== pixelsW) element!.width = pixelsW;
       if (element!.height !== pixelsH) element!.height = pixelsH;
       if (vivarium) vivarium.resize(width, height);
-      if (!petState.current) petState.current = createCompanion(width,height,91,variant==='pixel');
-      else advanceCompanion(petState.current, 0, width, height, reduced());
+      if (!replay) {
+        if(!petState.current) petState.current=createCompanion(width,height,91,variant==='pixel');
+        else advanceCompanion(petState.current,0,width,height,reduced());
+      }
       if (firstSize && loaded) syncPlayback();
       else render();
     }
@@ -244,7 +251,7 @@ export function Aquarium({preferences, mode, className, region, backgroundHost, 
     });
     // Keep a reference to the decoded companion sheets while the scene is mounted.
     const companionSheets = variant === 'pixel' ? {pixel:{src:pixelCompanionSheet},kitten:{src:pixelKittenSheet}} : PET_ATLASES;
-    const petAssets = Promise.all(Object.entries(companionSheets).map(async ([id, a]) => {
+    const petAssets = Promise.all((replay?[]:Object.entries(companionSheets)).map(async ([id, a]) => {
       const img = await load(a.src);
       if (!disposed) {
         pets.set(id, img);
@@ -292,7 +299,10 @@ export function Aquarium({preferences, mode, className, region, backgroundHost, 
           tankCanvas = doc.createElement('canvas');
           tankCanvas.style.cssText = 'position:absolute;inset:0;display:block;width:100%;height:100%;visibility:hidden';
           pane.prepend(tankCanvas);
-          vivarium = createTank(tankCanvas, preferences.selected, preferences.density, render, equipped);
+          vivarium = createTank(tankCanvas, preferences.selected, preferences.density, render, equipped, {
+            lighting:preferences.timeOfDay ?? 'auto', reducedMotion:reduced(), revisit, replay:replay?.split(':')[0],
+            onEncounter:(id:string)=>observe.current?.(id),
+          });
           tankCanvas.addEventListener(variant === 'pixel' ? 'contextlost' : 'webglcontextlost', fallback);
           if (width > 1 && height > 1) vivarium.resize(width, height);
           const tank = vivarium;
@@ -308,7 +318,11 @@ export function Aquarium({preferences, mode, className, region, backgroundHost, 
       });
     } else void startIllustration();
 
+    // Still water must continue to follow the wall clock without a frame loop.
+    const clockTimer=variant==='pixel'&&(!preferences.timeOfDay||preferences.timeOfDay==='auto')
+      ? view.setInterval(()=>{if(reduced())render();},60000) : undefined;
     return () => {
+      if(clockTimer!==undefined)view.clearInterval(clockTimer);
       disposed = true;
       stop();
       observer?.disconnect();
@@ -328,7 +342,7 @@ export function Aquarium({preferences, mode, className, region, backgroundHost, 
       pets.clear();
       petState.current = undefined;
     };
-  }, [preferences.enabled, preferences.selected.join('\0'), equipped.join('\0'), preferences.density, preferences.speed, preferences.reducedMotion, mode, backgroundHost, variant]);
+  }, [preferences.enabled, preferences.selected.join('\0'), equipped.join('\0'), preferences.density, preferences.speed, preferences.reducedMotion, preferences.timeOfDay, revisit, replay, mode, backgroundHost, variant]);
 
   if (!preferences.enabled || mode === 'composer') return null;
   const background = <>
@@ -339,7 +353,7 @@ export function Aquarium({preferences, mode, className, region, backgroundHost, 
       <div aria-hidden="true" style={{position:'absolute',inset:'89% 0 0',borderTop:'3px solid #738f91',background:'linear-gradient(172deg,#55757e38,transparent 44%),repeating-linear-gradient(98deg,transparent 0 24.8%,#41677832 25%,transparent 25.2%),linear-gradient(#92abaf,#bdcdd0 32%,#a0b9c0 90%)',boxShadow:'0 -3px 8px #12374355,inset 0 3px 1px #d2e1db'}}/></>}
     </div>}
   </>;
-  return <div className={className} data-panorama-scene="" style={{position:'absolute',inset:0,pointerEvents:'none',overflow:'hidden'}}>
+  return <div className={className} data-panorama-scene="" data-whale-replay={replay} style={{position:'absolute',inset:0,pointerEvents:'none',overflow:'hidden'}}>
     {backgroundHost && region ? createPortal(
       <div data-whale-trail-backdrop="" aria-hidden="true" style={{position:'fixed',left:region.left,top:region.top,width:region.width,height:region.height,zIndex:-1,pointerEvents:'none',overflow:'hidden'}}>
         {background}

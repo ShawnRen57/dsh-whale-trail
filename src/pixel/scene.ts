@@ -3,20 +3,27 @@ import {createResidents, getResidentAspect} from './residents.ts';
 import {createScenery} from './scenery.ts';
 import {createEcosystem, type Inhabitant} from './ecosystem.ts';
 
+import {createEncounters,type PixelTankOptions} from './encounters.ts';
+export type {PixelTankOptions} from './encounters.ts';
 import {createTypingWater} from './typing-water.ts';
 
 const maxOutputPixels = 2048 * 2048;
 
-export function createPixelTank(canvas: HTMLCanvasElement, selected: readonly string[], density: number, _render?:()=>void, equipped:readonly string[]=[]): Vivarium {
+export function createPixelTank(canvas: HTMLCanvasElement, selected: readonly string[], density: number, render?:()=>void, equipped:readonly string[]=[],options:PixelTankOptions={}): Vivarium {
   const ctx = canvas.getContext('2d', {alpha: false});
   if (!ctx) throw Error('Canvas 2D is unavailable');
   const doc = canvas.ownerDocument;
   const typingWater = createTypingWater();
   const motion=createEcosystem(selected,density);
-  const scenery = createScenery(doc,equipped);
+  const encounters=createEncounters(motion.residents,selected,equipped,options);
+  const {camera}=encounters;
+  const scenery = createScenery(doc,equipped,options.lighting);
+  // Reorder only the paint list. The simulation keeps stable neighbours across frames.
+  const paint=encounters.residents.slice();
   let residents: ReturnType<typeof createResidents> | undefined;
   let disposed = false, ready = false;
   let w = 0, h = 0;
+  // Aquarium owns clock refreshes so system motion changes share one timer.
   canvas.dataset.panoramaRenderer = 'canvas2d-pixel';
   canvas.style.imageRendering = 'pixelated';
 
@@ -39,8 +46,8 @@ export function createPixelTank(canvas: HTMLCanvasElement, selected: readonly st
         ctx!.clip();
       }
     }
-    ctx!.globalAlpha=.42+.58*p.z;
-    residents!.draw(ctx!,p.kind,x,y-lift+height*(1-p.exposed),width,p.phase,p.facing,p.tilt - p.facing*liftFromBubbles*.045);
+    ctx!.globalAlpha=.56+.44*p.z;
+    residents!.draw(ctx!,p.kind,x,y-lift+height*(1-p.exposed),width,p.phase,p.facing,p.tilt - p.facing*liftFromBubbles*.045, camera.scale>1);
     ctx!.restore();
   }
   function drawFood() {
@@ -72,11 +79,16 @@ export function createPixelTank(canvas: HTMLCanvasElement, selected: readonly st
       const dpr = Math.min(4, doc.defaultView?.devicePixelRatio || 1);
       // Keep the painted terrain, food and plants on their established pixel grid.
       // Animals are sampled directly into the display buffer through the transform below.
-      const sceneryStride = Math.max(1, Math.ceil(Math.max(cssW*dpr/1600, cssH*dpr/950)));
-      w = Math.max(1, Math.round(cssW*dpr / sceneryStride));
-      h = Math.max(1, Math.round(cssH*dpr / sceneryStride));
+      const sceneryDensity=Math.max(dpr,Math.min(camera.scale*dpr,1600/cssW,950/cssH));
+      const sceneryStride=Math.max(1,Math.ceil(Math.max(cssW*sceneryDensity/1600,cssH*sceneryDensity/950)));
+      w=Math.max(1,Math.round(cssW*sceneryDensity/sceneryStride));
+      h=Math.max(1,Math.round(cssH*sceneryDensity/sceneryStride));
       motion.reframe(w/h);
-      const outputScale = Math.min(dpr, 4096 / Math.max(cssW, cssH), Math.sqrt(maxOutputPixels / (cssW * cssH)));
+      encounters.update(motion.time,0,0,w/h,motion.food.age);
+      // In a close-up, give the pictured animal the same pixel pitch as its reef.
+      // A single sample grid avoids ultra-fine stipple against enlarged background blocks.
+      const pitch=camera.scale===1?1:Math.max(1,Math.round(camera.scale*cssH/726));
+      const outputScale = Math.min(camera.scale===1?dpr:1/pitch, 4096 / Math.max(cssW, cssH), Math.sqrt(maxOutputPixels / (cssW * cssH)));
       const outputWidth = Math.max(1, Math.floor(cssW * outputScale));
       const outputHeight = Math.max(1, Math.floor(cssH * outputScale));
       if (canvas.width !== outputWidth) canvas.width = outputWidth;
@@ -87,29 +99,40 @@ export function createPixelTank(canvas: HTMLCanvasElement, selected: readonly st
     advance(dt,screenSeconds=dt) {
       if (!w || !h) return;
       motion.advance(dt,w/h,screenSeconds);
+      encounters.update(motion.time,dt,screenSeconds,w/h,motion.food.age);
       typingWater.advance(screenSeconds,w/h);
     },
     draw() {
       if (!ready || !residents || !w || !h) return;
+      ctx.save();
+      ctx.scale(camera.scale,camera.scale);
+      ctx.translate(-camera.x*w,-camera.y*h);
       scenery.back(ctx, w, h, motion.time);
-      const residentsByDepth=motion.residents.sort((a,b)=>a.z-b.z);
+      if(canvas.dataset.tankLight!==scenery.light.period)canvas.dataset.tankLight=scenery.light.period;
+      paint.sort((a,b)=>a.z-b.z);
       let i=0;
-      while(i<residentsByDepth.length && residentsByDepth[i].z<.58) {
-        drawResident(residentsByDepth[i++]);
-      }
+      while(i<paint.length&&paint[i].z<.385)drawResident(paint[i++]);
+      scenery.shelf(ctx,w,h,motion.time);
+      while(i<paint.length&&paint[i].z<.58)drawResident(paint[i++]);
       scenery.mid(ctx,w,h,motion.time);
-      for(;i<residentsByDepth.length;i++) drawResident(residentsByDepth[i]);
+      while(i<paint.length&&paint[i].z<.884)drawResident(paint[i++]);
+      scenery.front(ctx,w,h,motion.time);
+      for(;i<paint.length;i++)drawResident(paint[i]);
+      scenery.glass(ctx,w);
+      encounters.draw(ctx,w,h,motion.time);
       typingWater.draw(ctx,w,h);
       drawFood();
-      scenery.front(ctx, w, h, motion.time);
+      if(camera.scale===1)scenery.frame(ctx,w,h);
+      ctx.restore();
     },
     typingBubble(x,y) { typingWater.release(x,y); },
-    feed(x,y) { if(w && h) motion.feed(x,y,w/h); },
+    feed(x,y) { if(w && h) motion.feed(camera.x+x/camera.scale,camera.y+y/camera.scale,w/h); },
     dispose() {
       disposed = true;ready=false;
       residents?.dispose();
       scenery.dispose();
       delete canvas.dataset.panoramaRenderer;
+      delete canvas.dataset.tankLight;
     },
   };
 }

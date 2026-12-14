@@ -1,7 +1,7 @@
 /** Cordis Host plugin: local recognition, supported read handles, strict RPC projection. */
 import {homedir} from 'node:os';
 import {join,resolve} from 'node:path';
-import {readFileSync,mkdirSync,writeFileSync,renameSync} from 'node:fs';
+import {readFileSync,mkdirSync,writeFileSync,renameSync,rmSync} from 'node:fs';
 import {dirname} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import type {Context} from '@deepseek-ai/cordis';
@@ -10,15 +10,26 @@ import z from '@deepseek-ai/schemastery';
 import {Engine,type InputEvent} from './engine.ts';
 import {LocalAquariumPreview} from './local-aquarium-preview.ts';
 import {requestSchema,type Request} from './remote.ts';
-import {scanHistory,type Persistence} from './history.ts';
+import {HistoryCursors,scanHistory,type Persistence} from './history.ts';
 interface Header {id:string;origin?:string;parentSession?:string;}
-interface Handle {header:Header;inheritedEventCount:number;read(offset?:number):Promise<{events:readonly InputEvent[]}>;close():Promise<void>;}
 interface HostContext extends Context {sessionPersistence:Persistence;}
 interface LiveSession {id:string;header:Header;inheritedEventCount:number;}
 export interface Config {dataRoot:string;profileId:string;timezone:string;scanHistory:boolean;}
 export const name='whale-trail';
 export const inject=['sessionPersistence','typert','typertGateway'];
 export const Config=z.object({dataRoot:z.string().default(join(homedir(),'.dsh-whale-trail')),profileId:z.string().default('personal'),timezone:z.string().default('Asia/Shanghai'),scanHistory:z.boolean().default(true)});
+// Do not echo potentially sensitive JSON, schema errors or local filesystem paths to the renderer.
+function backupFailure(error:unknown):Error {
+ const detail=error instanceof Error?error.message:'';
+ if(detail.includes('checksum'))return new Error('备份校验和不匹配，文件可能已损坏。请从原设备重新导出。');
+ if(detail.includes('too large'))return new Error('备份超过 50 MiB，无法安全恢复。请保留原始账本。');
+ if(detail.includes('profile, timezone or rules'))return new Error('备份的档案、时区或规则版本不一致，请确认已选择相同档案并更新鲸迹。');
+ if(detail.includes('conflict'))return new Error('同一条使用记录在两份档案中冲突，未合并。请核对原始备份。');
+ if(/^(海洋商店|备份恢复自检|两台设备|同一笔海洋|备份的商品|历史商品|金币不足|请先购买|需要先获得|当前不在)/.test(detail))return new Error(detail);
+ if(error instanceof Error && ('code' in error))return new Error('无法完成备份读写，请检查本机磁盘空间和文件权限。');
+ return new Error('备份内容或版本不受支持，未更改本机进度。请使用完整的 .dshbadge 文件。');
+}
+
 export class WhaleTrail extends TypertRemoteService {
  readonly engine:Engine;private readonly aquariumPreview:LocalAquariumPreview;private ready:Promise<void>;private stopped=false;private historyErrors=0;private writeError:Error|undefined;private readonly art=new Map<string,string>();
  constructor(ctx:HostContext,config:Config){
@@ -31,27 +42,76 @@ export class WhaleTrail extends TypertRemoteService {
   this.ready=(config.scanHistory?this.scan(ctx):Promise.resolve()).catch(error=>{this.writeError=error instanceof Error?error:new Error(String(error));ctx.logger.warn('whale-trail: history initialization failed');});
   ctx.effect(()=>async()=>{this.stopped=true;try{await this.ready;}finally{this.engine.close();}},'whale-trail: ledger lifetime');
  }
- private async scan(ctx:HostContext):Promise<void>{const result=await scanHistory(ctx.sessionPersistence,(id,events,meta)=>this.engine.ingest(id,events,meta),()=>this.stopped);this.historyErrors=result.failures;}
- private async snapshot(){if(this.writeError)throw this.writeError;const view=this.engine.view();if(this.historyErrors)view.warnings.push('history');const art:Record<string,string>={};for(const b of [...view.earned,...view.unearned]){
-  if(b.asset==='hidden-placeholder.svg')continue;let image=this.art.get(b.id);if(!image){const bytes=readFileSync(new URL('../assets/web/'+b.id+'.webp',import.meta.url));image='data:image/webp;base64,'+bytes.toString('base64');this.art.set(b.id,image);}art[b.id]=image;
- }const preferences=this.engine.preferences(view);const previewAquarium=this.aquariumPreview.read(preferences.aquarium);
- return {...view,profileId:this.engine.options.profileId,economy:this.engine.economy(view),art,preferences,...(previewAquarium?{previewAquarium}:{})};}
- /** Read/export/merge commands only; badge progress has no manual mutation endpoint. */
- @Remote
- async request(request:Request):Promise<unknown>{await this.ready;if(this.stopped)throw new Error('whale-trail: disposed');const r=requestSchema.parse(request);
- if(this.writeError && ['buy-item','equip-item'].includes(r.type))throw this.writeError;
- switch(r.type){
-  case 'aquarium-status':{if(this.writeError)throw this.writeError;return this.engine.aquariumStatus();}
-  case 'set-aquarium':{
-   if(this.writeError)throw this.writeError;
-   const preferences=this.engine.setPreferences({aquarium:r.aquarium});
-   return {preferences,...this.engine.aquariumStatus()};
+ private async scan(ctx:HostContext):Promise<void>{
+  const cursors=new HistoryCursors(this.engine.db);
+  const result=await scanHistory(ctx.sessionPersistence,(id,events,meta)=>this.engine.ingest(id,events,meta),()=>this.stopped,cursors);
+  this.historyErrors=result.failures;
+ }
+ private snapshot(){
+  const view=this.engine.view();
+  const preferences=this.engine.preferences(view);
+  const previewAquarium=this.aquariumPreview.read(preferences.aquarium);
+  const warnings=this.historyErrors?[...view.warnings,'history']:view.warnings;
+  return {...view,warnings,profileId:this.engine.options.profileId,economy:this.engine.economy(view),
+    art:{},preferences,...(previewAquarium?{previewAquarium}:{})};
+ }
+ private artwork(ids:string[]){
+  const view=this.engine.view(),requested=new Set(ids);
+  const art:Record<string,string>={};
+  // Only catalogue IDs which are currently visible can address a file, even on cache hits.
+  for(const badge of [...view.earned,...view.unearned]){
+   if(!requested.has(badge.id)||badge.asset==='hidden-placeholder.svg')continue;
+   let image=this.art.get(badge.id);
+   if(!image){
+    const bytes=readFileSync(new URL('../assets/web/'+badge.id+'.webp',import.meta.url));
+    image='data:image/webp;base64,'+bytes.toString('base64');
+    this.art.set(badge.id,image);
+   }
+   art[badge.id]=image;
   }
-  case 'buy-item':this.engine.buyItem(r.itemId);return {type:'view',data:await this.snapshot()};
-  case 'equip-item':this.engine.equipItem(r.itemId,r.equipped);return {type:'view',data:await this.snapshot()};
-  case 'snapshot':return {type:'view',data:await this.snapshot()};case 'preferences':{this.engine.setPreferences(r.preferences);return {type:'view',data:await this.snapshot()};}case 'preview-aquarium':{this.aquariumPreview.save(r.aquarium);return {type:'view',data:await this.snapshot()};}case 'backup':return {type:'backup',text:this.engine.export()};case 'inspect':return {type:'preview',preview:this.engine.inspect(r.text)};case 'restore':{
-  this.engine.inspect(r.text);const folder=join(dirname(this.engine.file),'backups');mkdirSync(folder,{recursive:true,mode:0o700});const file=join(folder,'before-merge-'+Date.now()+'-'+randomUUID()+'.dshbadge');writeFileSync(file+'.tmp',this.engine.export(),{mode:0o600,flag:'wx'});renameSync(file+'.tmp',file);this.engine.import(r.text);return {type:'view',data:await this.snapshot()};
- }}}
+  return {type:'art',art};
+ }
+ private restore(text:string){
+  this.engine.inspect(text);
+  const folder=join(dirname(this.engine.file),'backups');
+  mkdirSync(folder,{recursive:true,mode:0o700});
+  const file=join(folder,'before-merge-'+Date.now()+'-'+randomUUID()+'.dshbadge');
+  try{
+   writeFileSync(file+'.tmp',this.engine.verifiedExport(),{mode:0o600,flag:'wx'});
+   renameSync(file+'.tmp',file);
+  }finally{rmSync(file+'.tmp',{force:true});}
+  this.engine.import(text);
+ }
+ /** Badge progress has no manual mutation endpoint. */
+ @Remote
+ async request(request:Request):Promise<unknown>{
+  await this.ready;
+  if(this.stopped)throw new Error('whale-trail: disposed');
+  const r=requestSchema.parse(request);
+  if(this.writeError)throw new Error('鲸迹本机账本读取异常，请重启 Harness 后再试。');
+  switch(r.type){
+   case 'badge-art':return this.artwork(r.ids);
+   case 'aquarium-status':return this.engine.aquariumStatus();
+   case 'set-aquarium':{
+    const preferences=this.engine.setPreferences({aquarium:r.aquarium},r.equipped);
+    return {preferences,...this.engine.aquariumStatus()};
+   }
+   case 'buy-item':this.engine.buyItem(r.itemId,r.equipped);break;
+   case 'equip-item':this.engine.equipItem(r.itemId,r.equipped);break;
+   case 'snapshot':break;
+   case 'preferences':this.engine.setPreferences(r.preferences);break;
+   case 'preview-aquarium':this.aquariumPreview.save(r.aquarium);break;
+   case 'backup':case 'inspect':case 'restore':{
+    try{
+     if(r.type==='backup')return {type:'backup',text:this.engine.verifiedExport()};
+     if(r.type==='inspect')return {type:'preview',preview:this.engine.inspect(r.text)};
+     this.restore(r.text);
+    }catch(error){throw backupFailure(error);}
+    break;
+   }
+  }
+  return {type:'view',data:this.snapshot()};
+ }
 }
 /** Standard external plugin entry; all registrations belong to its Cordis fiber. */
 export function apply(ctx:Context,config:Config):void{new WhaleTrail(ctx as HostContext,config);}

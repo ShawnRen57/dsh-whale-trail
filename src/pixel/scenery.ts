@@ -1,5 +1,8 @@
 import {createShopSetting} from './shop-setting.ts';
 
+import {nightPlankton,tankLight} from './tides.ts';
+import type {TimeOfDay} from '../collection.ts';
+
 type Context = CanvasRenderingContext2D;
 const waterRatio = .93;
 const unit = (height: number) => Math.max(1, Math.round(height / 480));
@@ -91,10 +94,11 @@ function galleryWindow(ctx: Context, w: number, h: number, water: number) {
   }
 }
 
-export function createScenery(doc: Document,equipped:readonly string[] = []) {
+export function createScenery(doc: Document,equipped:readonly string[] = [],mode:TimeOfDay='auto') {
   const setting=createShopSetting(doc,equipped);
   let rim:HTMLCanvasElement|undefined;
   let water=1;
+  let minute=0, light=tankLight(mode);
   function fit(w:number,h:number) {
     if(rim?.width===w && rim.height===h)return;
     water=Math.max(1,Math.round(h*waterRatio));
@@ -104,15 +108,43 @@ export function createScenery(doc: Document,equipped:readonly string[] = []) {
   }
   return {
     prepare:setting.prepare,
+    get light(){return light;},
     back(ctx:Context,w:number,h:number,t:number){
-      fit(w,h);setting.draw(ctx,'far',w,water,t);waterLight(ctx,w,water,t);
+      fit(w,h);
+      if(mode==='auto'){
+        const tick=Math.floor(Date.now()/60000);
+        if(tick!==minute){
+          minute=tick;
+          const next=tankLight(mode);
+          if(next.night!==light.night||next.dawn!==light.dawn||next.dusk!==light.dusk||next.period!==light.period)light=next;
+        }
+      }
+      setting.draw(ctx,'far',w,water,t,light);waterLight(ctx,w,water,t);
+      nightPlankton(ctx,w,water,t,light);
+    },
+    shelf(ctx:Context,w:number,h:number,t:number){
+      fit(w,h);setting.draw(ctx,'shelf',w,water,t,light);
     },
     mid(ctx:Context,w:number,h:number,t:number){
-      fit(w,h);setting.draw(ctx,'mid',w,water,t);
+      fit(w,h);setting.draw(ctx,'mid',w,water,t,light);
     },
     front(ctx:Context,w:number,h:number,t:number){
-      fit(w,h);setting.draw(ctx,'near',w,water,t);
+      fit(w,h);setting.draw(ctx,'near',w,water,t,light);
+    },
+    glass(ctx:Context,w:number){
+      // One shared pane tints lit fish, their shadows and the hand-painted reef together.
+      const darkness=light.night*.205+light.dawn*.055+light.dusk*.112;
+      if(!darkness)return;
+      ctx.save();ctx.fillStyle=light.night>=.36?'#101e53':light.dusk>0?'#7a244c':'#f8c579';
+      ctx.globalAlpha=darkness;ctx.fillRect(0,0,w,water);ctx.restore();
+    },
+    frame(ctx:Context,w:number,h:number){
       if(rim)ctx.drawImage(rim,0,0);
+      if(light.night+light.dusk+light.dawn>0) {
+        ctx.save();ctx.fillStyle=light.night>.5?'#1b2849':'#bd6248';
+        ctx.globalAlpha=light.night*.59+light.dawn*.10+light.dusk*.26;
+        ctx.fillRect(0,water,w,h-water);ctx.restore();
+      }
     },
     dispose(){setting.dispose();if(rim)rim.width=rim.height=0;rim=undefined;},
   };

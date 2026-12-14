@@ -1,8 +1,22 @@
 /** Display preferences never provide evidence for chapters or badges. */
 import {z} from 'zod';
 import {additionalRewards} from './marine-fish.ts';
+const timeOfDay = z.enum(['auto','dawn','day','dusk','night']);
+export type TimeOfDay = z.infer<typeof timeOfDay>;
+export interface AquariumPreset {
+  id:string; name:string; selected:string[]; equipped:string[];
+  density:number; speed:number; reducedMotion:boolean; timeOfDay?:TimeOfDay;
+}
 export interface Preferences {
- aquarium:{enabled:boolean;visibilityChosen?:boolean;selected:string[];density:number;speed:number;color:string;reducedMotion:boolean};
+  aquarium:{
+    enabled:boolean; visibilityChosen?:boolean; selected:string[]; settled?:string[];
+    density:number; speed:number; color:string; reducedMotion:boolean;
+    timeOfDay?:TimeOfDay; presets?:AquariumPreset[];
+  };
+}
+/** Before v3.1, display and income used one list. Never infer ownership from presets. */
+export function settledFish(aquarium:Preferences['aquarium']):string[] {
+  return aquarium.settled ?? aquarium.selected;
 }
 export interface ChapterView {id:string;name:string;days:number;dialogues:number;rewards:string[];unlocked:boolean;completedAt?:number;progress:{days:number;dialogues:number};}
 export interface CollectionView {chapters:ChapterView[];unlockedDecor:string[];}
@@ -33,7 +47,20 @@ export const CHAPTERS = [
   chapter('c9', '星海归航', 365, 1000, ['beluga','coelacanth','tuna']),
 ];
 export const COLLECTION_SIZE = CHAPTERS.reduce((total, c) => total + c.rewards.length, 0);
-export const preferencesSchema=z.strictObject({aquarium:z.strictObject({enabled:z.boolean(),visibilityChosen:z.boolean().optional(),selected:z.array(z.string().max(100)).max(COLLECTION_SIZE),density:z.number().int().min(1).max(100),speed:z.number().min(0.1).max(3),color:z.string().regex(/^#[0-9a-fA-F]{6}$/),reducedMotion:z.boolean()})});
+const speciesIds = z.array(z.string().max(100)).max(COLLECTION_SIZE);
+const composition = {
+  selected:speciesIds, density:z.number().int().min(1).max(100), speed:z.number().min(0.1).max(3),
+  reducedMotion:z.boolean(), timeOfDay:timeOfDay.optional(),
+};
+const presetSchema = z.strictObject({
+  ...composition, id:z.string().min(1).max(80), name:z.string().trim().min(1).max(32),
+  equipped:z.array(z.string().min(1).max(100)).max(100)
+});
+export const preferencesSchema=z.strictObject({aquarium:z.strictObject({
+  ...composition, enabled:z.boolean(), visibilityChosen:z.boolean().optional(),
+  color:z.string().regex(/^#[0-9a-fA-F]{6}$/), settled:speciesIds.optional(),
+  presets:z.array(presetSchema).max(5).refine(items=>new Set(items.map(p=>p.id)).size===items.length).optional()
+})});
 // v1.1 local layouts and backups could contain the two discontinued deep-sea exhibits.
 const retiredDecor = new Set(['c15-anglerfish', 'c15-vampiresquid']);
 export const storedAquariumSchema = preferencesSchema.shape.aquarium.extend({
@@ -48,10 +75,16 @@ export const storedPreferencesSchema = preferencesSchema.extend({
 export const defaultPreferences=():Preferences=>({aquarium:{enabled:false,selected:[],density:24,speed:1,color:'#67c7d8',reducedMotion:false}});
 /** Import is forgiving about unavailable choices; direct editing rejects them. */
 export function validatePreferences(input:unknown,unlocked:readonly string[],strict:boolean):Preferences {
- const p=(strict ? preferencesSchema : storedPreferencesSchema).parse(input);const allowedDecor=new Set(unlocked);
- if(strict&&p.aquarium.selected.some(id=>!allowedDecor.has(id)))throw new Error('locked decor: choose unlocked rewards');
- const selected=[...new Set(p.aquarium.selected)].filter(id=>allowedDecor.has(id));
- return {aquarium:{...p.aquarium,selected}};
+ const {aquarium}=(strict ? preferencesSchema : storedPreferencesSchema).parse(input);
+ const allowed=new Set(unlocked);
+ const filter=(ids:string[])=>{
+   if(strict && ids.some(id=>!allowed.has(id))) throw new Error('locked decor: choose unlocked rewards');
+   return [...new Set(ids)].filter(id=>allowed.has(id));
+ };
+ const selected=filter(aquarium.selected);
+ if(aquarium.settled) aquarium.settled=filter([...aquarium.settled,...selected]);
+ if(aquarium.presets) aquarium.presets=aquarium.presets.map(p=>({...p,selected:filter(p.selected)}));
+ return {aquarium:{...aquarium,selected}};
 }
 export function collectionView(dayProofTimes:readonly number[],roundTimes:readonly number[]):CollectionView {
  const chapters=CHAPTERS.map(c=>{const unlocked=dayProofTimes.length>=c.days&&roundTimes.length>=c.dialogues;return {...c,rewards:[...c.rewards],unlocked,...unlocked?{completedAt:Math.max(dayProofTimes[c.days-1]!,roundTimes[c.dialogues-1]!)}:{},progress:{days:Math.min(dayProofTimes.length,c.days),dialogues:Math.min(roundTimes.length,c.dialogues)}};});

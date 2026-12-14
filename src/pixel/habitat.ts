@@ -48,6 +48,9 @@ function expeditionHabitat(fish:typeof marineFish[number],i:number):Habitat {
   const spread=(i*.61803398875+.29)%1, stagger=(i*.41421356237+.13)%1;
   const side=.09+.82*spread;
   const start=stagger*Math.PI*2;
+  // A billfish cuts across open water instead of staying against the pane. Its larger
+  // excursion leaves room for the baitball to scatter to either side of the bill.
+  if(fish.kind==='marlin') return swim('cruise',.113,.464,.49,.275,.231,.083,28,5.1,-1.24);
   if(fish.kind==='baitball') return swim('shoal',.034,.67,.66,.30,.13,.071,40,6.7,.42);
   if(fish.kind==='rayschool') return swim('bank',.058,.52,.42,.29,.19,.071,47,3.7,1.56);
   if(fish.kind==='galaxybetta') return swim('finHover',.118,.91,.78,.36,.087,.085,36,3.2,-.56,.22);

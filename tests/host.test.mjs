@@ -86,3 +86,29 @@ test('the shop exposes one authoritative wallet to the desktop HUD and strict RP
  await assert.rejects(send({type:'collect-coins'}));
  await assert.rejects(send({type:'set-namecard',card:{badgeIds:[],signature:''}}));
 });
+
+test('snapshots omit image data and artwork is strictly restricted to requested visible badges',async t=>{
+ const dataRoot=mkdtempSync(join(tmpdir(),'whale-art-host-'));
+ const service=new WhaleTrail(new Context(),{dataRoot,profileId:'gallery',timezone:'Asia/Shanghai',scanHistory:false});
+ t.after(()=>{service.engine.close();rmSync(dataRoot,{recursive:true,force:true});});
+ const send=request=>service.request(request);
+ const first=(await send({type:'snapshot'})).data;
+ assert.deepEqual(first.art,{});
+ const secret=first.unearned.find(b=>b.family==='hidden');
+ const request=await send({type:'badge-art',ids:['days.1',secret.id,'../catalog.json','days.1','unlisted']});
+ assert.deepEqual(Object.keys(request.art),['days.1']);
+ assert.match(request.art['days.1'],/^data:image\/webp;base64,/);
+ await assert.rejects(send({type:'badge-art',ids:Array(97).fill('days.1')}));
+ const placed=(await send({type:'buy-item',itemId:'c1-kelp',equipped:true})).data;
+ assert.deepEqual(placed.economy.equipped,['c1-kelp']);
+ assert.deepEqual(placed.art,{});
+ assert.equal(JSON.stringify(placed).includes('base64,'),false);
+ const empty=await send({type:'set-aquarium',aquarium:first.preferences.aquarium,equipped:[]});
+ assert.deepEqual(empty.economy.equipped,[]);
+ const backup=(await send({type:'backup'})).text;
+ const invalid=JSON.parse(backup);invalid.checksum='invalid';
+ await assert.rejects(send({type:'restore',text:JSON.stringify(invalid)}),/校验和/);
+ await assert.rejects(send({type:'inspect',text:'private text'}),error=>/备份内容/.test(error.message)&&!error.message.includes('private text'));
+ const restored=(await send({type:'restore',text:backup})).data;
+ assert.deepEqual(restored.economy.owned,['c1-kelp']);
+});

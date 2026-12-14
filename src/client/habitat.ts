@@ -1,0 +1,36 @@
+import {CHAPTERS, settledFish, type AquariumPreset, type Preferences} from '../collection.ts';
+
+export type Settings = Preferences['aquarium'];
+export type SaveHabitat = (p:Preferences, equipped?:string[])=>Promise<void>;
+export const allSpecies = CHAPTERS.flatMap(c=>c.rewards);
+export const species = new Set(allSpecies);
+
+export function settle(tank:Settings, ids:readonly string[]):Settings {
+  return {...tank,settled:[...new Set([...settledFish(tank),...ids])]};
+}
+
+/** A first display also settles a fish. Hiding it, even on a legacy profile, preserves income. */
+export function showFish(tank:Settings, next:readonly string[]):Settings {
+  const selected=[...new Set(next)];
+  const first=selected.length>0 && !tank.selected.length && !tank.visibilityChosen;
+  const old=settledFish(tank);
+  // Keep existing profiles on the compact format until the two lists diverge.
+  const keepExplicit=tank.settled!==undefined || old.some(id=>!selected.includes(id));
+  return {...(keepExplicit?settle(tank,selected):tank), selected, ...(first&&{enabled:true})};
+}
+
+export function changeTank(tank:Settings, patch:Partial<Settings>):Settings {
+  const hidden=!tank.enabled && tank.selected.length>0 && !tank.visibilityChosen;
+  return {...tank,...(hidden&&{visibilityChosen:true}),...patch};
+}
+
+export function saveScene(tank:Settings, equipped:readonly string[], name:string, id:string):AquariumPreset {
+  const {selected,density,speed,reducedMotion,timeOfDay}=tank;
+  return {id,name:name.trim(),selected:[...selected],density,speed,reducedMotion,timeOfDay:timeOfDay??'auto',equipped:[...equipped]};
+}
+
+export function loadScene(tank:Settings, scene:AquariumPreset):Settings {
+  const {selected,density,speed,reducedMotion,timeOfDay}=scene;
+  // The master switch is global, never part of a saved composition.
+  return {...settle(tank,selected),selected:[...selected],density,speed,reducedMotion,timeOfDay:timeOfDay??'auto'};
+}

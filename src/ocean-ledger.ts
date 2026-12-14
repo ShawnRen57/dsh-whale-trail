@@ -3,7 +3,7 @@ import {randomUUID} from 'node:crypto';
 import type {DatabaseSync} from 'node:sqlite';
 import {z} from 'zod';
 import {COIN_HOUR, WELCOME_COINS, RATE_SCALE, fishCoinRate, legacyFishCoinRate, tankCoinRate, type EconomyView} from './economy.ts';
-import {SHOP_ITEMS, legacyShopPrices, type ShopItem} from './shop-catalog.ts';
+import {SHOP_ITEMS, legacyShopPrices, isInSeason, type ShopItem} from './shop-catalog.ts';
 import type {LedgerView} from './engine.ts';
 
 const id = z.string().min(1).max(128);
@@ -46,11 +46,14 @@ function advance(w:Wallet,to:number) {
          +BigInt(to-w.at-oldMs)*BigInt(w.rate*RATE_SCALE);
   w.at=to;
 }
-interface Entitlements {fish:Map<string,number>; chapters:Map<string,number>; badges:Map<string,number>}
+interface Entitlements {dates:readonly string[];fish:Map<string,number>; chapters:Map<string,number>; badges:Map<string,number>}
 function entitlements(view:LedgerView):Entitlements {
   const chapters=new Map(view.collection.chapters.filter(c=>c.unlocked).map(c=>[c.id,c.completedAt!]));
   const fish=new Map(view.collection.chapters.filter(c=>c.unlocked).flatMap(c=>c.rewards.map(id=>[id,c.completedAt!] as const)));
-  return {chapters,fish,badges:new Map(view.earned.map(b=>[b.id,b.achievedAt!]))};
+  // A resident previously stocked under a valid old receipt keeps its home
+  // when web-import corrections subsequently lower the corresponding chapter.
+  for(const id of view.collection.unlockedDecor)if(!fish.has(id))fish.set(id,0);
+  return {dates:view.activeDates,chapters,fish,badges:new Map(view.earned.map(b=>[b.id,b.achievedAt!]))};
 }
 function allowedAt(grants:Map<string,number>,id:string,at:number) {return (grants.get(id)??Infinity)<=at;}
 function itemFor(id:string) {
@@ -81,7 +84,7 @@ export class OceanLedger {
   private authorizePurchase(item:ShopItem,at:number,grants:Entitlements) {
     if(item.startsOn || item.endsOn) {
       const day=this.date(at);
-      if((item.startsOn && day<item.startsOn)||(item.endsOn && day>item.endsOn))
+      if(!isInSeason(item,day,grants.dates))
         throw new Error('当前不在这件商品的发售日期内');
     }
     if(item.badgeId && !allowedAt(grants.badges,item.badgeId,at))throw new Error('需要先获得这件商品对应的限定徽章');
@@ -193,6 +196,25 @@ export class OceanLedger {
     }
     if(action.type==='equip' && w.owned.has(action.item) && (w.display.get(itemFor(action.item).slot)===action.item)===action.equipped)return;
     this.add(w,action);
+  }
+  /** Retain previously admitted residents only. No new rewards from corrected sessions. */
+  historicalResidents():string[] {
+    const rows=this.db.prepare(`SELECT DISTINCT fish.value AS id FROM ocean_events, json_each(record,'$.action.fish') AS fish
+      WHERE json_extract(record,'$.action.type')='stock' ORDER BY fish.value`).all();
+    return rows.map(row=>String(row.id)).filter(id=>fishCoinRate(id)>0);
+  }
+  /** Called inside the same transaction as fish preferences, so a bad preset changes nothing. */
+  applyLayout(ids:readonly string[]) {
+    const w=this.load();
+    const bySlot=new Map<string,string>();
+    for(const id of ids) {
+      const item=itemFor(id);
+      if(!w.owned.has(id))throw new Error('布景包含未购买的装饰，未修改当前水族馆');
+      if(bySlot.has(item.slot))throw new Error('同一位置只能放一件装饰');
+      bySlot.set(item.slot,id);
+    }
+    for(const [slot,id] of w.display)if(!bySlot.has(slot))this.add(w,{type:'equip',item:id,equipped:false});
+    for(const [slot,id] of bySlot)if(w.display.get(slot)!==id)this.add(w,{type:'equip',item:id,equipped:true});
   }
   /** Only chapters that were earned by the migration date supply grandfathered decor. */
   grandfather(view:LedgerView,cutoff:number,selected:readonly string[],eligible?:ReadonlySet<string>) {
