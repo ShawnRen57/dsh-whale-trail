@@ -1,3 +1,5 @@
+import {Harbour,useLivePort} from './PortSignal.tsx';
+import {setDaily,cueDaily} from '../panorama/companion.ts';
 import {createPortal} from 'react-dom';
 import {artUrl} from './art-url.ts';
 import {useEffect, useRef} from 'react';
@@ -11,6 +13,8 @@ import lagoonPoster from '../vivarium/lagoon.webp';
 import {waterPoster} from '../pixel/shop-setting.ts';
 import {pixelCompanionPainter, pixelCompanionSheet, pixelKittenSheet} from '../pixel/companion-art.ts';
 import type {AquariumPlayback as Vivarium} from '../pixel/scene.ts';
+import {usePartner} from './partner-store.ts';
+import {accessory} from '../partner.ts';
 import {wallClock} from './seasons.ts';
 import type {AquariumView} from './study-choice.ts';
 import {Companion} from './Companion.tsx';
@@ -87,16 +91,25 @@ function companionPainter(button: HTMLButtonElement) {
 export function Aquarium({profile,timezone,memory,weather:override,festival:feature,festivalPreview,pure:bare,frozen,preferences, revisit, replay, onEncounter, mode, className, region, backgroundHost, study = false, variant = study ? 'spatial' : 'illustration', equipped = []}: AquariumProps) {
   const [local]=useSeaSettings(profile);
   const recording=variant==='pixel'&&!memory&&!replay&&!!onEncounter;
+  const partner=usePartner(profile);
+  const {coat,collar,toy,port}=partner.prefs;
+  const days=partner.status?.days??0;
+  const settings=useRef({coat,collar,toy,days});
+  settings.current={coat,collar,toy,days};
+  const event=partner.status?.event;
+  const signal=useLivePort(port?partner.status?.port:undefined,port&&recording).state;
+  const style=useRef(partner.prefs.outfit);
+  style.current=partner.prefs.outfit;
   const season=useSeason(timezone,recording&&local.seasonal&&!feature);
   const [type,id]=memory?.split(':')??[];
   const weather:WeatherMode=type==='weather'?id as WeatherKind:override??(recording?local.weather:'off');
   const festival=type==='festival'?id as FestivalKind:feature==='none'?undefined:feature??season;
-  const pure=variant==='pixel'&&!memory&&!replay&&(bare??(recording&&local.pure));
+  const pure=variant==='pixel'&&!memory&&!replay&&(partner.active||(bare??(recording&&local.pure)));
   const mural=useRef<HTMLCanvasElement>(null);
   const pause=useRef(frozen);
   pause.current=frozen;
   const sync=useRef<()=>void>();
-  useEffect(()=>{sync.current?.();},[frozen]);
+  useEffect(()=>{sync.current?.();},[frozen,partner.prefs.outfit]);
   const sample = variant !== 'illustration';
   const backdrop = variant === 'pixel' ? waterPoster(equipped) : sample ? lagoonPoster : HABITAT_ART;
   const observe=useRef(onEncounter);
@@ -107,6 +120,20 @@ export function Aquarium({profile,timezone,memory,weather:override,festival:feat
   const heldFrame = useRef<HTMLCanvasElement>();
   const pet = useRef<HTMLButtonElement>(null);
   const petState = useRef<CompanionState>();
+  const signalRef=useRef(signal);signalRef.current=signal;
+  const lastEvent=useRef(0);
+  const latestEvent=useRef(event);latestEvent.current=event;
+  useEffect(()=>{
+    const s=petState.current;
+    if(!s?.daily||pure||!recording)return;
+    setDaily(s,settings.current);
+    if(signal==='approval'&&s.daily.motion!=='signal')cueDaily(s,'signal');
+    else if(signal!=='approval'&&s.daily.motion==='signal')cueDaily(s,undefined);
+    else if(signal!=='approval'&&event&&event.at>lastEvent.current&&Date.now()-event.at<20000){
+      lastEvent.current=event.at;cueDaily(s,event.kind);
+    }
+    sync.current?.();
+  },[coat,collar,toy,days,event?.at,signal,pure,recording]);
   const latestRegion = useRef(region);
   latestRegion.current = region;
 
@@ -114,7 +141,17 @@ export function Aquarium({profile,timezone,memory,weather:override,festival:feat
     const element = canvas.current, button = pet.current;
     if (!element || !button || !preferences.enabled || mode === 'composer') return;
     const doc = element.ownerDocument, view = doc.defaultView;
+    let leftAt=0;
+    function returnVisit(){
+      if(doc.hidden){leftAt=Date.now();return;}
+      const s=petState.current;
+      if(leftAt&&Date.now()-leftAt>45000&&s?.daily&&recording&&!pure&&signalRef.current!=='approval'){
+        if(s.daily.days>=7)cueDaily(s,'welcome');else reactCompanion(s);
+      }
+      leftAt=0;
+    }
     if (!view || typeof view.requestAnimationFrame !== 'function') return;
+    doc.addEventListener('visibilitychange',returnVisit);
 
     let ocean = sample ? undefined : createOcean(preferences.selected, preferences.density);
     const images: SceneImages = {marine: new Map()};
@@ -131,7 +168,7 @@ export function Aquarium({profile,timezone,memory,weather:override,festival:feat
     const updatePet = variant === 'pixel' ? pixelCompanionPainter(button, () => pets.get('pixel'), () => pets.get('kitten')) : companionPainter(button);
     const festive=festival&&mural.current?seasonPainter(mural.current,festival,timezone,!!memory||!!festivalPreview):undefined;
     const festivalId=festival&&recording&&!feature?'festival:'+festival+':'+wallClock(timezone).getFullYear():undefined;
-    const outfit=()=>festival??(tankCanvas?.dataset.tankWeather==='snow'?'snow' as const:undefined);
+    const outfit=()=>accessory(style.current,tankCanvas?.dataset.tankWeather,festival);
     const observed=new Set<string>();
     function note(value?:string){
       if(!recording||!value||observed.has(value))return;
@@ -170,7 +207,11 @@ export function Aquarium({profile,timezone,memory,weather:override,festival:feat
       shownSeconds+=elapsed*.001;
       if (vivarium) vivarium.advance(elapsed * .001 * preferences.speed, elapsed * .001);
       else if(ocean) advanceOcean(ocean, elapsed * preferences.speed);
-      if (petState.current) advanceCompanion(petState.current, elapsed, width, height);
+      if (petState.current&&!pure){
+        const s=petState.current;
+        if(s.daily&&signalRef.current==='approval'&&s.daily.motion!=='signal')cueDaily(s,'signal');
+        advanceCompanion(s, elapsed, width, height);
+      }
       render();
       raf = view!.requestAnimationFrame(tick);
     }
@@ -207,6 +248,15 @@ export function Aquarium({profile,timezone,memory,weather:override,festival:feat
       if (!replay&&!pure) {
         if(!petState.current) petState.current=createCompanion(width,height,91,variant==='pixel');
         else advanceCompanion(petState.current,0,width,height,reduced());
+        if(recording&&!petState.current.daily){
+          const s=petState.current;
+          setDaily(s,settings.current);
+          const recent=latestEvent.current;
+          if(signalRef.current==='approval')cueDaily(s,'signal');
+          else if(recent&&recent.at>lastEvent.current&&Date.now()-recent.at<20000){
+            lastEvent.current=recent.at;cueDaily(s,recent.kind);
+          }
+        }
         if(!triggered&&(type==='life'||festival==='winter-solstice')){
           cueMemory(petState.current,type==='life'?memory!:festival!,reduced());triggered=true;
         }
@@ -270,7 +320,7 @@ export function Aquarium({profile,timezone,memory,weather:override,festival:feat
       if (!p) return;
       if (vivarium) vivarium.feed(p.x, p.y*(pure && latestRegion.current ? .928 : 1));
       else if(ocean) attractFish(ocean, p.x, p.y);
-      if (petState.current) sendCompanion(petState.current, p.x * width);
+      if (petState.current&&!pure) sendCompanion(petState.current, p.x * width);
     };
     const cancel = () => { down = undefined; };
     const observer = view.ResizeObserver ? new view.ResizeObserver(resize) : undefined;
@@ -351,6 +401,10 @@ export function Aquarium({profile,timezone,memory,weather:override,festival:feat
           vivarium = createTank(tankCanvas, preferences.selected, preferences.density, render, equipped, {
             lighting:preferences.timeOfDay ?? 'auto', get reducedMotion(){return reduced();}, revisit, replay:replay?.split(':')[0],
             weather,isVisible:()=>!paused()&&!pause.current,
+            onPass:recording&&!pure?(x:number)=>{
+              const s=petState.current;
+              if(s?.daily&&!s.daily.motion&&s.action==='idle'&&!reduced())cueDaily(s,'whale',x);
+            }:undefined,
             onWeather:weather==='auto'&&recording?(kind:WeatherKind)=>note('weather:'+kind):undefined,
             onEncounter:(id:string)=>observe.current?.(id),
           });
@@ -375,6 +429,7 @@ export function Aquarium({profile,timezone,memory,weather:override,festival:feat
     return () => {
       if(clockTimer!==undefined)view.clearInterval(clockTimer);
       sync.current=undefined;
+      doc.removeEventListener('visibilitychange',returnVisit);
       disposed = true;
       stop();
       observer?.disconnect();
@@ -411,6 +466,7 @@ export function Aquarium({profile,timezone,memory,weather:override,festival:feat
       <div data-whale-trail-backdrop="" aria-hidden="true" style={{position:'fixed',left:region.left,top:region.top,width:region.width,height:region.height,zIndex:-1,pointerEvents:'none',overflow:'hidden'}}>
         {background}
       </div>, backgroundHost) : background}
+    {port&&recording&&<Harbour scene signal={partner.status?.port} still={!!frozen||preferences.reducedMotion} english={!(document.documentElement.lang||navigator.language).startsWith('zh')}/>}
     <Companion ref={pet} pixel={variant === 'pixel'} onReact={() => { if (petState.current&&!pause.current) {
       reactCompanion(petState.current);
       if(recording)rememberObservation('life:react',profile);

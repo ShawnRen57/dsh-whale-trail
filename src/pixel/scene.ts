@@ -34,9 +34,13 @@ export function createPixelTank(canvas: HTMLCanvasElement, selected: readonly st
   canvas.dataset.panoramaRenderer = 'canvas2d-pixel';
   canvas.style.imageRendering = 'pixelated';
 
+  let nextPass=10;
   function drawResident(p:Inhabitant) {
     // Perspective is expressed through projected width, softened colour in distant water and occlusion.
     const width=motion.projectedWidth(p,w,h);
+    if(options.onPass&&motion.time>=nextPass&&!p.anchored&&width>w*.17&&p.x>.17&&p.x<.83&&p.y>.06&&p.y<.76){
+      options.onPass(p.x);nextPass=motion.time+42;
+    }
     const liftFromBubbles = p.anchored || p.z < .38 || p.width > .13 ? 0 : typingWater.lift(p.x,p.y,w/h);
     const current=weather.pose(p,w/h);
     const x=(p.x+(current?.x??0))*w, y=(p.y+(current?.y??0) - liftFromBubbles*.009)*h;

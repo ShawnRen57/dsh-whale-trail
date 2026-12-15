@@ -75,3 +75,19 @@ test('a failed resident change does not block or reorder queued tank edits',asyn
   assert.deepEqual(changes,[firstResult.preferences,finalResult.preferences]);
   assert.deepEqual(preferences,finalResult.preferences);
 });
+
+test('saving a fish selection cannot replay the last cached desktop location', async () => {
+  for(const state of ['home','desktop']) {
+    const preferences=defaultPreferences();
+    const updates=[];
+    const api=createClientApi(async r=>({ok:true,value:r.type==='snapshot'
+      ?{data:{preferences,profileId:'qa',partner:{state,profile:'qa'}}}
+      :r.type==='partner'?{profile:'qa',state:state==='home'?'desktop':'home'}:{preferences}}),d=>updates.push(d));
+    assert.equal((await api.snapshot()).partner.state,state);
+    await api.partner(state==='home'?'invite':'back','qa');
+    const saved=await api.saveAquarium(preferences.aquarium);
+    assert.equal(saved.partner,undefined);
+    assert.equal(updates[0].partner,undefined);
+    assert.equal(updates[0].profileId,'qa');
+  }
+});

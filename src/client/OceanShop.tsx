@@ -67,7 +67,7 @@ export function OceanShop({data,api,onChange,onTank,english=false}:{data:Snapsho
     finally{locked.current=false;setBusy(false);}
   }
   if(!current)return <div className="wt-state">{t('商店尚未连接，请重新打开 Harness 后刷新。','Reconnect Harness and refresh to open the shop.')}</div>;
-  const owned=new Set(current.owned), equipped=new Set(current.equipped);
+  const owned=new Set(current.owned.filter(id=>!id.startsWith('partner-'))), equipped=new Set(current.equipped);
   const badges=new Set(data.earned.map(b=>b.id)), catalog=new Map([...data.earned,...data.unearned].map(b=>[b.id,b]));
   const balance=projectedBalance(current,now);
   const today=localDay(now,data.timezone);

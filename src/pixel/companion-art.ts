@@ -1,3 +1,5 @@
+import {catAdornment,kittenCoat} from './cat-coat.ts';
+import {behindKeeper,beforeKeeper,keeperPose} from './keeper-scenes.ts';
 import {wearGift} from './keeper-gifts.ts';
 import sheet from './art/gallery-companion.webp';
 import kittenSheet from './art/keeper-kitten.webp';
@@ -43,7 +45,7 @@ export function pixelCompanionPainter(button: HTMLButtonElement, getSheet: () =>
   const view = button.ownerDocument.defaultView;
   let lastSize = -1, lastDpr = -1, lastTile = -1, lastFacing = 0, lastTransform = '';
   let lastSheet: HTMLImageElement | undefined;
-  let lastGift:string|undefined;
+  let lastGift:string|undefined,lastDaily='';
   return (s: CompanionState,gift?:Parameters<typeof wearGift>[1]) => {
     const dpr = Math.max(1,view?.devicePixelRatio || 1);
     const size = Math.max(1, Math.round(s.height * tileSize / standingHeight * dpr));
@@ -60,11 +62,17 @@ export function pixelCompanionPainter(button: HTMLButtonElement, getSheet: () =>
       lastDpr = dpr;
     }
     const companionArt=getKitten();
-    const hold=s.kitten && companionArt && (s.action==='idle'||s.action==='react') ? embraceFrame(s.kitten) : undefined;
-    const frame=hold??frameOf(s), row=hold===undefined?rows[s.action]:0, tile=row*4+frame;
-    const facing = hold!==undefined && s.kitten ? s.kitten.side : s.action === 'walk' || s.action === 'run' ? s.facing : 1;
+    const d=s.daily;
+    const daily=d&&s.action==='idle'?keeperPose(d,frameOf(s)):undefined;
+    const held=s.kitten && companionArt && (s.action==='idle'||s.action==='react') ? embraceFrame(s.kitten) : undefined;
+    const hold=held??(companionArt?daily?.open:undefined);
+    const frame=hold??daily?.frame??frameOf(s), row=hold===undefined?(daily?.row??rows[s.action]):0, tile=row*4+frame;
+    const facing = held!==undefined && s.kitten ? s.kitten.side : s.action === 'walk' || s.action === 'run' ? s.facing : daily?.side??1;
     const sheet = hold===undefined?getSheet():companionArt;
-    if (changedSize || tile !== lastTile || facing !== lastFacing || lastSheet !== sheet || lastGift!==gift) {
+    const catSolo=d?.motion&&['sleep','groom','catstretch','light','paw','chase'].includes(d.motion);
+    const beat=catSolo?0:daily?.step;
+    const key=d?[d.coat,d.collar,d.motion,beat,d.days>=180,d.days>=365].join('.'):'';
+    if (changedSize || tile !== lastTile || facing !== lastFacing || lastSheet !== sheet || lastGift!==gift || lastDaily!==key) {
       if (ctx && sheet) {
         ctx.clearRect(0, 0, size, size);
         // Shadow stays on the dry floor, even when the airborne running pose lifts both boots.
@@ -86,13 +94,34 @@ export function pixelCompanionPainter(button: HTMLButtonElement, getSheet: () =>
         const sourceSize = compact ? tileSize/2 : tileSize;
         const sourceX = (compact ? tile%8 : frame) * sourceSize;
         const sourceY = compact ? tileSize*4+Math.floor(tile/8)*sourceSize : row*tileSize;
-        ctx.drawImage(sheet, sourceX, sourceY, sourceSize, sourceSize, 0, 0, size, size);
-        if(gift)wearGift(ctx,gift,size,row,frame,hold!==undefined);
+        if(daily&&d){
+          ctx.save();ctx.globalAlpha=daily.show;
+          behindKeeper(ctx,d,size,daily);
+          ctx.restore();
+          if(daily.offset)ctx.translate(0,Math.round(size*daily.offset/320));
+          if(daily.seated&&daily.show>.25){
+            ctx.beginPath();ctx.rect(0,0,size,Math.round(size*254/320));ctx.clip();
+          }
+        }
+        const dressed=hold===1||hold===2;
+        const source=dressed?kittenCoat(sheet,d?.coat,button.ownerDocument):sheet;
+        ctx.drawImage(source, sourceX, sourceY, sourceSize, sourceSize, 0, 0, size, size);
+        if(gift)wearGift(ctx,gift,size,row,frame,hold!==undefined,!d||d.collar==='none');
+        if(dressed&&d)catAdornment(ctx,d.collar,size,frame,true);
+        if(daily&&d){
+          ctx.globalAlpha=daily.show;
+          beforeKeeper(ctx,d,size,daily,gift);
+        }
         ctx.restore();
       }
       button.dataset.action = s.action;
       button.dataset.keeperPose = hold===undefined?s.action:(['invite','cradle','stroke','release'][hold]??s.action);
       button.dataset.frame = String(frame);
+      if(daily&&d?.motion){
+        button.dataset.keeperPose=d.motion;
+        button.dataset.frame=frame+'/'+beat;
+      }
+      lastDaily=key;
       lastTile = tile;
       lastFacing = facing;
       lastSheet = sheet;lastGift=gift;
@@ -104,6 +133,6 @@ export function pixelCompanionPainter(button: HTMLButtonElement, getSheet: () =>
       button.style.transform = transform;
       lastTransform = transform;
     }
-    paintCat(s);
+    paintCat(s,gift);
   };
 }

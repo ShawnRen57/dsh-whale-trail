@@ -11,14 +11,18 @@ function read(key:string){
   if(fallback!==undefined)return fallback;
   try{return window.localStorage.getItem(key)??'';}catch{return '';}
 }
+export function updateSea(profile:string,patch:Partial<SeaSettings>,initial=false){
+  const key='whale-trail.seasons.v1.'+encodeURIComponent(profile);
+  if(initial&&read(key))return;
+  const raw=encodeSea({...readSea(read(key)),...patch});
+  if(raw===read(key))return;
+  try{window.localStorage.setItem(key,raw);memory.delete(key);}catch{memory.set(key,raw);}
+  window.dispatchEvent(new window.Event(signal));
+}
 export function useSeaSettings(profile='personal'){
   const key='whale-trail.seasons.v1.'+encodeURIComponent(profile);
   const settings=readSea(useSyncExternalStore(subscribe,()=>read(key),()=>''));
-  const patch=(next:Partial<SeaSettings>)=>{
-    const raw=encodeSea({...readSea(read(key)),...next});
-    try{window.localStorage.setItem(key,raw);memory.delete(key);}catch{memory.set(key,raw);}
-    window.dispatchEvent(new window.Event(signal));
-  };
+  const patch=(next:Partial<SeaSettings>)=>updateSea(profile,next);
   return [settings,patch] as const;
 }
 export function useSeason(zone?:string,active=true){

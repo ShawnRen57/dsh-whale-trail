@@ -1,6 +1,8 @@
+import {advanceDaily,restDaily,type DailyState} from './daily-motion.ts';
+export {setDaily,cueDaily} from './daily-motion.ts';
 import {advanceKitten,createKitten,keeperWithKitten,leaveArms,visitKeeper,type KittenState} from './kitten.ts';
 export type CompanionAction='idle'|'walk'|'run'|'react';
-export interface CompanionState {x:number;footY:number;height:number;halfWidth:number;width:number;targetX:number;vx:number;facing:1|-1;action:CompanionAction;actionMs:number;frame:number;clock:number;nextIdle:number;seed:number;kitten?:KittenState;}
+export interface CompanionState {x:number;footY:number;height:number;halfWidth:number;width:number;targetX:number;vx:number;facing:1|-1;action:CompanionAction;actionMs:number;frame:number;clock:number;nextIdle:number;seed:number;kitten?:KittenState;daily?:DailyState;}
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
 function random(s:CompanionState):number {s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296;}
 function geometry(s:CompanionState,width:number,height:number):void {
@@ -11,13 +13,14 @@ function geometry(s:CompanionState,width:number,height:number):void {
 export function createCompanion(width:number,height:number,seed=91,withKitten=false):CompanionState {
  const s:CompanionState={x:width*.86,footY:0,height:0,halfWidth:0,width,targetX:width*.86,vx:0,facing:1,action:'idle',actionMs:0,frame:0,clock:0,nextIdle:7200,seed};geometry(s,width,height);if(withKitten)s.kitten=createKitten(s);return s;
 }
-export function sendCompanion(s:CompanionState,x:number,action:'walk'|'run'='run'):void {if(s.kitten)leaveArms(s,s.kitten);s.targetX=clamp(x,s.halfWidth,s.width-s.halfWidth);s.action=Math.abs(s.targetX-s.x)>3?action:'idle';s.actionMs=0;s.frame=0;s.nextIdle=s.clock+9000;}
-export function reactCompanion(s:CompanionState):void {if(s.kitten)visitKeeper(s.kitten);s.action='react';s.actionMs=0;s.frame=0;s.vx=0;s.targetX=s.x;s.nextIdle=s.clock+9000;}
+export function sendCompanion(s:CompanionState,x:number,action:'walk'|'run'='run'):void {restDaily(s);if(s.kitten)leaveArms(s,s.kitten);s.targetX=clamp(x,s.halfWidth,s.width-s.halfWidth);s.action=Math.abs(s.targetX-s.x)>3?action:'idle';s.actionMs=0;s.frame=0;s.nextIdle=s.clock+9000;}
+export function reactCompanion(s:CompanionState):void {restDaily(s);if(s.kitten)visitKeeper(s.kitten);s.action='react';s.actionMs=0;s.frame=0;s.vx=0;s.targetX=s.x;s.nextIdle=s.clock+9000;}
 export function advanceCompanion(s:CompanionState,dtMs:number,width:number,height:number,reduced=false):CompanionState {
- geometry(s,width,height);if(reduced){s.vx=0;s.frame=0;if(s.kitten)advanceKitten(s,s.kitten,0,true);return s;}
+ geometry(s,width,height);if(reduced){if(s.daily)s.daily.still=true;s.vx=0;s.frame=0;if(s.kitten)advanceKitten(s,s.kitten,0,true);return s;}
  const dt=clamp(Number.isFinite(dtMs)?dtMs:0,0,100);s.clock+=dt;s.actionMs+=dt;
  if(s.action==='react'&&s.actionMs>=1250){s.action='idle';s.actionMs=0;}
- if(s.action==='idle'&&s.clock>=s.nextIdle&&!(s.kitten&&keeperWithKitten(s.kitten))){if(random(s)<.28)reactCompanion(s);else sendCompanion(s,s.width*(.08+random(s)*.84),'walk');s.nextIdle=s.clock+6000+random(s)*7000;}
+ if(s.daily)advanceDaily(s,dt);
+ else if(s.action==='idle'&&s.clock>=s.nextIdle&&!(s.kitten&&keeperWithKitten(s.kitten))){if(random(s)<.28)reactCompanion(s);else sendCompanion(s,s.width*(.08+random(s)*.84),'walk');s.nextIdle=s.clock+6000+random(s)*7000;}
  if(s.action==='walk'||s.action==='run'){
   const delta=s.targetX-s.x,max=s.action==='run'?Math.max(130,Math.min(390,s.height*1.45)):Math.max(45,s.height*.45);
   const desired=Math.sign(delta)*Math.min(max,Math.abs(delta)*4);s.vx+=(desired-s.vx)*(1-Math.exp(-dt/90));const next=s.x+s.vx*dt/1000;

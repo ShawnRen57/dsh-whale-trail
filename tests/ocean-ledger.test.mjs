@@ -341,3 +341,24 @@ test('fractional rates price a growing tank exactly at the next coin, through re
   clock.t++;assert.equal(e.economy().balance,WELCOME_COINS+1);
   assert.equal(e.economy().balance,projectedBalance(before,clock.t));assert.deepEqual(e.economy(),b.economy());
 });
+
+test('partner goods debit once, retain their ownership through restore and never enter the aquarium layout',t=>{
+  const {open,clock}=setup(t);const a=open();
+  assert.throws(()=>a.buyItem('partner-surf'),/金币不足/);
+  earn(a,clock.t-50);setFish(a,['c1-whale','c1-clownfish']);
+  const before=a.economy();
+  clock.t+=Math.ceil(18000/before.coinsPerHour)*COIN_HOUR;
+  const budget=a.economy().balance;
+  for(const id of ['partner-surf','partner-coffee','partner-sakura','partner-bow','partner-bed']){
+    a.buyItem(id);a.buyItem(id);
+    assert.throws(()=>a.equipItem(id,true),/伙伴用品/);
+    assert.throws(()=>a.setPreferences(a.preferences(),[id]),/伙伴用品/);
+  }
+  const receipt=a.economy();
+  assert.equal(receipt.balance,budget-6200-2600-4800-760-1350);
+  assert.deepEqual(receipt.equipped,[]);
+  assert.equal(receipt.coinsPerHour,before.coinsPerHour);
+  const b=open('restored');const backup=a.verifiedExport();
+  b.import(backup);b.import(backup);
+  assert.deepEqual(b.economy(),receipt);
+});

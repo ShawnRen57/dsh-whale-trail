@@ -1,6 +1,6 @@
 {
   "name": "dsh-whale-trail",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "description": "Whale Trail · 鲸迹 — local achievements, a collectible pixel aquarium and an ocean shop for DeepSeek Harness",
   "type": "module",
   "license": "SEE LICENSE IN LICENSING.md",
@@ -20,6 +20,7 @@
     "lib/remote.js",
     "lib/typert.js",
     "lib/build-info.json",
+    "lib/desktop-manifest.json",
     "assets/catalog.json",
     "assets/calendar-2026.json",
     "assets/calendar-2027.json",
@@ -32,6 +33,9 @@
     "screenshots.json",
     "docs/images/v31-*",
     "docs/images/v32-viewer.jpg",
+    "docs/images/v33-daily.gif",
+    "docs/images/v33-wardrobe.png",
+    "docs/images/v33-kitten.png",
     "docs/images/whale-trail-logo.png",
     "docs/images/ocean-aquarium.png",
     "docs/images/badges-regular.webp",
@@ -76,6 +80,8 @@
   "scripts": {
     "test": "node scripts/build.mjs && node scripts/test-build.mjs && node --test tests/*.test.mjs",
     "build": "node scripts/build.mjs",
+    "build:desktop": "node scripts/build-desktop.mjs && node scripts/desktop-page.mjs",
+    "install:companion": "node scripts/desktop-page.mjs --install",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

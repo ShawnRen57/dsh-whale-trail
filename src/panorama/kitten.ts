@@ -6,7 +6,7 @@ export interface KittenState {
   /** Horizontal positions are fractions of the pane, elevation is in keeper heights. */
   x:number; lift:number; from:number; to:number; fromLift:number; playAt:number;
 }
-type Keeper=Pick<CompanionState,'x'|'width'|'height'|'action'>;
+type Keeper=Pick<CompanionState,'x'|'width'|'height'|'action'|'daily'>;
 const clamp=(n:number,l:number,r:number)=>Math.max(l,Math.min(r,n));
 const ratio=(s:Keeper)=>s.height/s.width;
 const center=(s:Keeper)=>s.x/s.width;
@@ -55,7 +55,10 @@ export function advanceKitten(s:Keeper,k:KittenState,ms:number,reduced:boolean) 
   k.age+=ms;k.elapsed+=ms;
   if(k.phase==='held'){
     k.x=hands(s,k);k.lift=heldHeight;
-    if(k.elapsed>=3650)descend(s,k);
+    const m=s.daily?.motion;
+    if(m==='nap'||m==='snuggle'||m==='together'){
+      if(k.elapsed>=2900)k.elapsed=660;
+    }else if(k.elapsed>=3650)descend(s,k);
     return;
   }
   if(k.phase==='up'||k.phase==='down'){
@@ -65,7 +68,11 @@ export function advanceKitten(s:Keeper,k:KittenState,ms:number,reduced:boolean) 
     k.lift=(1-t)*k.fromLift+t*(up?heldHeight:0)+4*t*(1-t)*(up?.22:.14);
     if(t===1){
       start(k,up?'held':'sit');
-      if(!up){k.nextVisit=k.age+11500;k.playAt=k.age+650;}
+      if(!up){
+        const m=s.daily?.motion;
+        k.nextVisit=k.age+(m==='nap'||m==='together'||m==='snuggle'?150:11500);
+        k.playAt=k.age+650;
+      }
     }
     return;
   }
@@ -82,17 +89,44 @@ export function advanceKitten(s:Keeper,k:KittenState,ms:number,reduced:boolean) 
     if(t===1){k.lift=0;start(k,'sit');k.playAt=k.age+3300;}
     return;
   }
+  const d=s.daily,m=d?.motion;
+  if(d&&m&&m!=='nap'&&m!=='together'&&m!=='snuggle'&&s.action==='idle'){
+    const t=d.elapsed*.001;
+    let dir=d.side;
+    if(m!=='tease'&&m!=='brush'){
+      dir=k.x<center(s)?-1:1;
+      if(center(s)<ratio(s)*.64)dir=1;
+      if(1-center(s)<ratio(s)*.64)dir=-1;
+    }
+    const reach=m==='brush'?.335:m==='tease'?.43:m==='light'?.59+.22*Math.sin(t*3.5):
+      m==='gift'?.48-.15*Math.min(1,t*.44):.49;
+    const target=onFloor(s,center(s)+dir*ratio(s)*reach);
+    const landed=walkTo(s,k,target,ms,m==='light'?1.52:1.06);
+    const running=m==='light'&&Math.abs(Math.cos(t*3.5))>.21;
+    if((!landed||running)&&k.phase!=='follow')start(k,'follow');
+    if(running)k.facing=dir*Math.cos(t*3.5)>0?1:-1;
+    if(landed&&!running){
+      if(k.phase!=='sit'){start(k,'sit');k.playAt=k.age+1500;}
+      k.facing=dir===1?-1:1;
+      if(m==='light')k.facing=dir*Math.cos(t*3.5)>0?1:-1;
+    }
+    k.lift=m==='tease'&&t>.8?.15*Math.max(0,Math.sin((t-.8)*4.6))**2:
+      m==='paw'&&t>.45?.08*Math.max(0,Math.sin((t-.45)*3.8))**2:0;
+    return;
+  }
   if(s.action==='idle'&&k.age>=k.nextVisit){
     k.side=k.x<center(s)?-1:1;
     if(center(s)<ratio(s)*.65)k.side=1;
     if(1-center(s)<ratio(s)*.65)k.side=-1;
     start(k,'approach');return;
   }
-  const spacing=(k.x<center(s)?-1:1)*ratio(s)*.48;
+  const sprint=m==='chase';
+  const spacing=(k.x<center(s)?-1:1)*ratio(s)*(sprint?.30:.48);
   const target=onFloor(s,center(s)+spacing);
   if(Math.abs(k.x-target)>ratio(s)*.19||k.phase==='follow'){
     if(k.phase!=='follow')start(k,'follow');
-    if(walkTo(s,k,target,ms,1.32)){start(k,'sit');k.playAt=k.age+1550;}
+    if(sprint)k.lift=.05*Math.abs(Math.sin(d!.elapsed/130));
+    if(walkTo(s,k,target,ms,sprint?1.75:1.32)){start(k,'sit');k.lift=0;k.playAt=k.age+1550;}
     return;
   }
   if(k.age>=k.playAt){

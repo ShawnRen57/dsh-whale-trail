@@ -1,3 +1,4 @@
+import {partnerItems} from './partner-catalog.ts';
 /** One chronological stock ledger per profile. Cross-device merges share the same tank and elapsed time. */
 import {randomUUID} from 'node:crypto';
 import type {DatabaseSync} from 'node:sqlite';
@@ -26,7 +27,7 @@ export const oceanBackupSchema = z.discriminatedUnion('version', [
   z.strictObject({version:z.literal(3),entries:entriesSchema,creditedThrough:z.int().nonnegative().optional(),legacyThrough:z.int().nonnegative()}),
 ]);
 export type OceanBackup = z.infer<typeof oceanBackupSchema>;
-const byId = new Map<string,ShopItem>(SHOP_ITEMS.map(item=>[item.id,item]));
+const byId = new Map<string,ShopItem>([...SHOP_ITEMS,...partnerItems].map(item=>[item.id,item]));
 const byTime = (a:Record,b:Record) => a.at-b.at || a.order-b.order || a.id.localeCompare(b.id);
 const sorted = (items:Iterable<string>) => [...new Set(items)].sort();
 const sameIds = (a:readonly string[],b:readonly string[]) => a.length===b.length && a.every((x,i)=>x===b[i]);
@@ -119,6 +120,7 @@ export class OceanLedger {
       if(w.units<cost)throw new Error('金币不足，鱼缸持续产币后即可购买');
       w.units-=cost; w.owned.add(item.id);
     } else {
+      if(item.slot==='partner')throw new Error('伙伴用品不能作为水族馆陈设');
       if(!w.owned.has(item.id))throw new Error('请先购买这件装饰');
       if(action.equipped)w.display.set(item.slot,item.id);
       else if(w.display.get(item.slot)===item.id)w.display.delete(item.slot);
@@ -209,6 +211,7 @@ export class OceanLedger {
     const bySlot=new Map<string,string>();
     for(const id of ids) {
       const item=itemFor(id);
+      if(item.slot==='partner')throw new Error('伙伴用品不能作为水族馆陈设');
       if(!w.owned.has(id))throw new Error('布景包含未购买的装饰，未修改当前水族馆');
       if(bySlot.has(item.slot))throw new Error('同一位置只能放一件装饰');
       bySlot.set(item.slot,id);

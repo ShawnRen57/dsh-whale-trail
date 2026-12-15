@@ -1,4 +1,8 @@
 /** Cordis Host plugin: local recognition, supported read handles, strict RPC projection. */
+import {settledFish} from './collection.ts';
+import {PartnerHost} from './partner-host.ts';
+import {wardrobe} from './partner.ts';
+import {existsSync} from 'node:fs';
 import {homedir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {readFileSync,mkdirSync,writeFileSync,renameSync,rmSync} from 'node:fs';
@@ -31,16 +35,29 @@ function backupFailure(error:unknown):Error {
 }
 
 export class WhaleTrail extends TypertRemoteService {
- readonly engine:Engine;private readonly aquariumPreview:LocalAquariumPreview;private ready:Promise<void>;private stopped=false;private historyErrors=0;private writeError:Error|undefined;private readonly art=new Map<string,string>();
+ readonly engine:Engine;private readonly partner:PartnerHost;private readonly newReef:boolean;private readonly aquariumPreview:LocalAquariumPreview;private ready:Promise<void>;private stopped=false;private historyErrors=0;private writeError:Error|undefined;private readonly art=new Map<string,string>();
  constructor(ctx:HostContext,config:Config){
   super(ctx,'whaleTrail',{namespace:'whaleTrail'});
   if(!/^[a-zA-Z0-9_-]{1,80}$/.test(config.profileId))throw new Error('whale-trail: invalid profileId');
   const profileDirectory=join(resolve(config.dataRoot),'profiles',config.profileId);
   this.aquariumPreview=new LocalAquariumPreview(profileDirectory);
+  this.newReef=!existsSync(join(profileDirectory,'whale-trail.sqlite'));
   this.engine=new Engine(join(profileDirectory,'whale-trail.sqlite'),{profileId:config.profileId,timezone:config.timezone});
-  ctx.on('session/event',((session:LiveSession,event:InputEvent)=>{if(this.stopped)return;try{this.engine.ingest(session.id,[event],{...session.header,inheritedEventCount:session.inheritedEventCount});}catch(error){this.writeError=error instanceof Error?error:new Error(String(error));ctx.logger.warn('whale-trail: live ledger update failed; badge reads will report an error');}}) as (...args:never[])=>void);
+  this.partner=new PartnerHost(config.profileId,config.timezone,()=>{
+    const view=this.engine.view();
+    return wardrobe(view.earned,this.engine.economy(view).owned,{chapters:view.collection.chapters.filter(x=>x.unlocked).length,days:view.metrics.days,dates:view.activeDates});
+  });
+  ctx.on('session/event',((session:LiveSession,event:InputEvent)=>{if(this.stopped)return;try{this.engine.ingest(session.id,[event],{...session.header,inheritedEventCount:session.inheritedEventCount});}catch(error){this.writeError=error instanceof Error?error:new Error(String(error));ctx.logger.warn('whale-trail: live ledger update failed; badge reads will report an error');}
+    try{
+      this.partner.observe(session,event);
+      if(event.type==='turn/end'){
+        const view=this.engine.view();
+        this.partner.progress(view.metrics.days,view.earned.length);
+      }
+    }catch{ctx.logger.warn('whale-trail: skipped an unavailable companion reminder');}
+  }) as (...args:never[])=>void);
   this.ready=(config.scanHistory?this.scan(ctx):Promise.resolve()).catch(error=>{this.writeError=error instanceof Error?error:new Error(String(error));ctx.logger.warn('whale-trail: history initialization failed');});
-  ctx.effect(()=>async()=>{this.stopped=true;try{await this.ready;}finally{this.engine.close();}},'whale-trail: ledger lifetime');
+  ctx.effect(()=>async()=>{this.stopped=true;this.partner.stop();try{await this.ready;}finally{this.engine.close();}},'whale-trail: ledger lifetime');
  }
  private async scan(ctx:HostContext):Promise<void>{
   const cursors=new HistoryCursors(this.engine.db);
@@ -50,9 +67,10 @@ export class WhaleTrail extends TypertRemoteService {
  private snapshot(){
   const view=this.engine.view();
   const preferences=this.engine.preferences(view);
+  this.partner.progress(view.metrics.days,view.earned.length,settledFish(preferences.aquarium));
   const previewAquarium=this.aquariumPreview.read(preferences.aquarium);
   const warnings=this.historyErrors?[...view.warnings,'history']:view.warnings;
-  return {...view,warnings,profileId:this.engine.options.profileId,economy:this.engine.economy(view),
+  return {...view,warnings,newReef:this.newReef,partner:this.partner.status(),profileId:this.engine.options.profileId,economy:this.engine.economy(view),
     art:{},preferences,...(previewAquarium?{previewAquarium}:{})};
  }
  private artwork(ids:string[]){
@@ -88,13 +106,19 @@ export class WhaleTrail extends TypertRemoteService {
   await this.ready;
   if(this.stopped)throw new Error('whale-trail: disposed');
   const r=requestSchema.parse(request);
+  if(r.type==='partner'){
+   if(r.profile!==this.engine.options.profileId)throw Error('Whale Trail profile changed');
+   return this.partner.request(r.action,r.options,r.focusMinutes);
+  }
   if(this.writeError)throw new Error('鲸迹本机账本读取异常，请重启 Harness 后再试。');
   switch(r.type){
    case 'badge-art':return this.artwork(r.ids);
    case 'aquarium-status':return this.engine.aquariumStatus();
    case 'set-aquarium':{
     const preferences=this.engine.setPreferences({aquarium:r.aquarium},r.equipped);
-    return {preferences,...this.engine.aquariumStatus()};
+    const view=this.engine.view();
+    this.partner.progress(view.metrics.days,view.earned.length,settledFish(preferences.aquarium));
+    return {preferences,partner:this.partner.status(),...this.engine.aquariumStatus()};
    }
    case 'buy-item':this.engine.buyItem(r.itemId,r.equipped);break;
    case 'equip-item':this.engine.equipItem(r.itemId,r.equipped);break;

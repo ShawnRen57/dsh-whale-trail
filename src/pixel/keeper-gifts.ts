@@ -1,6 +1,8 @@
+import {dressKeeper,isSuit,type Suit} from './wardrobe-art.ts';
 import type {FestivalKind} from './festivals.ts';
 /** Accessory coordinates are registered against the 320px sprite, including its lean while running. */
-export function wearGift(ctx:CanvasRenderingContext2D,kind:FestivalKind|'snow',size:number,row:number,frame:number,holding:boolean){
+export function wearGift(ctx:CanvasRenderingContext2D,kind:FestivalKind|'snow'|Suit,size:number,row:number,frame:number,holding:boolean,styleCat=true){
+  if(isSuit(kind))return dressKeeper(ctx,kind,size,row,frame,holding,styleCat);
   const rear=holding&&frame===3;
   const x=holding?(rear?183:175):row===1?174:row===2?199:164;
   const y=holding?(rear?57:45):row===1?54+(frame%2?2:0):row===2?57+(frame%2?1:0):45;
@@ -23,7 +25,7 @@ export function wearGift(ctx:CanvasRenderingContext2D,kind:FestivalKind|'snow',s
     b(-42,0,83,14,ink);b(-34,-6,66,10,ink);b(-25,-10,46,7,ink);
     b(-40,4,78,8,shade);b(-31,-3,60,10,milk);b(-22,-7,42,8,milk);b(-38,3,65,5,milk);
     pom(-51,9);
-  }else if(kind==='spring'||kind==='new-year-eve'){
+  }else if(kind==='new-year-eve'){
     for(const side of [-1,1]){
       const a=side*31;
       b(a-10,-1,21,19,ink);b(a-7,-4,15,26,wine);b(a-9,3,18,12,vermilion);

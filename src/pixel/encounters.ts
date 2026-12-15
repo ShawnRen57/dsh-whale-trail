@@ -7,6 +7,7 @@ import {anchorFor,type Anchor} from './reef-layout.ts';
 import type {TimeOfDay} from '../collection.ts';
 
 export interface PixelTankOptions {
+  onPass?:(x:number)=>void;
   weather?:WeatherMode;
   onWeather?:(id:WeatherKind)=>void;
   isVisible?:()=>boolean;

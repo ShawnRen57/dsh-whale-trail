@@ -8,13 +8,13 @@
 
 [![源码许可证 MIT](https://img.shields.io/badge/license-MIT-2563eb?style=flat-square)](LICENSING.md "源码采用 MIT，原创美术保留权利") [![GitHub Release 附件累计下载次数](https://img.shields.io/github/downloads/ShawnRen57/dsh-whale-trail/total?style=flat-square&label=downloads&color=0891b2)](https://github.com/ShawnRen57/dsh-whale-trail/releases "全部发行版附件的累计下载次数") [![GitHub 星数](https://img.shields.io/github/stars/ShawnRen57/dsh-whale-trail?style=flat-square&label=stars&color=b7791f)](https://github.com/ShawnRen57/dsh-whale-trail/stargazers) [![README 浏览计数](https://hits.sh/github.com/ShawnRen57/dsh-whale-trail.svg?view=total&style=flat-square&label=views&color=4f46e5)](https://hits.sh/github.com/ShawnRen57/dsh-whale-trail/ "从启用起累计的 README 计数器加载次数")
 
-**[下载 v3.2.0](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v3.2.0/dsh-whale-trail-3.2.0.tgz)** · [安装与升级](#install) · [布置水族馆](#aquarium) · [四季之海](#seasons) · [年度航海回顾](#year-at-sea) · [完整徽章图鉴](#badge-atlas)
+**[下载 v3.3.0](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v3.3.0/dsh-whale-trail-3.3.0.tgz)** · [安装与升级](#install) · [布置水族馆](#aquarium) · [四季之海](#seasons) · [鲸鱼娘的日常](#companion) · [年度航海回顾](#year-at-sea) · [完整徽章图鉴](#badge-atlas)
 
 </div>
 
 **在 DeepSeek Harness 里，养一片随你一起成长的海。**
 
-和 Agent 完成第一轮对话，就能把小蓝鲸和小丑鱼带到新对话页。点一下水面，附近的小鱼会游过来，鲸鱼娘也会沿着玻璃前的步道跑向你。打字时，气泡从光标附近浮起，鱼群会轻轻让开。进入对话后，水族馆就隐去了。
+和 Agent 完成第一轮对话，就能把小蓝鲸和小丑鱼带到新对话页。点一下水面，附近的小鱼会游过来，打开 **我的徽章 → 伙伴 → 馆内陪伴**，鲸鱼娘也会沿着玻璃前的步道跑向你。打字时，气泡从光标附近浮起，鱼群会轻轻让开。进入对话后，水族馆就隐去了。
 
 ![新对话页全景，鱼群游过输入框，鲸鱼娘和小猫站在水族馆玻璃前](docs/images/ocean-aquarium.png)
 
@@ -102,6 +102,48 @@
 
 **水族馆 → 观察手册** 收录了 **19 组共栖** 和 **1 段航行记忆**。试试让裂唇鱼为海鳝清理嘴角，或在获得「三日续航」后看小蓝鲸沿三点微光回游。已经见过的相遇都可以近距离回看。
 
+<a id="companion"></a>
+
+### 鲸鱼娘的日常 · v3.3.0
+
+打开 **我的徽章 → 伙伴**。这个入口就在「海洋商店」和「显示屏」之间。先去「小猫」给它取个名字、换上喜欢的毛色，再到「日常」点一下「梳毛」，看看它会怎么回应。
+
+![鲸鱼娘记笔记、画画、给小猫梳毛和举起港口信号旗](docs/images/v33-daily.gif)
+
+**逛逛衣橱**。馆内和桌面共用 14 套造型。点选就能试穿，确认购买才会花金币。「随天气」会自动换装，单独列在衣橱里。
+
+[![鲸鱼娘的 14 套装扮和行走姿态](docs/images/v33-wardrobe.png)](docs/images/v33-wardrobe.png)
+
+| 你可以穿什么 | 怎样获得 |
+| --- | --- |
+| 经典鲸鱼娘、晴雨同行 | 初始可用 |
+| 海洋研究员、远洋船长 | 分别完成任意 3 章、获得 100 轮对话徽章 |
+| 午后咖啡、花见浴衣、珊瑚海假期 | 分别用 2,600、4,800、6,200 金币购买，无需徽章 |
+| 海边假日、冬日暖洋 | 在 6 至 8 月、12 至次年 2 月分别留下有效使用记录 |
+| 星海观测员、新春鲸愿 | 分别在自动天气中遇见稀有奇观、获得春节徽章 |
+| 冬至暖意、星夜提灯 | 冬至徽章或灯塔解锁前者，元旦徽章或星盘解锁后者 |
+| 珍珠潮汐 | 累计有效使用 100 天 |
+
+**陪她们过一天**。清早整理头发，午间喝茶，黄昏看海。鲸鱼游过，她会抬头追着看。小猫会自己打盹、追光、隔着玻璃拍鱼。你也可以在五种毛色中挑一种，配上项圈、领结或水手帽，再添个猫窝、纸箱、毛线球或逗猫棒。
+
+<details>
+<summary>看看小猫的五种毛色、配饰和玩具</summary>
+
+![五种毛色的小猫，戴水手帽、追光斑和玩毛线球](docs/images/v33-kitten.png)
+
+</details>
+
+**翻翻陪伴日记**。累计有效使用 1、7、14、30、60、100、180、365 天，各有一段回忆可以重温。旧记录同样算数，离开再久都不会倒退。
+
+**让灯塔告诉你 Agent 在忙什么**。到「港口信号」先试试六种演示。开启联动后，工作时灯塔转动，等待确认时鲸鱼娘举黄旗，多轮并行时港里会有几艘船。绿灯表示本轮回复结束，橙灯表示失败。只有宿主能定位到唯一会话时，馆内信号才支持点击返回。联动默认关闭，与气泡提醒分别控制。
+
+**带到桌面**。在已安装配套伴侣的 Mac 上点「请到桌面」，切回编辑器时鲸鱼娘和小猫也能陪着你。馆内随即切到满屏水景。
+
+- 在「桌面设置」调整大小、置顶、锁定位置和鼠标穿透。拖动任一伙伴就能挪位置。暂时隐藏后可从菜单栏小鲸鱼找回，点「回到馆内」恢复步道。
+- 在「提醒」按需设置专注倒计时、下班前 10 分钟、Agent 回复完成或等待确认。可以推迟 5 分钟或今日静音。对话内容、账号信息、猫名和薪资不会传给桌宠。
+
+> **关于桌面浮窗**　下载的插件包含馆内陪伴、衣橱、小猫、陪伴日记和港口信号。跨应用浮窗是可选的 macOS 实验功能，需要在自己的 Mac 上[构建配套程序和插件](docs/DEVELOPMENT.md#companion)。完全退出 Harness 时，桌面伙伴也会退出，下次需要重新邀请。
+
 <a id="seasons"></a>
 
 ### 四季之海 · 观赏、拍照与发现
@@ -163,26 +205,28 @@
 
 ## 安装、升级与换设备
 
-下载 [dsh-whale-trail-3.2.0.tgz](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v3.2.0/dsh-whale-trail-3.2.0.tgz) 到「下载」文件夹，保留原文件名，无需解压。[查看发行说明与校验和](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v3.2.0)
+下载 [dsh-whale-trail-3.3.0.tgz](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v3.3.0/dsh-whale-trail-3.3.0.tgz) 到「下载」文件夹，保留原文件名，无需解压。[查看发行说明与校验和](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v3.3.0)
 
 首次安装和升级都可以在终端运行下面的命令。升级前建议在旧版 **我的徽章** 页底部点 **导出备份**，留存一份 `.dshbadge` 文件。
 
 ```sh
-dsh plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-3.2.0.tgz" --ignore-scripts
+dsh plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-3.3.0.tgz" --ignore-scripts
 ```
 
 <details>
 <summary>macOS 找不到 dsh 命令时，使用桌面应用自带的 CLI</summary>
 
 ```sh
-'/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh' plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-3.2.0.tgz" --ignore-scripts
+'/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh' plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-3.3.0.tgz" --ignore-scripts
 ```
 
 </details>
 
-安装后，**完全退出并重新打开 DeepSeek Harness 桌面应用**。从左下角 **用户信息 → 我的徽章 → 水族馆** 进入，能看到 **观察手册** 和 **沉浸观赏**，就说明新版已加载。
+安装后，**完全退出并重新打开 DeepSeek Harness 桌面应用**。从左下角打开 **用户信息 → 我的徽章**，在「海洋商店」和「显示屏」之间看到 **伙伴**，就说明新版已加载。
 
 ### 升级后，原来的收藏会怎样？
+
+从 v3.2 升级时，鱼缸和原来的纯水景选择都会保留。陪伴日记会直接按已记录的有效使用天数解锁。
 
 从 v3.1 升级时，观察手册会保留已有的共栖发现，未记录日期的旧相遇不会补填时间。
 
@@ -190,9 +234,9 @@ dsh plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-3.2.0.tgz
 
 ### 换设备，带走哪个文件？
 
-1. 两台设备都升级到 v3.2.0。在原设备的 **我的徽章** 页底部点 **导出备份**，把生成的 **`.dshbadge` 文件**带到新设备。文件有完整性校验，内容为明文，请妥善保管。
+1. 两台设备都升级到 v3.3.0。在原设备的 **我的徽章** 页底部点 **导出备份**，把生成的 **`.dshbadge` 文件**带到新设备。文件有完整性校验，内容为明文，请妥善保管。
 2. 在新设备使用相同档案和时区，点 **导入备份**。当前展示的鱼种和已保存的布景预设以本机为准。安家名单、已布置的陈设和金币余额按两端的记录顺序重新计算，余额可能变化。请先查看合并预览，再确认导入。
-3. **显示屏设置、工资与排班、观察手册的首见记录、天气、节日场景和纯水景偏好**只保存在原设备。跨设备迁移需要手动导出和导入，无需复制正在使用的数据库。
+3. **显示屏设置、工资与排班、观察手册的首见记录、天气、节日场景、纯水景和伙伴偏好（含猫名与穿戴选择）**只保存在原设备。金币购买的服装、猫咪配件和陈设随账本备份。跨设备迁移需要手动导出和导入，无需复制正在使用的数据库。
 
 鲸迹在本机统计，不额外调用模型。账本不保存提示词、回复正文、附件或凭据。打字气泡只用输入事件和位置。
 

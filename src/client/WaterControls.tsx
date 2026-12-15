@@ -9,6 +9,7 @@ import {useSeaSettings,useSeason} from './sea-settings.ts';
 import type {WeatherMode} from '../pixel/weather.ts';
 import type {FestivalKind} from '../pixel/festivals.ts';
 import {skies,festivals} from './seasons.ts';
+import {usePartner} from './partner-store.ts';
 import {oceanPhoto} from './ocean-photo.ts';
 
 interface Pane {
@@ -39,11 +40,12 @@ function Icon({kind}:{kind:keyof typeof marks}){
 export function WaterControls(props:Pane){
   const [config,patch]=useSeaSettings(props.profile);
   const en=props.english;
+  const {active}=usePartner(props.profile);
   return <>
     <Sky english={en} value={config.weather} select={weather=>patch({weather})}/>
     <WatchButton {...props}/>
     <div className="wt-window-options">
-      <label><input type="checkbox" checked={config.pure} onChange={e=>patch({pure:e.target.checked})}/>{en?'Water only · hide floor and companions':'纯水景 · 隐藏地面和伙伴'}</label>
+      <label><input type="checkbox" disabled={active} checked={config.pure||active} onChange={e=>patch({pure:e.target.checked})}/>{en?'Water only · hide floor and companions':'纯水景 · 隐藏地面和伙伴'}</label>
       <label><input type="checkbox" checked={config.seasonal} onChange={e=>patch({seasonal:e.target.checked})}/>{en?'Seasonal scenes':'节日场景'}</label>
     </div>
   </>;
@@ -70,6 +72,7 @@ function Watching({tank,equipped,profile,data,timezone,revisit,english:en,onClos
   const [weather,setWeather]=useState(settings.weather);
   const [festival,setFestival]=useState<FestivalKind|'none'|'today'>(settings.seasonal?'today':'none');
   const today=useSeason(zone,festival==='today');
+  const {active}=usePartner(profile);
   const [pure,setPure]=useState(settings.pure);
   const [held,setHeld]=useState(false);
   const [options,setOptions]=useState(false);
@@ -110,7 +113,7 @@ function Watching({tank,equipped,profile,data,timezone,revisit,english:en,onClos
     <div className="wt-aquarium-stage wt-watch-water" ref={stage}>
       <Aquarium variant="pixel" mode="preview" preferences={{...current,timeOfDay:light,enabled:true,color:tank.color}}
         equipped={scene?.equipped??equipped} revisit={revisit} pure={pure} frozen={held}
-        timezone={zone} weather={weather} festival={effect??'none'} festivalPreview={festival!=='today'&&festival!=='none'}/>
+        profile={profile} timezone={zone} weather={weather} festival={effect??'none'} festivalPreview={festival!=='today'&&festival!=='none'}/>
     </div>
     <div className="wt-wake wt-watch-title">
       <span>WHALE TRAIL</span><strong>{scene?.name??t('我的鱼缸','My aquarium')}</strong>
@@ -138,7 +141,7 @@ function Watching({tank,equipped,profile,data,timezone,revisit,english:en,onClos
       </div>}
       <div className="wt-watch-bar">
         <button type="button" title={label} aria-label={label} aria-expanded={options} onClick={()=>setOptions(!options)}><Icon kind="tune"/><span>{t('布景','Scene')}</span></button>
-        <button type="button" title={t('隐藏地面和伙伴','Hide the gallery floor and companions')} aria-pressed={pure} onClick={()=>setPure(!pure)}><Icon kind="wave"/>{t('纯水景','Water only')}</button>
+        <button type="button" title={t('隐藏地面和伙伴','Hide the gallery floor and companions')} disabled={active} aria-pressed={pure||active} onClick={()=>setPure(!pure)}><Icon kind="wave"/>{t('纯水景','Water only')}</button>
         <button type="button" title={pause} aria-label={pause} aria-pressed={held} onClick={()=>setHeld(!held)}><Icon kind={held?'play':'pause'}/></button>
         <button type="button" title={snap} aria-label={snap} onClick={photo}><Icon kind="photo"/><span>{t('拍照','Save')}</span></button>
       </div>

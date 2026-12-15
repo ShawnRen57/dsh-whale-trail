@@ -1,3 +1,4 @@
+import type {PartnerStatus} from '../partner.ts';
 import {CHAPTERS, type Preferences} from '../collection.ts';
 import type {MergePreview} from '../engine.ts';
 import type {Request} from '../remote.ts';
@@ -53,13 +54,16 @@ export function createClientApi(call:(request:Request)=>Promise<RpcResult>, onSa
     return data;
   }
   async function savePart(request: Request) {
-    const update=await send(request) as InstrumentStatus & {preferences:Preferences};
+    const update=await send(request) as InstrumentStatus & {preferences:Preferences;partner?:PartnerStatus};
     if(!cached) return view({type:'snapshot'});
-    cached=currentSnapshot({...cached,preferences:update.preferences,economy:update.economy});
+    // A tank write never reports the current state of the separate desktop window.
+    const {partner: _lastWindow,...tank}=cached;
+    cached=currentSnapshot({...tank,...(update.partner&&{partner:update.partner}),preferences:update.preferences,economy:update.economy});
     onSave(cached);
     return cached;
   }
   return {
+    partner: async (action,profile,options,focusMinutes) => await send({type:'partner',action,profile,...(options?{options}:{}),...(focusMinutes===undefined?{}:{focusMinutes})}) as PartnerStatus,
     badgeArt: async ids => (await send({type:'badge-art',ids}) as {art:Record<string,string>}).art,
     saveAquarium: (settings,equipped)=>enqueue(()=>savePart({type:'set-aquarium',aquarium:settings,...(equipped&&{equipped})})),
     aquariumStatus: async () => await send({type:'aquarium-status'}) as InstrumentStatus,

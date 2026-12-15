@@ -1,4 +1,5 @@
-import {createContext,useContext,useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
+import {registerPort} from './PortSignal.tsx';
+import {createContext,useSyncExternalStore,useContext,useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import type {Context} from '@deepseek-ai/cordis';
 import {TYPERT_REMOTE,type Request} from '../remote.ts';
@@ -13,6 +14,8 @@ import {en,zh} from './locales.ts';
 import {PixelInstrument,type InstrumentTab} from './PixelInstrument.tsx';
 import type {EconomyView} from '../economy.ts';
 import {WatchButton} from './WaterControls.tsx';
+import {initPartner,PartnerLink} from './partner-store.ts';
+import partnerStyles from './partner.css';
 import seasons from './seasons.css';
 import journal from './journal.css';
 import style from './style.css';
@@ -35,6 +38,7 @@ interface PagePreferences extends Preferences {
   economy?:EconomyView;badgeCount?:number;profileId?:string;revisit?:boolean;starter?:boolean;timezone?:string;
 }
 function displayPreferences(data:Snapshot):PagePreferences {
+ initPartner(data);
  return {...data.preferences,timezone:data.timezone,economy:data.economy,badgeCount:data.earned.length,starter:readyToStart(data),revisit:data.earned.some(b=>b.id==="exploration.revisit.3"),profileId:data.profileId};
 }
 function AquariumBackground({preferences,mode,region,backgroundHost}:{preferences:PagePreferences;region?:SurfaceRegion;backgroundHost?:HTMLElement;mode:'full'|'composer'|'preview'}){
@@ -43,7 +47,8 @@ function AquariumBackground({preferences,mode,region,backgroundHost}:{preference
   {mode==='full'&&preferences.aquarium.enabled&&<WatchButton home english={english} profile={preferences.profileId} timezone={preferences.timezone} tank={preferences.aquarium} equipped={preferences.economy?.equipped} revisit={preferences.revisit}/>}</>;
 }
 function install(base:Context):void{const ctx=base as ClientContext;
- const css=document.createElement('style');css.textContent=[style,habitatStyle,guideStyle,seasons,journal].join('\n');css.dataset.whaleTrail='';document.head.append(css);ctx.effect(()=>()=>css.remove(),'whale-trail: stylesheet');
+ ctx.effect(()=>registerPort(ctx),'whale-trail: local session navigation');
+ const css=document.createElement('style');css.textContent=[style,habitatStyle,guideStyle,seasons,journal,partnerStyles].join('\n');css.dataset.whaleTrail='';document.head.append(css);ctx.effect(()=>()=>css.remove(),'whale-trail: stylesheet');
  const api=createClientApi(request=>ctx.remote.whaleTrail.request(request),data=>publishPreferences(displayPreferences(data)));
  const preferencesStore=createPreferencesStore(async()=>displayPreferences(await api.snapshot()));
  function InstrumentSurface({preferences}:{preferences:PagePreferences}){
@@ -76,7 +81,9 @@ function install(base:Context):void{const ctx=base as ClientContext;
  function BackgroundSurface(){
   const [tab,setTab]=useState<InstrumentTab>();
   const copy=(document.documentElement.lang||navigator.language).startsWith('zh')?zh:en;
-  return <OpenInstrument.Provider value={setTab}><PageAquarium store={preferencesStore} Background={AquariumBackground} Instrument={InstrumentSurface}/><AccountMenuBridge/>
+  const current=useSyncExternalStore(preferencesStore.subscribe,preferencesStore.getSnapshot,()=>undefined) as PagePreferences|undefined;
+  return <OpenInstrument.Provider value={setTab}>
+    {api.partner&&current?.profileId&&<PartnerLink call={api.partner} profile={current.profileId} english={copy===en} lighting={current.aquarium.timeOfDay}/>}<PageAquarium store={preferencesStore} Background={AquariumBackground} Instrument={InstrumentSurface}/><AccountMenuBridge/>
     {tab && <BadgeDialog key={tab} api={api} copy={copy} initialTab={tab} onClose={()=>setTab(undefined)}/>}</OpenInstrument.Provider>;
  }
  ctx.effect(()=>installOptionalOverlay(ctx.slots,BackgroundSurface),'whale-trail: optional page background');

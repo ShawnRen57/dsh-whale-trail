@@ -1,8 +1,22 @@
+import {coats,collars,toys,motions} from './daily.ts';
 /** Explicit, strict Typert wire schemas for this external plugin. No private transport. */
 import {z} from 'zod';
 import {createTypertRemoteInfo} from '@deepseek-ai/dsh-typert-protocol/remote-info';
+import {outfits,partnerActions} from './partner.ts';
+const time=z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const partnerOptions=z.strictObject({
+ coat:z.enum(coats),collar:z.enum(collars),toy:z.enum(toys),port:z.boolean(),rare:z.boolean().optional(),motion:z.enum(motions).optional(),
+ size:z.union([z.literal(1),z.literal(2),z.literal(3)]),locked:z.boolean(),passthrough:z.boolean(),topmost:z.boolean(),
+ english:z.boolean(),reduced:z.boolean(),outfit:z.enum(outfits),seasonal:z.boolean(),
+ sky:z.enum(['auto','off','clear','overcast','rain','snow','aurora','meteor','plankton','bloom','whales']),
+ lighting:z.enum(['auto','dawn','day','dusk','night']),
+ offwork:z.boolean(),agent:z.boolean(),quiet:z.boolean(),quietStart:time,quietEnd:time,
+ offworkAt:z.array(z.number().int().nonnegative()).max(32)
+});
 export const requestSchema=z.discriminatedUnion('type',[
  z.strictObject({type:z.literal('snapshot')}),
+ z.strictObject({type:z.literal('partner'),profile:z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/),action:z.enum(partnerActions),
+    options:partnerOptions.optional(),focusMinutes:z.number().int().min(0).max(180).optional()}),
  z.strictObject({type:z.literal('badge-art'),ids:z.array(z.string().min(1).max(128)).max(96)}),
  z.strictObject({type:z.literal('aquarium-status')}),
  z.strictObject({type:z.literal('buy-item'),itemId:z.string().min(1).max(128),equipped:z.boolean().optional()}),

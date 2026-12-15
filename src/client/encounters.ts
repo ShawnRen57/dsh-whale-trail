@@ -1,3 +1,4 @@
+import {isWonder} from '../partner.ts';
 import {useEffect,useMemo,useState,useSyncExternalStore} from 'react';
 import {SYMBIOSIS} from '../symbiosis.ts';
 import {journalDay,readJournal,validObservation,type Observations} from './journal.ts';
@@ -9,6 +10,9 @@ const fallback=new Map<string,string>();
 function read(storageKey:string){
   try {return fallback.get(storageKey)??window.localStorage.getItem(storageKey)??'';}
   catch {return fallback.get(storageKey)??'';}
+}
+export function hasWonder(profile:string){
+  return [...readJournal(read(oldKey(profile)),read(key(profile))).keys()].some(isWonder);
 }
 function subscribe(fn:()=>void){
   window.addEventListener(signal,fn); window.addEventListener('storage',fn);
@@ -24,12 +28,13 @@ export function useEncounters(profile?:string) {
   return useMemo(()=>SYMBIOSIS.filter(e=>entries.has(e.id)).map(e=>e.id),[entries]);
 }
 /** Keep only a known public scene ID and first observed instant on this device. */
-export function rememberObservation(id:string,profile?:string) {
+export function rememberObservation(id:string,profile?:string,at=Date.now()) {
   if(!validObservation(id))return;
   const storageKey=key(profile);
   const entries=readJournal(read(oldKey(profile)),read(storageKey));
   if(entries.has(id))return;
-  entries.set(id,Date.now());
+  if(!Number.isSafeInteger(at)||at<=0||at>Date.now()+60000)return;
+  entries.set(id,at);
   const next=JSON.stringify(Object.fromEntries([...entries].filter(([,time])=>time!==null)));
   try {window.localStorage.setItem(storageKey,next);fallback.delete(storageKey);}
   catch {fallback.set(storageKey,next);}
