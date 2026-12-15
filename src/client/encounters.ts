@@ -1,32 +1,59 @@
-import {useMemo,useSyncExternalStore} from 'react';
+import {useEffect,useMemo,useState,useSyncExternalStore} from 'react';
 import {SYMBIOSIS} from '../symbiosis.ts';
+import {journalDay,readJournal,validObservation,type Observations} from './journal.ts';
 
 const signal='whale-trail:encounters';
-const key=(profile='personal')=>'whale-trail.encounters.v1.'+encodeURIComponent(profile);
-const valid=new Set(SYMBIOSIS.map(e=>e.id));
+const key=(profile='personal')=>'whale-trail.journal.v2.'+encodeURIComponent(profile);
+const oldKey=(profile='personal')=>'whale-trail.encounters.v1.'+encodeURIComponent(profile);
 const fallback=new Map<string,string>();
-function read(profile?:string){
-  try {return fallback.get(key(profile))??window.localStorage.getItem(key(profile))??'';}
-  catch {return fallback.get(key(profile))??'';}
-}
-function parse(raw:string):string[]{
-  return [...new Set(raw.split(',').filter(id=>valid.has(id)))];
+function read(storageKey:string){
+  try {return fallback.get(storageKey)??window.localStorage.getItem(storageKey)??'';}
+  catch {return fallback.get(storageKey)??'';}
 }
 function subscribe(fn:()=>void){
   window.addEventListener(signal,fn); window.addEventListener('storage',fn);
   return ()=>{window.removeEventListener(signal,fn);window.removeEventListener('storage',fn);};
 }
-export function useEncounters(profile?:string) {
-  const raw=useSyncExternalStore(subscribe,()=>read(profile),()=>'');
-  return useMemo(()=>parse(raw),[raw]);
+export function useObservations(profile?:string):Observations {
+  const old=useSyncExternalStore(subscribe,()=>read(oldKey(profile)),()=>'');
+  const log=useSyncExternalStore(subscribe,()=>read(key(profile)),()=>'');
+  return useMemo(()=>readJournal(old,log),[old,log]);
 }
-/** Observations belong to this device, not the wallet. Replays and try-ons never call this. */
-export function rememberEncounter(id:string,profile?:string){
-  if(!valid.has(id))return;
-  const ids=parse(read(profile));
-  if(ids.includes(id))return;
-  const next=[...ids,id].join(',');
-  try {window.localStorage.setItem(key(profile),next);fallback.delete(key(profile));}
-  catch {fallback.set(key(profile),next);}
+export function useEncounters(profile?:string) {
+  const entries=useObservations(profile);
+  return useMemo(()=>SYMBIOSIS.filter(e=>entries.has(e.id)).map(e=>e.id),[entries]);
+}
+/** Keep only a known public scene ID and first observed instant on this device. */
+export function rememberObservation(id:string,profile?:string) {
+  if(!validObservation(id))return;
+  const storageKey=key(profile);
+  const entries=readJournal(read(oldKey(profile)),read(storageKey));
+  if(entries.has(id))return;
+  entries.set(id,Date.now());
+  const next=JSON.stringify(Object.fromEntries([...entries].filter(([,time])=>time!==null)));
+  try {window.localStorage.setItem(storageKey,next);fallback.delete(storageKey);}
+  catch {fallback.set(storageKey,next);}
   window.dispatchEvent(new window.Event(signal));
+}
+export function rememberEncounter(id:string,profile?:string){
+  if(SYMBIOSIS.some(e=>e.id===id))rememberObservation(id,profile);
+}
+
+/** Keep a badge shelf open across midnight without using UTC for calendar dates. */
+export function useJournalDay(zone:string) {
+  const [day,refresh]=useState(()=>journalDay(Date.now(),zone));
+  useEffect(()=>{
+    let timer:number;
+    const tick=()=>{
+      window.clearTimeout(timer);
+      const at=Date.now();
+      refresh(journalDay(at,zone));
+      if(document.hidden)return;
+      timer=window.setTimeout(tick,60000-at%60000+20);
+    };
+    tick();
+    document.addEventListener('visibilitychange',tick);
+    return ()=>{window.clearTimeout(timer);document.removeEventListener('visibilitychange',tick);};
+  },[zone]);
+  return day;
 }

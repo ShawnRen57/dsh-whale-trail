@@ -1,0 +1,40 @@
+[data-whale-pure=true] :is([data-whale-companion],[data-whale-kitten],[data-kitten-shadow]){display:none!important}
+.wt-window-options{display:flex;align-items:center;gap:4px 18px;flex-wrap:wrap;font-size:12px;color:var(--wt-sub);flex:1 0 100%}
+.wt-window-options label{display:flex;align-items:center;gap:5px;cursor:pointer}
+.wt-window-options input{margin:0;accent-color:#168981}
+button.wt-watch-home,.wt-panel button.wt-watch-open,.wt-watch button{
+  border:0;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  font-size:13px;line-height:1.3;font-weight:550;cursor:pointer;white-space:nowrap;pointer-events:auto;
+}
+.wt-panel button.wt-watch-open{padding:6px 10px;color:#f3fcff;background:#12685f;border-radius:7px}
+.wt-panel button.wt-watch-open:hover{background:#0a554e;color:white}
+button.wt-watch-home,.wt-watch .wt-watch-bar,.wt-watch .wt-watch-options,.wt-watch .wt-watch-exit,.wt-watch output{
+  background:#051f33e8;border:1px solid #a7ddd96b;color:#f0ffff;box-shadow:0 4px 20px #00112433,inset 0 1px #fff1;
+}
+button.wt-watch-home{position:absolute;left:18px;top:16px;padding:7px 12px;border-radius:20px;font:500 12px/1.3 system-ui;color:#e2fff9;background:#072d43bb}
+button.wt-watch-home:hover{background:#0b465c}
+button.wt-watch-home svg,.wt-watch-open svg{color:#92f0d2}
+.wt-overlay.wt-watch{z-index:2147483647;background:#061e31;color:white;isolation:isolate;overflow:hidden;user-select:none}
+.wt-watch .wt-watch-water{position:absolute;inset:0;aspect-ratio:auto;height:100%;width:100%;min-height:0;border-radius:0;background:#062137}
+.wt-wake{position:absolute;transition:opacity .42s ease}
+.wt-watch[data-quiet=true] .wt-wake{opacity:0;pointer-events:none}
+.wt-watch[data-quiet=true] .wt-wake button,.wt-watch[data-quiet=true] .wt-watch-exit{pointer-events:none}
+.wt-watch .wt-watch-title{left:clamp(15px,3vw,48px);top:clamp(16px,3.8vh,44px);display:grid;text-shadow:0 2px 8px #00192c;pointer-events:none}
+.wt-watch-title span{font:700 10px/1.8 ui-monospace,monospace;letter-spacing:.27em;color:#caf8ef}
+.wt-watch-title strong{font-size:clamp(17px,2.2vw,26px);font-weight:600;max-width:60vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wt-watch .wt-watch-exit{right:clamp(15px,3vw,48px);top:clamp(16px,3.8vh,44px);padding:8px 13px 8px 9px;border-radius:22px}
+.wt-watch .wt-watch-base{bottom:max(5vh,18px);left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:10px}
+.wt-watch .wt-watch-bar{padding:5px;display:flex;gap:2px;border-radius:32px;align-items:center}
+.wt-watch button{background:none;color:inherit;border-radius:22px;padding:10px 14px;min-height:36px}
+.wt-watch button:is(:hover,[aria-pressed=true],[aria-expanded=true]){background:#225262;color:#b6ffe5}
+.wt-watch :is(button,select):focus-visible,button.wt-watch-home:focus-visible{outline:2px solid #9ffee1;outline-offset:1px}
+.wt-watch .wt-watch-options{width:min(315px,91vw);max-height:calc(100vh - 156px);overflow:auto;border-radius:16px;padding:12px 18px 16px;box-sizing:border-box;display:grid;gap:10px}
+.wt-watch-options h2{font-size:15px;margin:0;display:flex;align-items:center;justify-content:space-between;color:inherit}
+.wt-watch-options h2 button{padding:6px;min-height:28px;margin-right:-6px}
+.wt-watch-options label{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;font-size:13px}
+.wt-watch-options select{font:inherit;color:#efffff;background:#163a4d;border:1px solid #a6f3eb45;border-radius:8px;padding:6px 7px;max-width:100%;color-scheme:dark}
+.wt-watch-options p{font-size:12px;color:#b3cccf;line-height:1.6;margin:1px 0 0}
+.wt-watch output{font-size:13px;border-radius:22px;white-space:nowrap;padding:6px 16px}
+@media(max-width:510px){button.wt-watch-home{left:9px;top:9px;padding:8px}button.wt-watch-home span,.wt-watch-bar button span{display:none}.wt-watch-bar button{padding:8px 10px}}
+@media(prefers-reduced-motion:reduce){.wt-wake{transition:none}}
+@container (max-width:450px){button.wt-watch-home{left:9px;top:9px;padding:8px}button.wt-watch-home span{display:none}}

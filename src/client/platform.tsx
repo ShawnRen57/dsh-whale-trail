@@ -65,19 +65,20 @@ export function PageAquarium({store,Background,Instrument}:{Instrument?:Componen
  useEffect(()=>{if(!preferences || (!Instrument && !preferences.aquarium.enabled))return;if(typeof MutationObserver!=='function'){setSurface(undefined);return;}let stopped=false;let timer:ReturnType<typeof setTimeout>|undefined;
  const update=()=>{
   timer=undefined;
-  if(stopped)return;
-  const host=document.hidden?undefined:visibleHero(document);
+  if(stopped||document.hidden)return;
+  const host=visibleHero(document);
   const next=host && measureHero(host);
   if(!host || !next || !window.CSS?.supports?.('clip-path',cutout(next)!)){setSurface(undefined);return;}
   // Switching between empty chats may replace the portal host at exactly the same size.
   setSurface(old=>old?.host===host && JSON.stringify(old.region)===JSON.stringify(next)?old:{host,region:next});
  };
  const schedule=()=>{if(!timer&&!stopped)timer=setTimeout(update,80);};
+ const onVisibility=()=>{if(timer)clearTimeout(timer);timer=undefined;if(!document.hidden)update();};
  const observer=typeof MutationObserver==='function'?new MutationObserver(allRecords=>{const records=allRecords.filter(r=>!(r.target instanceof Element&&r.target.closest('[data-whale-trail-surface],[data-whale-trail-backdrop],[data-panorama-scene],.wt-overlay')));if(!records.length)return;if(records.some(record=>record.attributeName==='data-phase'||Array.from(record.removedNodes).some(node=>node instanceof Element&&(node.matches('[data-slot="main.conversation"]')||node.querySelector('[data-slot="main.conversation"]')))))update();else schedule();}):undefined;observer?.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-phase','style','class']});
- window.addEventListener('resize',schedule);document.addEventListener('scroll',schedule,true);document.addEventListener('visibilitychange',schedule);update();
- return()=>{stopped=true;if(timer)clearTimeout(timer);observer?.disconnect();window.removeEventListener('resize',schedule);document.removeEventListener('scroll',schedule,true);document.removeEventListener('visibilitychange',schedule);};
+ window.addEventListener('resize',schedule);document.addEventListener('scroll',schedule,true);document.addEventListener('visibilitychange',onVisibility);update();
+ return()=>{stopped=true;if(timer)clearTimeout(timer);observer?.disconnect();window.removeEventListener('resize',schedule);document.removeEventListener('scroll',schedule,true);document.removeEventListener('visibilitychange',onVisibility);};
  },[!!preferences,preferences?.aquarium.enabled,Instrument]);
  if(!preferences||(!Instrument&&!preferences.aquarium.enabled)||!surface)return null;
  const {region,host:backgroundHost}=surface;
- return <div data-whale-trail-surface={region.mode} style={{position:'fixed',left:region.left,top:region.top,width:region.width,height:region.height,pointerEvents:'none',userSelect:'none',overflow:'hidden',clipPath:cutout(region),opacity:1,zIndex:0,borderRadius:region.mode==='composer'?12:0}}><Background preferences={preferences} mode={region.mode} region={region} backgroundHost={backgroundHost}/>{Instrument&&<Instrument preferences={preferences}/>}</div>;
+ return <div data-whale-trail-surface={region.mode} style={{containerType:'inline-size',position:'fixed',left:region.left,top:region.top,width:region.width,height:region.height,pointerEvents:'none',userSelect:'none',overflow:'hidden',clipPath:cutout(region),opacity:1,zIndex:0,borderRadius:region.mode==='composer'?12:0}}><Background preferences={preferences} mode={region.mode} region={region} backgroundHost={backgroundHost}/>{Instrument&&<Instrument preferences={preferences}/>}</div>;
 }

@@ -1,3 +1,4 @@
+import type {WeatherMode,WeatherKind} from "./weather.ts";
 import {getEncounters} from '../symbiosis.ts';
 import {SHOP_ITEMS} from '../shop-catalog.ts';
 import type {Inhabitant} from './ecosystem.ts';
@@ -6,6 +7,9 @@ import {anchorFor,type Anchor} from './reef-layout.ts';
 import type {TimeOfDay} from '../collection.ts';
 
 export interface PixelTankOptions {
+  weather?:WeatherMode;
+  onWeather?:(id:WeatherKind)=>void;
+  isVisible?:()=>boolean;
   lighting?:TimeOfDay;
   revisit?:boolean;
   replay?:string;

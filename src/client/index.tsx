@@ -12,6 +12,9 @@ import {Aquarium} from './Aquarium.tsx';
 import {en,zh} from './locales.ts';
 import {PixelInstrument,type InstrumentTab} from './PixelInstrument.tsx';
 import type {EconomyView} from '../economy.ts';
+import {WatchButton} from './WaterControls.tsx';
+import seasons from './seasons.css';
+import journal from './journal.css';
 import style from './style.css';
 import guideStyle from './voyage.css';
 import habitatStyle from './habitat.css';
@@ -29,16 +32,18 @@ export const inject=['slots','locale','remote'];
 export async function apply(base:Context):Promise<void>{const ctx=base as ClientContext;const unmount=await ctx.remote.$mount(TYPERT_REMOTE);ctx.effect(()=>unmount,'whale-trail: RPC contribution');ctx.plugin({name:'whale-trail-surface',inject:['slots','locale','remote','remote.whaleTrail'],apply:install});}
 const OpenInstrument=createContext<(tab:InstrumentTab)=>void>(()=>{});
 interface PagePreferences extends Preferences {
-  economy?:EconomyView;badgeCount?:number;profileId?:string;revisit?:boolean;starter?:boolean;
+  economy?:EconomyView;badgeCount?:number;profileId?:string;revisit?:boolean;starter?:boolean;timezone?:string;
 }
 function displayPreferences(data:Snapshot):PagePreferences {
- return {...data.preferences,economy:data.economy,badgeCount:data.earned.length,starter:readyToStart(data),revisit:data.earned.some(b=>b.id==="exploration.revisit.3"),profileId:data.profileId};
+ return {...data.preferences,timezone:data.timezone,economy:data.economy,badgeCount:data.earned.length,starter:readyToStart(data),revisit:data.earned.some(b=>b.id==="exploration.revisit.3"),profileId:data.profileId};
 }
 function AquariumBackground({preferences,mode,region,backgroundHost}:{preferences:PagePreferences;region?:SurfaceRegion;backgroundHost?:HTMLElement;mode:'full'|'composer'|'preview'}){
- return <Aquarium variant="pixel" revisit={preferences.revisit} onEncounter={id=>rememberEncounter(id,preferences.profileId)} equipped={preferences.economy?.equipped} preferences={preferences.aquarium} mode={mode} region={region} backgroundHost={backgroundHost}/>;
+ const english=!(document.documentElement.lang||navigator.language).startsWith('zh');
+ return <><Aquarium timezone={preferences.timezone} profile={preferences.profileId} variant="pixel" revisit={preferences.revisit} onEncounter={id=>rememberEncounter(id,preferences.profileId)} equipped={preferences.economy?.equipped} preferences={preferences.aquarium} mode={mode} region={region} backgroundHost={backgroundHost}/>
+  {mode==='full'&&preferences.aquarium.enabled&&<WatchButton home english={english} profile={preferences.profileId} timezone={preferences.timezone} tank={preferences.aquarium} equipped={preferences.economy?.equipped} revisit={preferences.revisit}/>}</>;
 }
 function install(base:Context):void{const ctx=base as ClientContext;
- const css=document.createElement('style');css.textContent=[style,habitatStyle,guideStyle].join('\n');css.dataset.whaleTrail='';document.head.append(css);ctx.effect(()=>()=>css.remove(),'whale-trail: stylesheet');
+ const css=document.createElement('style');css.textContent=[style,habitatStyle,guideStyle,seasons,journal].join('\n');css.dataset.whaleTrail='';document.head.append(css);ctx.effect(()=>()=>css.remove(),'whale-trail: stylesheet');
  const api=createClientApi(request=>ctx.remote.whaleTrail.request(request),data=>publishPreferences(displayPreferences(data)));
  const preferencesStore=createPreferencesStore(async()=>displayPreferences(await api.snapshot()));
  function InstrumentSurface({preferences}:{preferences:PagePreferences}){

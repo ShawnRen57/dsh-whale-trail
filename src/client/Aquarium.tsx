@@ -10,13 +10,29 @@ import {MARINE_ATLASES, PET_ATLASES, HABITAT_ART} from './panorama-art.ts';
 import lagoonPoster from '../vivarium/lagoon.webp';
 import {waterPoster} from '../pixel/shop-setting.ts';
 import {pixelCompanionPainter, pixelCompanionSheet, pixelKittenSheet} from '../pixel/companion-art.ts';
-import type {Vivarium} from '../vivarium/scene.ts';
+import type {AquariumPlayback as Vivarium} from '../pixel/scene.ts';
+import {wallClock} from './seasons.ts';
 import type {AquariumView} from './study-choice.ts';
 import {Companion} from './Companion.tsx';
 import {attachComposerWater} from './composer-water.ts';
 import type {SurfaceRegion} from './platform.tsx';
 
+import {useSeaSettings,useSeason} from './sea-settings.ts';
+import {seasonPainter} from './season-painter.ts';
+import {cueMemory,lifeObservation} from './memory-motion.ts';
+import {rememberObservation} from './encounters.ts';
+import type {WeatherKind,WeatherMode} from '../pixel/weather.ts';
+import type {FestivalKind} from '../pixel/festivals.ts';
+
 export interface AquariumProps {
+  profile?:string;
+  timezone?:string;
+  memory?:string;
+  weather?:WeatherMode;
+  festival?:FestivalKind|'none';
+  festivalPreview?:boolean;
+  pure?:boolean;
+  frozen?:boolean;
   preferences: AquariumPreferences;
   revisit?: boolean;
   replay?: string;
@@ -68,7 +84,19 @@ function companionPainter(button: HTMLButtonElement) {
   };
 }
 
-export function Aquarium({preferences, revisit, replay, onEncounter, mode, className, region, backgroundHost, study = false, variant = study ? 'spatial' : 'illustration', equipped = []}: AquariumProps) {
+export function Aquarium({profile,timezone,memory,weather:override,festival:feature,festivalPreview,pure:bare,frozen,preferences, revisit, replay, onEncounter, mode, className, region, backgroundHost, study = false, variant = study ? 'spatial' : 'illustration', equipped = []}: AquariumProps) {
+  const [local]=useSeaSettings(profile);
+  const recording=variant==='pixel'&&!memory&&!replay&&!!onEncounter;
+  const season=useSeason(timezone,recording&&local.seasonal&&!feature);
+  const [type,id]=memory?.split(':')??[];
+  const weather:WeatherMode=type==='weather'?id as WeatherKind:override??(recording?local.weather:'off');
+  const festival=type==='festival'?id as FestivalKind:feature==='none'?undefined:feature??season;
+  const pure=variant==='pixel'&&!memory&&!replay&&(bare??(recording&&local.pure));
+  const mural=useRef<HTMLCanvasElement>(null);
+  const pause=useRef(frozen);
+  pause.current=frozen;
+  const sync=useRef<()=>void>();
+  useEffect(()=>{sync.current?.();},[frozen]);
   const sample = variant !== 'illustration';
   const backdrop = variant === 'pixel' ? waterPoster(equipped) : sample ? lagoonPoster : HABITAT_ART;
   const observe=useRef(onEncounter);
@@ -101,6 +129,15 @@ export function Aquarium({preferences, revisit, replay, onEncounter, mode, class
 
     const pets = new Map<string, HTMLImageElement>();
     const updatePet = variant === 'pixel' ? pixelCompanionPainter(button, () => pets.get('pixel'), () => pets.get('kitten')) : companionPainter(button);
+    const festive=festival&&mural.current?seasonPainter(mural.current,festival,timezone,!!memory||!!festivalPreview):undefined;
+    const festivalId=festival&&recording&&!feature?'festival:'+festival+':'+wallClock(timezone).getFullYear():undefined;
+    const outfit=()=>festival??(tankCanvas?.dataset.tankWeather==='snow'?'snow' as const:undefined);
+    const observed=new Set<string>();
+    function note(value?:string){
+      if(!recording||!value||observed.has(value))return;
+      observed.add(value);rememberObservation(value,profile);
+    }
+    let shownSeconds=0, triggered=false;
     const media = view.matchMedia?.('(prefers-reduced-motion: reduce)');
     let systemReduced = media?.matches ?? false;
     const reduced = () => preferences.reducedMotion || systemReduced;
@@ -119,13 +156,18 @@ export function Aquarium({preferences, revisit, replay, onEncounter, mode, class
           heldFrame.current?.remove();heldFrame.current=undefined;
         }
       } else if(ocean) painter?.draw(width, height, ocean, reduced());
-      if (petState.current) updatePet(petState.current);
+      if(festive){festive(width,height,shownSeconds,reduced());note(festivalId);}
+      if (petState.current&&!pure) {
+        updatePet(petState.current,outfit());
+        if(pets.has('kitten'))note(lifeObservation(petState.current));
+      }
     }
     function tick(now: number) {
       raf = 0;
-      if (paused() || reduced()) return;
+      if (paused() || reduced() || pause.current) return;
       const elapsed = last === undefined ? 0 : Math.min(100, now - last);
       last = now;
+      shownSeconds+=elapsed*.001;
       if (vivarium) vivarium.advance(elapsed * .001 * preferences.speed, elapsed * .001);
       else if(ocean) advanceOcean(ocean, elapsed * preferences.speed);
       if (petState.current) advanceCompanion(petState.current, elapsed, width, height);
@@ -139,10 +181,12 @@ export function Aquarium({preferences, revisit, replay, onEncounter, mode, class
     }
     function syncPlayback() {
       stop();
+      if(paused()||pause.current)vivarium?.suspend?.();
       if (!loaded || paused()) return;
       render();
-      if (!reduced()) raf = view!.requestAnimationFrame(tick);
+      if (!reduced()&&!pause.current) raf = view!.requestAnimationFrame(tick);
     }
+    sync.current=syncPlayback;
     function resize() {
       const rect = element!.getBoundingClientRect();
       // A minimized or transitioning host can report a temporary 1px surface.
@@ -160,9 +204,12 @@ export function Aquarium({preferences, revisit, replay, onEncounter, mode, class
       if (element!.width !== pixelsW) element!.width = pixelsW;
       if (element!.height !== pixelsH) element!.height = pixelsH;
       if (vivarium) vivarium.resize(width, height);
-      if (!replay) {
+      if (!replay&&!pure) {
         if(!petState.current) petState.current=createCompanion(width,height,91,variant==='pixel');
         else advanceCompanion(petState.current,0,width,height,reduced());
+        if(!triggered&&(type==='life'||festival==='winter-solstice')){
+          cueMemory(petState.current,type==='life'?memory!:festival!,reduced());triggered=true;
+        }
       }
       if (firstSize && loaded) syncPlayback();
       else render();
@@ -179,7 +226,9 @@ export function Aquarium({preferences, revisit, replay, onEncounter, mode, class
     };
     // The collection dialog is portaled directly into body. Freeze the scene behind its preview.
     const syncOcclusion = () => {
-      const covered = !!doc.querySelector('.wt-overlay');
+      const outer=element?.closest('.wt-overlay');
+      const layers=doc.querySelectorAll('.wt-overlay');
+      const covered=!!layers.length&&layers[layers.length-1]!==outer;
       if (covered !== occluded) {
         occluded = covered;
         syncPlayback();
@@ -188,10 +237,10 @@ export function Aquarium({preferences, revisit, replay, onEncounter, mode, class
     const detachComposer = mode === 'full' && variant === 'pixel' && backgroundHost
       ? attachComposerWater(backgroundHost, () => loaded && !!vivarium?.typingBubble && !paused() && !reduced(), (x,y) => {
           const rect = latestRegion.current ?? element.getBoundingClientRect();
-          vivarium?.typingBubble?.((x-rect.left)/rect.width,(y-rect.top)/rect.height);
+          vivarium?.typingBubble?.((x-rect.left)/rect.width,(y-rect.top)/rect.height*(pure ? .928 : 1));
         })
       : undefined;
-    const modalObserver = mode === 'full' && view.MutationObserver ? new view.MutationObserver(syncOcclusion) : undefined;
+    const modalObserver = (mode === 'full'||!!element.closest?.('.wt-overlay')) && view.MutationObserver ? new view.MutationObserver(syncOcclusion) : undefined;
     if (modalObserver) {
       modalObserver.observe(doc.body, {childList: true});
       syncOcclusion();
@@ -206,7 +255,7 @@ export function Aquarium({preferences, revisit, replay, onEncounter, mode, class
 
     let down: {x: number; y: number; id: number} | undefined;
     const point = (event: PointerEvent) => {
-      if (!loaded || paused() || reduced()) return;
+      if (!loaded || paused() || reduced() || pause.current) return;
       const rect = latestRegion.current ?? element.getBoundingClientRect();
       return mapSceneClick(event.target, event.clientX, event.clientY, rect, mode === 'preview' ? element.closest('.wt-aquarium-stage') : null);
     };
@@ -219,7 +268,7 @@ export function Aquarium({preferences, revisit, replay, onEncounter, mode, class
       if (!prev || prev.id !== e.pointerId || Math.hypot(e.clientX - prev.x, e.clientY - prev.y) > 6) return;
       const p = point(e);
       if (!p) return;
-      if (vivarium) vivarium.feed(p.x, p.y);
+      if (vivarium) vivarium.feed(p.x, p.y*(pure && latestRegion.current ? .928 : 1));
       else if(ocean) attractFish(ocean, p.x, p.y);
       if (petState.current) sendCompanion(petState.current, p.x * width);
     };
@@ -251,11 +300,11 @@ export function Aquarium({preferences, revisit, replay, onEncounter, mode, class
     });
     // Keep a reference to the decoded companion sheets while the scene is mounted.
     const companionSheets = variant === 'pixel' ? {pixel:{src:pixelCompanionSheet},kitten:{src:pixelKittenSheet}} : PET_ATLASES;
-    const petAssets = Promise.all((replay?[]:Object.entries(companionSheets)).map(async ([id, a]) => {
+    const petAssets = Promise.all((replay||pure?[]:Object.entries(companionSheets)).map(async ([id, a]) => {
       const img = await load(a.src);
       if (!disposed) {
         pets.set(id, img);
-        if (variant === 'pixel' && petState.current && loaded && !paused()) updatePet(petState.current);
+        if (variant === 'pixel' && petState.current && loaded && !paused()) updatePet(petState.current,outfit());
       }
     })).catch(error => { if (!disposed) console.warn('[whale-trail] companion unavailable', error); });
     async function startIllustration() {
@@ -300,7 +349,9 @@ export function Aquarium({preferences, revisit, replay, onEncounter, mode, class
           tankCanvas.style.cssText = 'position:absolute;inset:0;display:block;width:100%;height:100%;visibility:hidden';
           pane.prepend(tankCanvas);
           vivarium = createTank(tankCanvas, preferences.selected, preferences.density, render, equipped, {
-            lighting:preferences.timeOfDay ?? 'auto', reducedMotion:reduced(), revisit, replay:replay?.split(':')[0],
+            lighting:preferences.timeOfDay ?? 'auto', get reducedMotion(){return reduced();}, revisit, replay:replay?.split(':')[0],
+            weather,isVisible:()=>!paused()&&!pause.current,
+            onWeather:weather==='auto'&&recording?(kind:WeatherKind)=>note('weather:'+kind):undefined,
             onEncounter:(id:string)=>observe.current?.(id),
           });
           tankCanvas.addEventListener(variant === 'pixel' ? 'contextlost' : 'webglcontextlost', fallback);
@@ -319,10 +370,11 @@ export function Aquarium({preferences, revisit, replay, onEncounter, mode, class
     } else void startIllustration();
 
     // Still water must continue to follow the wall clock without a frame loop.
-    const clockTimer=variant==='pixel'&&(!preferences.timeOfDay||preferences.timeOfDay==='auto')
-      ? view.setInterval(()=>{if(reduced())render();},60000) : undefined;
+    const clockTimer=variant==='pixel'&&(!preferences.timeOfDay||preferences.timeOfDay==='auto'||weather==='auto'||festival==='countdown')
+      ? view.setInterval(()=>{if(reduced()&&!pause.current)render();},festival==='countdown'?1000:60000) : undefined;
     return () => {
       if(clockTimer!==undefined)view.clearInterval(clockTimer);
+      sync.current=undefined;
       disposed = true;
       stop();
       observer?.disconnect();
@@ -342,22 +394,27 @@ export function Aquarium({preferences, revisit, replay, onEncounter, mode, class
       pets.clear();
       petState.current = undefined;
     };
-  }, [preferences.enabled, preferences.selected.join('\0'), equipped.join('\0'), preferences.density, preferences.speed, preferences.reducedMotion, preferences.timeOfDay, revisit, replay, mode, backgroundHost, variant]);
+  }, [profile,timezone,weather,festival,feature,festivalPreview,recording,memory,pure,preferences.enabled, preferences.selected.join('\0'), equipped.join('\0'), preferences.density, preferences.speed, preferences.reducedMotion, preferences.timeOfDay, revisit, replay, mode, backgroundHost, variant]);
 
   if (!preferences.enabled || mode === 'composer') return null;
-  const background = <>
+  const background = <div data-ocean-frame={pure?'panorama':'gallery'} style={{position:'absolute',left:0,right:0,top:0,height:pure?'107.76%':'100%',overflow:'hidden',pointerEvents:'none'}}>
     <img ref={poster} src={artUrl(backdrop)} data-vivarium-deep={variant === 'spatial' ? '' : undefined} alt="" aria-hidden="true" draggable={false} style={{position:'absolute',inset:0,width:'100%',height:'100%',pointerEvents:'none',objectFit:variant==='pixel'?'cover':undefined,objectPosition:'50% 84%',imageRendering:variant === 'pixel' ? 'pixelated' : undefined}}/>
     <canvas ref={canvas} aria-hidden="true" data-aquarium-mode={mode} style={{position:'absolute',inset:0,width:'100%',height:'100%',display:'block',pointerEvents:'none'}}/>
     {sample && <div ref={glass} hidden data-vivarium-glass="" data-aquarium-view={variant} style={{position:'absolute',inset:0,pointerEvents:'none'}}>
       {variant === 'spatial' && <><div aria-hidden="true" style={{position:'absolute',inset:0,boxShadow:'inset 0 3px 12px #06283a52'}}/>
       <div aria-hidden="true" style={{position:'absolute',inset:'89% 0 0',borderTop:'3px solid #738f91',background:'linear-gradient(172deg,#55757e38,transparent 44%),repeating-linear-gradient(98deg,transparent 0 24.8%,#41677832 25%,transparent 25.2%),linear-gradient(#92abaf,#bdcdd0 32%,#a0b9c0 90%)',boxShadow:'0 -3px 8px #12374355,inset 0 3px 1px #d2e1db'}}/></>}
     </div>}
-  </>;
-  return <div className={className} data-panorama-scene="" data-whale-replay={replay} style={{position:'absolute',inset:0,pointerEvents:'none',overflow:'hidden'}}>
+    {festival&&<canvas aria-hidden="true" data-whale-festival={festival} ref={mural} style={{position:'absolute',inset:0,width:'100%',height:'100%',imageRendering:'pixelated',pointerEvents:'none'}}/>}
+  </div>;
+  return <div data-whale-pure={pure?'true':undefined} className={className} data-panorama-scene="" data-whale-replay={replay} style={{position:'absolute',inset:0,pointerEvents:'none',overflow:'hidden'}}>
     {backgroundHost && region ? createPortal(
       <div data-whale-trail-backdrop="" aria-hidden="true" style={{position:'fixed',left:region.left,top:region.top,width:region.width,height:region.height,zIndex:-1,pointerEvents:'none',overflow:'hidden'}}>
         {background}
       </div>, backgroundHost) : background}
-    <Companion ref={pet} pixel={variant === 'pixel'} onReact={() => { if (petState.current) reactCompanion(petState.current); }}/>
+    <Companion ref={pet} pixel={variant === 'pixel'} onReact={() => { if (petState.current&&!pause.current) {
+      reactCompanion(petState.current);
+      if(recording)rememberObservation('life:react',profile);
+      sync.current?.();
+    } }}/>
   </div>;
 }

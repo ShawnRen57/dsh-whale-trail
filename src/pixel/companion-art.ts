@@ -1,3 +1,4 @@
+import {wearGift} from './keeper-gifts.ts';
 import sheet from './art/gallery-companion.webp';
 import kittenSheet from './art/keeper-kitten.webp';
 import {embraceFrame} from '../panorama/kitten.ts';
@@ -42,7 +43,8 @@ export function pixelCompanionPainter(button: HTMLButtonElement, getSheet: () =>
   const view = button.ownerDocument.defaultView;
   let lastSize = -1, lastDpr = -1, lastTile = -1, lastFacing = 0, lastTransform = '';
   let lastSheet: HTMLImageElement | undefined;
-  return (s: CompanionState) => {
+  let lastGift:string|undefined;
+  return (s: CompanionState,gift?:Parameters<typeof wearGift>[1]) => {
     const dpr = Math.max(1,view?.devicePixelRatio || 1);
     const size = Math.max(1, Math.round(s.height * tileSize / standingHeight * dpr));
     const hitWidth = Math.round(s.height * .55 * dpr), hitHeight = Math.round(s.height * dpr);
@@ -62,7 +64,7 @@ export function pixelCompanionPainter(button: HTMLButtonElement, getSheet: () =>
     const frame=hold??frameOf(s), row=hold===undefined?rows[s.action]:0, tile=row*4+frame;
     const facing = hold!==undefined && s.kitten ? s.kitten.side : s.action === 'walk' || s.action === 'run' ? s.facing : 1;
     const sheet = hold===undefined?getSheet():companionArt;
-    if (changedSize || tile !== lastTile || facing !== lastFacing || lastSheet !== sheet) {
+    if (changedSize || tile !== lastTile || facing !== lastFacing || lastSheet !== sheet || lastGift!==gift) {
       if (ctx && sheet) {
         ctx.clearRect(0, 0, size, size);
         // Shadow stays on the dry floor, even when the airborne running pose lifts both boots.
@@ -85,6 +87,7 @@ export function pixelCompanionPainter(button: HTMLButtonElement, getSheet: () =>
         const sourceX = (compact ? tile%8 : frame) * sourceSize;
         const sourceY = compact ? tileSize*4+Math.floor(tile/8)*sourceSize : row*tileSize;
         ctx.drawImage(sheet, sourceX, sourceY, sourceSize, sourceSize, 0, 0, size, size);
+        if(gift)wearGift(ctx,gift,size,row,frame,hold!==undefined);
         ctx.restore();
       }
       button.dataset.action = s.action;
@@ -92,7 +95,7 @@ export function pixelCompanionPainter(button: HTMLButtonElement, getSheet: () =>
       button.dataset.frame = String(frame);
       lastTile = tile;
       lastFacing = facing;
-      lastSheet = sheet;
+      lastSheet = sheet;lastGift=gift;
     }
     const x = (Math.round(s.x*dpr) - Math.round(hitWidth*.5)) / dpr;
     const y = (Math.round(s.footY*dpr) - hitHeight) / dpr;

@@ -5,11 +5,17 @@ import {createEcosystem, type Inhabitant} from './ecosystem.ts';
 
 import {createEncounters,type PixelTankOptions} from './encounters.ts';
 export type {PixelTankOptions} from './encounters.ts';
+import {createWeather} from './weather.ts';
 import {createTypingWater} from './typing-water.ts';
 
 const maxOutputPixels = 2048 * 2048;
 
-export function createPixelTank(canvas: HTMLCanvasElement, selected: readonly string[], density: number, render?:()=>void, equipped:readonly string[]=[],options:PixelTankOptions={}): Vivarium {
+/** The spatial study has no independent observation clock to suspend. */
+export interface AquariumPlayback extends Vivarium {
+  suspend?():void;
+}
+
+export function createPixelTank(canvas: HTMLCanvasElement, selected: readonly string[], density: number, render?:()=>void, equipped:readonly string[]=[],options:PixelTankOptions={}): AquariumPlayback {
   const ctx = canvas.getContext('2d', {alpha: false});
   if (!ctx) throw Error('Canvas 2D is unavailable');
   const doc = canvas.ownerDocument;
@@ -17,6 +23,7 @@ export function createPixelTank(canvas: HTMLCanvasElement, selected: readonly st
   const motion=createEcosystem(selected,density);
   const encounters=createEncounters(motion.residents,selected,equipped,options);
   const {camera}=encounters;
+  const weather=createWeather(doc,options,encounters.residents,motion.projectedWidth);
   const scenery = createScenery(doc,equipped,options.lighting);
   // Reorder only the paint list. The simulation keeps stable neighbours across frames.
   const paint=encounters.residents.slice();
@@ -31,7 +38,8 @@ export function createPixelTank(canvas: HTMLCanvasElement, selected: readonly st
     // Perspective is expressed through projected width, softened colour in distant water and occlusion.
     const width=motion.projectedWidth(p,w,h);
     const liftFromBubbles = p.anchored || p.z < .38 || p.width > .13 ? 0 : typingWater.lift(p.x,p.y,w/h);
-    const x=p.x*w, y=(p.y - liftFromBubbles*.009)*h;
+    const current=weather.pose(p,w/h);
+    const x=(p.x+(current?.x??0))*w, y=(p.y+(current?.y??0) - liftFromBubbles*.009)*h;
     const height=p.anchored ? width*getResidentAspect(p.kind) : 0;
     const lift=p.anchored ? height*.5 : 0;
     ctx!.save();
@@ -47,7 +55,7 @@ export function createPixelTank(canvas: HTMLCanvasElement, selected: readonly st
       }
     }
     ctx!.globalAlpha=.56+.44*p.z;
-    residents!.draw(ctx!,p.kind,x,y-lift+height*(1-p.exposed),width,p.phase,p.facing,p.tilt - p.facing*liftFromBubbles*.045, camera.scale>1);
+    residents!.draw(ctx!,p.kind,x,y-lift+height*(1-p.exposed),width,p.phase,p.facing,p.tilt + (current?.bank??0) - p.facing*liftFromBubbles*.045, camera.scale>1);
     ctx!.restore();
   }
   function drawFood() {
@@ -101,6 +109,7 @@ export function createPixelTank(canvas: HTMLCanvasElement, selected: readonly st
       motion.advance(dt,w/h,screenSeconds);
       encounters.update(motion.time,dt,screenSeconds,w/h,motion.food.age);
       typingWater.advance(screenSeconds,w/h);
+      weather.advance(screenSeconds,motion.food.age);
     },
     draw() {
       if (!ready || !residents || !w || !h) return;
@@ -109,6 +118,8 @@ export function createPixelTank(canvas: HTMLCanvasElement, selected: readonly st
       ctx.translate(-camera.x*w,-camera.y*h);
       scenery.back(ctx, w, h, motion.time);
       if(canvas.dataset.tankLight!==scenery.light.period)canvas.dataset.tankLight=scenery.light.period;
+      weather.back(ctx,w,h,scenery.light.period);
+      if(canvas.dataset.tankWeather!==weather.kind)canvas.dataset.tankWeather=weather.kind;
       paint.sort((a,b)=>a.z-b.z);
       let i=0;
       while(i<paint.length&&paint[i].z<.385)drawResident(paint[i++]);
@@ -119,18 +130,22 @@ export function createPixelTank(canvas: HTMLCanvasElement, selected: readonly st
       scenery.front(ctx,w,h,motion.time);
       for(;i<paint.length;i++)drawResident(paint[i]);
       scenery.glass(ctx,w);
+      weather.front(ctx,w,h);
       encounters.draw(ctx,w,h,motion.time);
       typingWater.draw(ctx,w,h);
       drawFood();
       if(camera.scale===1)scenery.frame(ctx,w,h);
       ctx.restore();
     },
+    suspend:weather.suspend,
     typingBubble(x,y) { typingWater.release(x,y); },
     feed(x,y) { if(w && h) motion.feed(camera.x+x/camera.scale,camera.y+y/camera.scale,w/h); },
     dispose() {
       disposed = true;ready=false;
       residents?.dispose();
       scenery.dispose();
+      weather.dispose();
+      delete canvas.dataset.tankWeather;
       delete canvas.dataset.panoramaRenderer;
       delete canvas.dataset.tankLight;
     },

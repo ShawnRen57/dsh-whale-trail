@@ -282,8 +282,9 @@ test('an observed encounter can be replayed without changing the tank, or counti
  const ui=await mount(t,React.createElement(AquariumEditor,{preferences:s.preferences,collection:s.collection,profileId:'local-reef',onSave:async p=>writes.push(p)}));
  const key='whale-trail.encounters.v1.local-reef';
  await act(async()=>{window.localStorage.setItem(key,'home');window.dispatchEvent(new window.Event('storage'));});
- await ui.click([...document.querySelectorAll('.wt-habitat-tabs button')].find(b=>b.textContent.includes('共栖图鉴')));
- assert.equal(document.querySelectorAll('[data-encounter]').length,20);
+ await ui.click([...document.querySelectorAll('.wt-habitat-tabs button')].find(b=>b.textContent.includes('观察手册')));
+ assert.equal(document.querySelectorAll('[data-encounter]').length,19);
+ assert.equal(document.querySelector('[data-encounter="return"]'),null);
  assert.equal(document.querySelectorAll('[data-seen=true]').length,1);
  await ui.click(ui.button('回看 · 小丑鱼回家'));
  assert.ok(document.querySelector('.wt-trial-scene canvas'));

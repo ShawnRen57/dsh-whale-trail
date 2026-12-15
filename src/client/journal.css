@@ -1,0 +1,70 @@
+/* The notebook uses Harness' surface and typography, and the aquarium's pixel plates. */
+.wt-panel .wt-journal-sr {
+  position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap;
+}
+.wt-panel .wt-build {
+  display:inline-block;margin-right:10px;color:var(--dsw-alias-label-secondary,#456775);
+  font:600 10.5px/1.5 ui-monospace,monospace;
+}
+.wt-panel .wt-calendar {
+  --wt-line:var(--dsw-alias-border-primary,#d9e4e4);
+  --wt-sub:var(--dsw-alias-label-secondary,#4c646c);
+  --wt-shallow:color-mix(in srgb,#45a99d 10%,transparent);
+}
+.wt-calendar .wt-section-heading {gap:6px;flex-wrap:wrap}
+.wt-calendar .wt-section-heading time {font:11px/1.5 ui-monospace,monospace;color:var(--wt-sub)}
+.wt-calendar .wt-calendar-years {display:flex;flex-direction:column}
+.wt-calendar .wt-family {margin:16px 0 4px}
+.wt-calendar [hidden]{display:none!important}
+.wt-calendar p[role=status]{font-size:12px;color:var(--wt-sub);margin:16px 0 24px}
+.wt-calendar .wt-earned-date {color:var(--wt-sub);display:block;font-size:11px}
+.wt-panel .wt-calendar .wt-extend {margin:8px 0;font:inherit;color:var(--wt-sub);font-size:12px}
+.wt-panel .wt-journal-filters {
+  display:flex;align-items:center;gap:2px 8px;flex-wrap:wrap;position:relative;
+  border-bottom:1px solid var(--wt-line);padding-bottom:2px;
+}
+.wt-panel :is(.wt-journal,.wt-calendar) .wt-journal-filters button {
+  padding:7px 6px 8px;border:0;background:none;border-radius:0;
+  line-height:1.3;font-size:12px;color:var(--wt-sub);white-space:nowrap;
+  box-shadow:none;
+}
+.wt-panel .wt-journal-filters small {
+  display:inline-block;margin-left:5px;font-size:10.5px;font-variant-numeric:tabular-nums;
+}
+.wt-panel :is(.wt-journal,.wt-calendar) .wt-journal-filters button[aria-pressed=true] {
+  color:inherit;font-weight:600;box-shadow:0 3px 0 -1px #39a193;
+}
+.wt-panel .wt-journal-filters button:hover {background:var(--wt-shallow)}
+.wt-panel .wt-calendar button:focus-visible,.wt-calendar .wt-card:focus-visible {
+  outline:2px solid #26a797;outline-offset:1px
+}
+.wt-journal .wt-encounter-grid article {
+  border-color:var(--wt-line);overflow-wrap:anywhere;padding:9px;align-items:center;
+}
+.wt-journal .wt-encounter-grid article>div:nth-child(2)>div {
+  flex-wrap:wrap;gap:3px;line-height:1.45;font-variant-numeric:tabular-nums;
+}
+.wt-journal .wt-encounter-grid article>div:nth-child(2)>small {
+  display:block;margin:3px 0;line-height:1.4;
+}
+.wt-journal .wt-encounter-grid article[data-seen=true] {background:var(--wt-shallow)}
+.wt-journal .wt-encounter-grid article[data-seen=true]:not([data-active=true]) {border-color:transparent}
+.wt-panel .wt-journal .wt-encounter-grid article button {
+  border:0;padding:4px 6px;color:var(--wt-link);background:transparent;font-weight:600;white-space:nowrap;
+}
+.wt-panel .wt-journal .wt-encounter-grid article button:hover {background:var(--wt-shallow)}
+.wt-pair.wt-postcard {position:relative;isolation:isolate;background:#123552;image-rendering:pixelated}
+.wt-postcard canvas {width:100%;height:100%;position:absolute;inset:0;image-rendering:pixelated}
+.wt-postcard [data-shop-portrait] {opacity:.9}
+.wt-postcard[data-night=true] [data-shop-portrait]{opacity:.52}
+.wt-life-sprite {position:relative;width:60px;height:60px;image-rendering:pixelated;background-repeat:no-repeat}
+.wt-life-sprite[data-cat=true]{width:94px;height:47px}
+@media (max-width:460px) {
+  .wt-panel .wt-journal-filters {gap:3px}
+  .wt-panel :is(.wt-journal,.wt-calendar) .wt-journal-filters button {padding:6px 4px}
+  .wt-pair.wt-postcard {height:48px}
+  .wt-life-sprite {width:48px;height:48px}
+  .wt-life-sprite[data-cat=true]{width:76px;height:38px}
+}
+.wt-habitat-bar>.wt-window-options {order:1;flex:1 1 100%}
+.wt-habitat-bar .wt-editor-controls {order:2}

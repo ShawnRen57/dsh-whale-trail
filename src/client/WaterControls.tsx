@@ -1,0 +1,147 @@
+import {useEffect,useRef,useState} from 'react';
+import {createPortal} from 'react-dom';
+import type {Snapshot} from './BadgeDialog.tsx';
+import type {Settings} from './habitat.ts';
+import type {TimeOfDay} from '../collection.ts';
+import {Aquarium} from './Aquarium.tsx';
+import {useModalLayer} from './platform.tsx';
+import {useSeaSettings,useSeason} from './sea-settings.ts';
+import type {WeatherMode} from '../pixel/weather.ts';
+import type {FestivalKind} from '../pixel/festivals.ts';
+import {skies,festivals} from './seasons.ts';
+import {oceanPhoto} from './ocean-photo.ts';
+
+interface Pane {
+  profile?:string;
+  timezone?:string;
+  english?:boolean;
+  tank:Settings;
+  equipped?:readonly string[];
+  revisit?:boolean;
+  data?:Snapshot;
+}
+function Sky({english,value,select}:{english?:boolean;value:WeatherMode;select:(m:WeatherMode)=>void}){
+  const label=english?'Weather':'天气';
+  return <label>{label}<select aria-label={label} value={value} onChange={e=>select(e.target.value as WeatherMode)}>
+    {Object.entries(skies).map(([key,name])=><option key={key} value={key}>{name[english?1:0]}</option>)}
+  </select></label>;
+}
+const marks={
+  watch:'M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5M7 12c3-5 7-5 10 0-3 5-7 5-10 0ZM12 12h.1',
+  close:'M5 5l14 14M5 19 19 5',pause:'M8 5v14M16 5v14',play:'M6 4v16l13-8Z',
+  photo:'M3 7h4l2-3h6l2 3h4v13H3ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+  wave:'M3 8q2-3 6 0t6 0 6 0M3 13q2-3 6 0t6 0 6 0M3 18q2-3 6 0t6 0 6 0',
+  tune:'M4 6h8m4 0h4M4 12h3m4 0h9M4 18h9m4 0h3M12 4v4m-5 2v4m6 2v4'
+};
+function Icon({kind}:{kind:keyof typeof marks}){
+  return <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={marks[kind]}/></svg>;
+}
+export function WaterControls(props:Pane){
+  const [config,patch]=useSeaSettings(props.profile);
+  const en=props.english;
+  return <>
+    <Sky english={en} value={config.weather} select={weather=>patch({weather})}/>
+    <WatchButton {...props}/>
+    <div className="wt-window-options">
+      <label><input type="checkbox" checked={config.pure} onChange={e=>patch({pure:e.target.checked})}/>{en?'Water only · hide floor and companions':'纯水景 · 隐藏地面和伙伴'}</label>
+      <label><input type="checkbox" checked={config.seasonal} onChange={e=>patch({seasonal:e.target.checked})}/>{en?'Seasonal scenes':'节日场景'}</label>
+    </div>
+  </>;
+}
+export function WatchButton(props:Pane&{home?:boolean}){
+  const [watching,set]=useState(false);
+  const title=props.english?'View aquarium':'沉浸观赏';
+  return <>
+    <button type="button" className={props.home?'wt-watch-home':'wt-watch-open'} aria-label={title} title={title} onClick={()=>set(true)}>
+      <Icon kind="watch"/><span>{title}</span>
+    </button>
+    {watching&&createPortal(<Watching {...props} onClose={()=>set(false)}/>,document.body)}
+  </>;
+}
+
+function Watching({tank,equipped,profile,data,timezone,revisit,english:en,onClose}:Pane&{onClose:()=>void}){
+  const panel=useRef<HTMLDivElement>(null);
+  const stage=useRef<HTMLDivElement>(null);
+  const [settings]=useSeaSettings(profile);
+  const zone=timezone??data?.timezone;
+  const [preset,setPreset]=useState('');
+  const scene=tank.presets?.find(p=>p.id===preset);
+  const [light,setLight]=useState<TimeOfDay>(tank.timeOfDay??'auto');
+  const [weather,setWeather]=useState(settings.weather);
+  const [festival,setFestival]=useState<FestivalKind|'none'|'today'>(settings.seasonal?'today':'none');
+  const today=useSeason(zone,festival==='today');
+  const [pure,setPure]=useState(settings.pure);
+  const [held,setHeld]=useState(false);
+  const [options,setOptions]=useState(false);
+  const [hud,show]=useState(true);
+  const [notice,announce]=useState('');
+  const [pulse,touch]=useState(0);
+  const t=(zh:string,english:string)=>en?english:zh;
+  useModalLayer(panel,true,onClose);
+  const lastShown=useRef(0);
+  const wake=()=>{
+    const now=Date.now();
+    if(now-lastShown.current>400||!hud){lastShown.current=now;show(true);touch(x=>x+1);}
+  };
+  useEffect(()=>{
+    if(options||notice||held)return;
+    const id=window.setTimeout(()=>show(false),3450);
+    return ()=>window.clearTimeout(id);
+  },[pulse,options,notice,held]);
+  useEffect(()=>{
+    if(!notice)return;
+    const timer=window.setTimeout(()=>announce(''),2400);
+    return ()=>window.clearTimeout(timer);
+  },[notice]);
+  async function photo(){
+    try{await oceanPhoto(stage.current!);announce(t('已生成水族馆 PNG','Aquarium PNG ready'));}
+    catch{announce(t('画面准备中，请稍后再试','Please wait for the water to load'));}
+  }
+  const lighting:Record<TimeOfDay,string>={auto:t('跟随时间','Automatic'),dawn:t('晨曦','Dawn'),day:t('白昼','Day'),dusk:t('黄昏','Dusk'),night:t('夜晚','Night')};
+  const exit=t('退出观赏','Exit viewer');
+  const current=scene??tank;
+  const effect=festival==='today'?today:festival==='none'?undefined:festival;
+  const pause=held?t('继续播放','Resume'):t('暂停画面','Pause');
+  const snap=t('保存高清图片','Save PNG');
+  const label=t('调整布景','Scene options');
+  return <div className="wt-overlay wt-watch" role="dialog" aria-label={t('沉浸观赏','View aquarium')} aria-modal="true" ref={panel}
+    data-quiet={hud||options||held?'false':'true'} onPointerMove={wake} onPointerDown={wake} onKeyDown={wake}
+    onFocusCapture={wake}>
+    <div className="wt-aquarium-stage wt-watch-water" ref={stage}>
+      <Aquarium variant="pixel" mode="preview" preferences={{...current,timeOfDay:light,enabled:true,color:tank.color}}
+        equipped={scene?.equipped??equipped} revisit={revisit} pure={pure} frozen={held}
+        timezone={zone} weather={weather} festival={effect??'none'} festivalPreview={festival!=='today'&&festival!=='none'}/>
+    </div>
+    <div className="wt-wake wt-watch-title">
+      <span>WHALE TRAIL</span><strong>{scene?.name??t('我的鱼缸','My aquarium')}</strong>
+    </div>
+    <button type="button" className="wt-wake wt-watch-exit" title={exit+' (Esc)'} aria-label={exit} onClick={onClose}><Icon kind="close"/><span>Esc</span></button>
+    <div className="wt-wake wt-watch-base">
+      {notice&&<output>{notice}</output>}
+      {options&&<div className="wt-watch-options">
+        <h2>{label}<button type="button" onClick={()=>setOptions(false)} aria-label={t('收起面板','Close options')}><Icon kind="close"/></button></h2>
+        <label>{t('布景','Scene')}<select value={preset} onChange={e=>{
+          const next=tank.presets?.find(p=>p.id===e.target.value);setPreset(e.target.value);setLight((next??tank).timeOfDay??'auto');
+        }}><option value="">{t('我的鱼缸','My aquarium')}</option>
+          {tank.presets?.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
+        </select></label>
+        <label>{t('光照','Lighting')}<select value={light} onChange={e=>setLight(e.target.value as TimeOfDay)}>
+          {Object.entries(lighting).map(([id,text])=><option key={id} value={id}>{text}</option>)}
+        </select></label>
+        <Sky english={en} value={weather} select={setWeather}/>
+        <label>{t('节日预览','Festivals')}<select value={festival} onChange={e=>setFestival(e.target.value as typeof festival)}>
+          <option value="today">{t('跟随日历','Calendar')}</option>
+          <option value="none">{t('关闭','Off')}</option>
+          {Object.entries(festivals).map(([key,name])=><option key={key} value={key}>{name[en?1:0]}{key==='countdown'?t(' · 倒计时演示',' · Demo'):''}</option>)}
+        </select></label>
+        <p>{t('仅本次观赏生效，不改变鱼缸和收藏。','Temporary preview. Your aquarium and journal stay unchanged.')}</p>
+      </div>}
+      <div className="wt-watch-bar">
+        <button type="button" title={label} aria-label={label} aria-expanded={options} onClick={()=>setOptions(!options)}><Icon kind="tune"/><span>{t('布景','Scene')}</span></button>
+        <button type="button" title={t('隐藏地面和伙伴','Hide the gallery floor and companions')} aria-pressed={pure} onClick={()=>setPure(!pure)}><Icon kind="wave"/>{t('纯水景','Water only')}</button>
+        <button type="button" title={pause} aria-label={pause} aria-pressed={held} onClick={()=>setHeld(!held)}><Icon kind={held?'play':'pause'}/></button>
+        <button type="button" title={snap} aria-label={snap} onClick={photo}><Icon kind="photo"/><span>{t('拍照','Save')}</span></button>
+      </div>
+    </div>
+  </div>;
+}

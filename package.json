@@ -1,6 +1,6 @@
 {
   "name": "dsh-whale-trail",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "description": "Whale Trail · 鲸迹 — local achievements, a collectible pixel aquarium and an ocean shop for DeepSeek Harness",
   "type": "module",
   "license": "SEE LICENSE IN LICENSING.md",
@@ -31,6 +31,7 @@
     "cordis.patch.yml",
     "screenshots.json",
     "docs/images/v31-*",
+    "docs/images/v32-viewer.jpg",
     "docs/images/whale-trail-logo.png",
     "docs/images/ocean-aquarium.png",
     "docs/images/badges-regular.webp",

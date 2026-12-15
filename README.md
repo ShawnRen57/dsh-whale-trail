@@ -8,7 +8,7 @@
 
 [![源码许可证 MIT](https://img.shields.io/badge/license-MIT-2563eb?style=flat-square)](LICENSING.md "源码采用 MIT，原创美术保留权利") [![GitHub Release 附件累计下载次数](https://img.shields.io/github/downloads/ShawnRen57/dsh-whale-trail/total?style=flat-square&label=downloads&color=0891b2)](https://github.com/ShawnRen57/dsh-whale-trail/releases "全部发行版附件的累计下载次数") [![GitHub 星数](https://img.shields.io/github/stars/ShawnRen57/dsh-whale-trail?style=flat-square&label=stars&color=b7791f)](https://github.com/ShawnRen57/dsh-whale-trail/stargazers) [![README 浏览计数](https://hits.sh/github.com/ShawnRen57/dsh-whale-trail.svg?view=total&style=flat-square&label=views&color=4f46e5)](https://hits.sh/github.com/ShawnRen57/dsh-whale-trail/ "从启用起累计的 README 计数器加载次数")
 
-**[下载 v3.1.0](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v3.1.0/dsh-whale-trail-3.1.0.tgz)** · [安装与升级](#install) · [布置水族馆](#aquarium) · [年度航海回顾](#year-at-sea) · [完整徽章图鉴](#badge-atlas)
+**[下载 v3.2.0](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v3.2.0/dsh-whale-trail-3.2.0.tgz)** · [安装与升级](#install) · [布置水族馆](#aquarium) · [四季之海](#seasons) · [年度航海回顾](#year-at-sea) · [完整徽章图鉴](#badge-atlas)
 
 </div>
 
@@ -18,7 +18,7 @@
 
 ![新对话页全景，鱼群游过输入框，鲸鱼娘和小猫站在水族馆玻璃前](docs/images/ocean-aquarium.png)
 
-**已经升级到 v3.1.0？** 先打开 **我的徽章 → 水族馆**。安家的鱼收起来也会攒金币。试着给白天和夜晚各存一套布景，去[共栖图鉴](#encounters)看看小丑鱼怎样钻进海葵，再把这一年和 Agent 相处的日子[存成一张海报](#year-at-sea)。
+**第一次看海？** 在新对话页左上角点 **[沉浸观赏](#seasons)**，挑一个有极光的夜晚，看鱼群从光带下游过。去 **我的徽章 → 水族馆 → [观察手册](#encounters)**，还能回看小丑鱼钻进海葵的那一刻。
 
 > 图中的鱼缸、金币和年度记录均为演示数据。新对话页使用模拟界面展示，实际收藏取决于你在本机的使用记录和布置。
 
@@ -100,9 +100,20 @@
 
 ![共栖图鉴近景回看「小丑鱼回家」](docs/images/v31-replay.jpg)
 
-**水族馆 → 共栖图鉴** 里有 **20 组相遇**。有的要等两种生物同游，有的需要特定陈设或徽章。试试让裂唇鱼为海鳝清理嘴角，或在获得「三日续航」后看小蓝鲸沿三点微光回游。
+**水族馆 → 观察手册** 收录了 **19 组共栖** 和 **1 段航行记忆**。试试让裂唇鱼为海鳝清理嘴角，或在获得「三日续航」后看小蓝鲸沿三点微光回游。已经见过的相遇都可以近距离回看。
 
-看到过的相遇可以点 **回看**，近距离再看一次。发现记录只保存在当前设备。全图鉴预览、商店试摆和回看都不会新增发现。
+<a id="seasons"></a>
+
+### 四季之海 · 观赏、拍照与发现
+
+![在沉浸观赏里为「水母之森」选一场极光](docs/images/v32-viewer.jpg)
+
+晚些时候再来，也许能撞见一群鲸从月光下游过。在新对话页左上角点 **沉浸观赏 → 布景**，选「夜晚」和「紫色极光」，再点 **纯水景**，就能让整扇窗只剩海水和鱼。停下鼠标，工具栏会自动隐去。点击水面投喂，暂停、拍照，按 **Esc** 回到刚才的草稿。照片只收录水族馆画面。
+
+- **想一直这样看？** 在 **我的徽章 → 水族馆 → 我的鱼缸** 设置天气、节日场景和纯水景。沉浸观赏里的调整只对当次生效。
+- **想集齐奇观？** 在自己的鱼缸选择自动天气，看看雨、雪、极光、流星雨、蓝眼泪、浮游生物潮和月光鲸群。手动切换天气、沉浸观赏、全图鉴预览、商店试摆和回看都不会新增奇观记录。
+- **想留住节日？** 冬至、圣诞、跨年夜、元旦、除夕和春节各有一幕。节日当天会自动出现，拿到对应年份的节日徽章即可回看。跨年夜看 12 月 31 日的有效使用记录。
+- **想看看日常？** 点一下鲸鱼娘，或者等小猫跳回她怀里。观察手册会记下你第一次看见这些小事的时间。
 
 <a id="shop"></a>
 
@@ -152,34 +163,36 @@
 
 ## 安装、升级与换设备
 
-下载 [dsh-whale-trail-3.1.0.tgz](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v3.1.0/dsh-whale-trail-3.1.0.tgz) 到「下载」文件夹，保留原文件名，无需解压。[查看发行说明与校验和](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v3.1.0)
+下载 [dsh-whale-trail-3.2.0.tgz](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v3.2.0/dsh-whale-trail-3.2.0.tgz) 到「下载」文件夹，保留原文件名，无需解压。[查看发行说明与校验和](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v3.2.0)
 
 首次安装和升级都可以在终端运行下面的命令。升级前建议在旧版 **我的徽章** 页底部点 **导出备份**，留存一份 `.dshbadge` 文件。
 
 ```sh
-dsh plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-3.1.0.tgz" --ignore-scripts
+dsh plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-3.2.0.tgz" --ignore-scripts
 ```
 
 <details>
 <summary>macOS 找不到 dsh 命令时，使用桌面应用自带的 CLI</summary>
 
 ```sh
-'/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh' plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-3.1.0.tgz" --ignore-scripts
+'/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh' plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-3.2.0.tgz" --ignore-scripts
 ```
 
 </details>
 
-安装后，**完全退出并重新打开 DeepSeek Harness 桌面应用**。从左下角 **用户信息 → 我的徽章 → 水族馆** 进入，能看到 **我的布景** 和 **共栖图鉴**，就说明新版已加载。
+安装后，**完全退出并重新打开 DeepSeek Harness 桌面应用**。从左下角 **用户信息 → 我的徽章 → 水族馆** 进入，能看到 **观察手册** 和 **沉浸观赏**，就说明新版已加载。
 
 ### 升级后，原来的收藏会怎样？
 
-旧鱼缸里展示的生物会自动安家。鲸迹会排除可识别的 DeepSeek 网页版导入历史，重新计算使用进度，因此部分统计和徽章可能变化。已安家的生物、余额和已购陈设会保留。若旧备份缺少来源信息，且原始历史已丢失，鲸迹无法可靠区分这部分网页记录。
+从 v3.1 升级时，观察手册会保留已有的共栖发现，未记录日期的旧相遇不会补填时间。
+
+从更早的版本升级时，旧鱼缸里展示的生物会自动安家。鲸迹会排除可识别的 DeepSeek 网页版导入历史，重新计算使用进度，因此部分统计和徽章可能变化。已安家的生物、余额和已购陈设会保留。若旧备份缺少来源信息，且原始历史已丢失，鲸迹无法可靠区分这部分网页记录。
 
 ### 换设备，带走哪个文件？
 
-1. 两台设备都升级到 v3.1.0。在原设备的 **我的徽章** 页底部点 **导出备份**，把生成的 **`.dshbadge` 文件**带到新设备。文件有完整性校验，内容为明文，请妥善保管。
+1. 两台设备都升级到 v3.2.0。在原设备的 **我的徽章** 页底部点 **导出备份**，把生成的 **`.dshbadge` 文件**带到新设备。文件有完整性校验，内容为明文，请妥善保管。
 2. 在新设备使用相同档案和时区，点 **导入备份**。当前展示的鱼种和已保存的布景预设以本机为准。安家名单、已布置的陈设和金币余额按两端的记录顺序重新计算，余额可能变化。请先查看合并预览，再确认导入。
-3. **显示屏设置、工资与排班、共栖发现记录**只保存在原设备。跨设备迁移需要手动导出和导入，无需复制正在使用的数据库。
+3. **显示屏设置、工资与排班、观察手册的首见记录、天气、节日场景和纯水景偏好**只保存在原设备。跨设备迁移需要手动导出和导入，无需复制正在使用的数据库。
 
 鲸迹在本机统计，不额外调用模型。账本不保存提示词、回复正文、附件或凭据。打字气泡只用输入事件和位置。
 
