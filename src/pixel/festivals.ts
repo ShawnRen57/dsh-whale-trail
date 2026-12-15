@@ -296,7 +296,7 @@ export function drawFestival(ctx:CanvasRenderingContext2D,kind:FestivalKind,widt
       case 'christmas':christmas(g,w,h,t,reduced);break;
       case 'countdown':countdown(g,w,h,t,now);break;
       case 'new-year':sunrise(g,w,h,t);shoal(g,w,h,t,false);break;
-      case 'new-year-eve':eve(g,w,h,t);break;
+      case 'new-year-eve':eve(g,w,h,t);shoal(g,w,h,t,true);break;
       case 'spring':plumBranch(g,w,t);shoal(g,w,h,t,true);break;
     }
   }finally{ctx.restore();}

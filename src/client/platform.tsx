@@ -7,16 +7,21 @@ export interface OptionalSlots {inject?(name:string,fn:()=>()=>void):()=>void;en
 export function isComponentType(component:unknown):boolean {return typeof component==='function'||(typeof component==='object'&&component!==null&&['react.memo','react.forward_ref','react.lazy'].some(name=>(component as {$$typeof?:symbol}).$$typeof===Symbol.for(name)));}
 /** Single-slot decoration is safe only for entries that do not own child declarations. */
 export function installOptionalSlot(slots:OptionalSlots,subscribe:(changed:()=>void)=>()=>void,name:string,decorate:(entry:SlotEntry)=>unknown,inject?:(entry:SlotEntry)=>SlotEntry['inject']):()=>void {
- if(typeof slots.inject!=='function'||typeof slots.entries!=='function'||typeof slots.register!=='function')return()=>{};
- try{return slots.inject(name,()=>{let adapter:unknown;return watchOccupant(()=>slots.entries!(name).find(entry=>entry.component!==adapter),subscribe,entry=>{
+ if(typeof slots?.inject!=='function'||typeof slots.entries!=='function'||typeof slots.register!=='function')return()=>{};
+ try{return slots.inject(name,()=>{let adapter:unknown;
+ const read=()=>{try{
+    const entries=slots.entries!(name);
+    return Array.isArray(entries)?entries.find((entry:SlotEntry)=>entry?.component&&entry.component!==adapter) as SlotEntry|undefined:undefined;
+   }catch{return undefined;}};
+ try{return watchOccupant(read,subscribe,entry=>{
   if(!isComponentType(entry.component)||entry.children&&Object.keys(entry.children).length)return()=>{};
-  adapter=decorate(entry);if(!isComponentType(adapter))return()=>{};
-  try{return slots.register!({name,priority:(entry.options.priority??0)-1,locale:entry.locale,inject:inject?inject(entry):entry.inject},adapter);}catch(error){console.warn('[whale-trail] optional menu registration unavailable',error);return()=>{};}
- });});}catch(error){console.warn('[whale-trail] optional slot unavailable:',name,error instanceof Error?error.message:String(error));return()=>{};}
+  try{adapter=decorate(entry);}catch{return()=>{};}if(!isComponentType(adapter))return()=>{};
+  try{return slots.register!({name,priority:(entry.options?.priority??0)-1,locale:entry.locale,inject:inject?inject(entry):entry.inject},adapter);}catch(error){console.warn('[whale-trail] optional menu registration unavailable',error);return()=>{};}
+ });}catch{return()=>{};}});}catch(error){console.warn('[whale-trail] optional slot unavailable:',name,error instanceof Error?error.message:String(error));return()=>{};}
 }
 /** Declaration may be absent or appear later; optional visual surfaces are isolated. */
 export function installOptionalOverlay(slots:OptionalSlots,component:unknown):()=>void {
- if(typeof slots.inject!=='function'||typeof slots.register!=='function')return()=>{};
+ if(typeof slots?.inject!=='function'||typeof slots.register!=='function')return()=>{};
  try{return slots.inject('shell.overlay',()=>{try{return slots.register!({name:'shell.overlay',id:'whale-trail.aquarium',priority:-100},component);}catch(error){console.warn('[whale-trail] optional background unavailable',error instanceof Error?error.message:String(error));return()=>{};}});}catch(error){console.warn('[whale-trail] optional background unavailable',error instanceof Error?error.message:String(error));return()=>{};}
 }
 const modalLayers:HTMLElement[]=[];
@@ -53,6 +58,7 @@ export function readSurfaceRegion(doc:Document):SurfaceRegion|undefined {
  return root && measureHero(root);
 }
 function measureHero(root:HTMLElement):SurfaceRegion|undefined {
+ if(root.querySelectorAll('[data-composer-card]').length!==1||root.querySelectorAll('[data-composer-seat]').length!==1)return;
  const rect=rectangle(root);const card=root.querySelector('[data-composer-card]');if(!card)return;const cardRect=rectangle(card);if(!valid(cardRect)||cardRect.left<rect.left-1||cardRect.top<rect.top-1||cardRect.left+cardRect.width>rect.left+rect.width+1||cardRect.top+cardRect.height>rect.top+rect.height+1)return;
  const seat=root.querySelector('[data-composer-seat]');if(!seat)return;if(!valid(rectangle(seat)))return;const exclude=cardRect;
  const header=root.querySelector('[data-slot="conversation.header"]');const headerBox=header?rectangle(header):undefined;const headerRect=headerBox&&valid(headerBox)?headerBox:header?.firstElementChild?rectangle(header.firstElementChild):undefined;const top=headerRect&&valid(headerRect)?Math.max(rect.top,headerRect.top+headerRect.height):rect.top;

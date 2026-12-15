@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 import {wearGift} from '../src/pixel/keeper-gifts.ts';
 import {outfits} from '../src/partner.ts';
-import {dressKitten,suitIds} from '../src/pixel/wardrobe-art.ts';
+import {christmasCoat,dressKitten,suitIds} from '../src/pixel/wardrobe-art.ts';
 
 const suits=suitIds;
 function surface(width,height){
@@ -97,4 +97,16 @@ test('dressing and undressing an idle keeper repaints both sprites once and mirr
   paint({...state,kitten:{...state.kitten,phase:'held',side:1,elapsed:1100}},'star');
   assert.equal(kitten.hidden,true);
   assert.equal(button.dataset.keeperPose,'stroke');
+});
+
+test('the spring lion cap follows four kitten poses, and the Christmas coat preserves the face',()=>{
+  for(let f=0;f<4;f++){
+    const c=surface(320,160);
+    dressKitten(c,'spring',320,f);
+    assert.ok(c.area(150,40,80,25)>100);
+  }
+  const c=surface(320,320);
+  christmasCoat(c,320,0,0,false);
+  assert.ok(c.area(105,205,132,30)>1650);
+  assert.equal(c.covers(184,90),false);
 });

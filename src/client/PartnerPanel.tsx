@@ -156,7 +156,7 @@ export function PartnerPanel({data,api,onChange,english:en}:Props){
   return <section ref={panelRef} className="wt-editor wt-partners" aria-label={t('桌面伙伴','Desktop companions')}>
     {api.partner&&!hasPartnerLink(profile)&&<PartnerLink fallback call={api.partner} profile={profile} english={en} lighting={data.preferences.aquarium.timeOfDay}/>}
     <div className="wt-berth">
-      <PartnerPicture settings={current} scene={shownScene} gift={accessory(style,sky,season)} leaving={starting} label={story|| (tab==='cat'?name:tab==='diary'?t('相伴 ','Day ')+days+t(' 天',''):fitting&&fitting!==prefs.outfit?t('试穿 · ','Try · ')+suits[style]:suits[style])}/>
+      <PartnerPicture english={en} settings={current} scene={shownScene} gift={accessory(style,sky,season)} leaving={starting} label={story|| (tab==='cat'?name:tab==='diary'?t('相伴 ','Day ')+days+t(' 天',''):fitting&&fitting!==prefs.outfit?t('试穿 · ','Try · ')+suits[style]:suits[style])}/>
       <div className="wt-partner-summary">
         <div className="wt-companion-state" role="status"><i/>{location}</div>
         <h2>{t('鲸鱼娘和'+name,'Keeper & '+name)}</h2>

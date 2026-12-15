@@ -19,9 +19,9 @@ function glint(c:Brush,x:number,y:number,u:number,alpha:number,ink:string) {
   c.fillStyle='#faffec';c.fillRect(x,y,u,u);
 }
 
-function surface(c:Brush,w:number,h:number,t:number,mix:number,gold:boolean) {
+function surface(c:Brush,w:number,h:number,t:number,mix:number,gold:boolean,light:boolean) {
   const u=pitch(h);
-  for(let i=0;i<34;i++) {
+  for(let i=0;i<(light?17:34);i++) {
     const x=snap(w*fract(i*.618)+h*.017*Math.sin(t*.26+i*3.21));
     const y=snap(h*(.014+.113*fract(i*.379)**2)+u*Math.sin(t*.65+i));
     const shine=.5+.5*Math.cos(t*.91+i*2.07);
@@ -43,10 +43,10 @@ function overcast(c:Brush,w:number,h:number,t:number,mix:number){
     c.fillStyle=shade;c.globalAlpha=mix*.38;c.fillRect(snap(x-span),0,snap(2*span),Math.min(h,span));
   }
 }
-function rain(c:Brush,w:number,h:number,t:number,mix:number) {
+function rain(c:Brush,w:number,h:number,t:number,mix:number,light:boolean) {
   const u=pitch(h);
   // Perspective rings open at the waterline; the drops dissolve below the surface.
-  for(let i=0;i<47;i++) {
+  for(let i=0;i<(light?23:47);i++) {
     const age=fract(t*(.60+i%5*.059)+i*.7937);
     const x=snap(fract(i*.381966)*w),y=snap(h*(.014+.14*fract(i*.618*i+.1)));
     const r=snap((3+14*age)*u*(1+y/h));
@@ -69,10 +69,10 @@ function rain(c:Brush,w:number,h:number,t:number,mix:number) {
   }
 }
 
-export function paintSnow(c:Brush,w:number,h:number,t:number,mix:number){
+export function paintSnow(c:Brush,w:number,h:number,t:number,mix:number,light=false){
   const u=pitch(h);
   c.save();
-  for(let i=0;i<87;i++) {
+  for(let i=0;i<(light?35:87);i++) {
     const a=fract(t*(.042+.022*(i%4))+i*.382);
     const y=snap(h*a*(.36+.37*fract(i*.19)));
     const x=snap(w*fract(i*.6325)+h*(.021*Math.sin(t*.66+i)+.037*a));
@@ -94,9 +94,9 @@ export function paintSnow(c:Brush,w:number,h:number,t:number,mix:number){
   c.restore();
 }
 
-function stars(c:Brush,w:number,h:number,t:number,mix:number) {
+function stars(c:Brush,w:number,h:number,t:number,mix:number,light:boolean) {
   const u=pitch(h);
-  for(let i=1;i<=71;i++){
+  for(let i=1;i<=(light?32:71);i++){
     const x=snap(w*fract(i*.75488)),y=snap(h*(.013+.277*fract(i*.56984)));
     const a=mix*(.17+.74*(.5+.5*Math.cos(t*.87+i))**3)*(1-y/h*1.5);
     if(i%9===0)glint(c,x,y,u,a,'#fffbbc');
@@ -104,10 +104,10 @@ function stars(c:Brush,w:number,h:number,t:number,mix:number) {
   }
 }
 
-function aurora(c:Brush,w:number,h:number,t:number,mix:number) {
+function aurora(c:Brush,w:number,h:number,t:number,mix:number,light:boolean) {
   // Two folds of colour refract under the surface. A single gradient supplies each
   // ribbon's spectrum; varying its depth per column leaves a crisp lower rim.
-  const step=Math.max(1,Math.ceil(w/190)),u=pitch(h);
+  const step=Math.max(1,Math.ceil(w/(light?74:164))),u=pitch(h);
   for(let band=0;band<2;band++){
     const spectral=c.createLinearGradient(0,0,0,h*.37);
     spectral.addColorStop(0,'#93a2f800');spectral.addColorStop(.23,band?'#9185fc6b':'#777fff81');
@@ -160,7 +160,7 @@ export function bloomCentre(t:number,side:number){
   return {x:(side===1?.255:.745)+.064*Math.sin(t*.22+side*1.6),y:(side===1?.56:.35)+.083*Math.sin(t*.35+side*.44)};
 }
 
-function bloom(c:Brush,w:number,h:number,t:number,mix:number) {
+function bloom(c:Brush,w:number,h:number,t:number,mix:number,light:boolean) {
   const u=pitch(h);
   for(const side of [-1,1]){
     const centre=bloomCentre(t,side);
@@ -168,7 +168,7 @@ function bloom(c:Brush,w:number,h:number,t:number,mix:number) {
     const pool=c.createRadialGradient(x,y,0,x,y,h*.14);
     pool.addColorStop(0,'#d2ff72');pool.addColorStop(.62,'#6dffbf4e');pool.addColorStop(1,'#56e4ff00');
     c.fillStyle=pool;c.globalAlpha=mix*.26;c.fillRect(x-h*.14,y-h*.14,h*.28,h*.28);
-    for(let i=0;i<105;i++){
+    for(let i=0;i<(light?39:105);i++){
       const theta=t*(.36+i%5*.054)+i*2.399+side;
       const r=.006+.154*fract(i*.618);
       const a=x+Math.sin(theta)*h*r, b=y+Math.cos(theta)*h*r*.72+h*.024*Math.sin(t*.28+i);
@@ -185,7 +185,7 @@ function bloom(c:Brush,w:number,h:number,t:number,mix:number) {
 
 // A migrating pod appears as distant silhouettes, never as selectable residents. The
 // spinal wave reaches the flukes last and the long pectoral fins roll on a slower beat.
-function whales(c:Brush,w:number,h:number,t:number,mix:number) {
+function whales(c:Brush,w:number,h:number,t:number,mix:number,light:boolean) {
   const unit=pitch(h),xMoon=w*.69;
   const halo=c.createRadialGradient(xMoon,0,0,xMoon,0,h*.47);
   halo.addColorStop(0,'#ffe9b3');halo.addColorStop(.37,'#95edff7f');halo.addColorStop(1,'#77a7ff00');
@@ -195,12 +195,18 @@ function whales(c:Brush,w:number,h:number,t:number,mix:number) {
     c.fillStyle='#fff4cb';c.globalAlpha=mix*(.44+.28*Math.cos(i+t*.64));
     c.fillRect(snap(x),snap(h*(.014+i*.0033)),(3+i%15)*unit,unit);
   }
-  for(let i=0;i<5;i++){
-    const near=i>=3;
+  passingPod(c,w,h,t,mix,light?3:5);
+}
+
+/** Background animals cross behind the reef. They do not count as owned residents. */
+export function passingPod(c:Brush,w:number,h:number,t:number,mix:number,size=2){
+  for(let i=0;i<size;i++){
+    // Keep at least one large silhouette in the moonlit scene on low power.
+    const near=size===3?i===2:i>=3;
     const lap=fract(t/(near?56:83)+[.38,.27,.55,.54,.41][i]);
     const x=w*(1.4*lap-.22);
     const y=h*([.148,.21,.115,.244,.315][i]+.028*Math.sin(t*.29+i));
-    const u=Math.min(h,w*1.26)*[.168,.129,.106,.343,.206][i]/94;
+    const u=Math.min(h,w*1.26)*[.168,.129,.106,.343,.206][size===3&&near?3:i]/94;
     const phase=t*(1.62+.12*i)+i*2;
     const body=near?'#133664':'#244e78';
     c.globalAlpha=mix*(near?.79:.50);
@@ -238,11 +244,11 @@ function whales(c:Brush,w:number,h:number,t:number,mix:number) {
   }
 }
 
-export function paintSky(c:Brush,w:number,h:number,t:number,kind:WeatherKind|'off',mix:number) {
+export function paintSky(c:Brush,w:number,h:number,t:number,kind:WeatherKind|'off',mix:number,light=false) {
   if(kind==='off'||!mix)return;
   c.save();
   if(kind==='clear'){
-    surface(c,w,h,t,mix,true);
+    surface(c,w,h,t,mix,true,light);
   }else{
     const cool=darkSky.has(kind);
     const veil=c.createLinearGradient(0,0,0,h);
@@ -251,14 +257,17 @@ export function paintSky(c:Brush,w:number,h:number,t:number,kind:WeatherKind|'of
     veil.addColorStop(1,kind==='plankton'?'#060d6377':cool?'#180f441c':'#23426100');
     c.fillStyle=veil;c.globalAlpha=mix;c.fillRect(0,0,w,h);
     if(kind==='overcast'||kind==='rain')overcast(c,w,h,t,mix);
-    if(kind==='rain')rain(c,w,h,t,mix);
-    if(kind==='bloom')bloom(c,w,h,t,mix);
+    if(kind==='rain')rain(c,w,h,t,mix,light);
+    if(kind==='bloom')bloom(c,w,h,t,mix,light);
     if(cool){
-      stars(c,w,h,t,mix);
-      if(kind==='aurora')aurora(c,w,h,t,mix);
+      stars(c,w,h,t,mix,light);
+      if(kind==='aurora'){
+        aurora(c,w,h,t,mix,light);
+        passingPod(c,w,h,t,mix*.69,light?1:2);
+      }
       if(kind==='meteor')meteor(c,w,h,t,mix);
-      if(kind==='whales')whales(c,w,h,t,mix);
-      if(kind==='plankton')surface(c,w,h,t,mix,false);
+      if(kind==='whales')whales(c,w,h,t,mix,light);
+      if(kind==='plankton')surface(c,w,h,t,mix,false,light);
     }
   }
   c.restore();
@@ -286,11 +295,11 @@ export function recordWake(traces:Wake,w:number,h:number,t:number,
     trail.length=Math.min(trail.length+1,LENGTH);
   }
 }
-export function paintWake(c:Brush,w:number,h:number,t:number,traces:Wake,mix:number) {
+export function paintWake(c:Brush,w:number,h:number,t:number,traces:Wake,mix:number,light=false) {
   const u=pitch(h);
   c.save();
   for(const trail of traces){
-    for(let i=0;i<trail.length;i++){
+    for(let i=0;i<trail.length;i+=light?2:1){
       const j=(LENGTH+trail.cursor-1-i)%LENGTH;
       const x=snap(trail.x[j]*w+u*.19*i*Math.sin(t+i));
       const y=snap(trail.y[j]*h-u*i*.43);
@@ -302,7 +311,7 @@ export function paintWake(c:Brush,w:number,h:number,t:number,traces:Wake,mix:num
     }
   }
   // A low breaking ribbon remains visible in empty or still tanks.
-  for(let i=0;i<112;i++){
+  for(let i=0;i<(light?46:112);i++){
     const x=fract(i*.61803);
     const y=.705+.054*Math.sin(x*8+t*.42)+.035*Math.sin(x*23-t*.72)+.08*fract(i*.78);
     const level=mix*(.3+.7*Math.sin(t*.76+12*x)**2);

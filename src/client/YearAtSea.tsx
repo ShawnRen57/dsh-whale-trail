@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {finishSheet} from '../pixel/inks.ts';
+import {badgeName} from './badge-names.ts';
 import {artUrl} from './art-url.ts';
 import type {Api,Snapshot} from './BadgeDialog.tsx';
 import type {VoyageYear} from '../voyage-year.ts';
@@ -148,6 +149,6 @@ export function YearAtSea({data,api,english:en,back}:{data:Snapshot;api:Api;engl
     </div>
     {peak>0&&<p className="wt-year-story">{t(headline,'You sailed on '+peak+' days in '+new Intl.DateTimeFormat('en',{month:'long'}).format(new Date(y.year,month-1,1))+'.')}</p>}
     <p>{t(y.year+' 年记录','Recorded in '+y.year)} {fmt(y.tokens)} Token · {t('仅统计有记录的用量。图片不含对话、工作区或薪资。','Only recorded usage counts. No chats, workspaces or pay in the image.')}</p>
-    {!!y.badges&&<p>{t('航程留印','Moments to keep')}　{highlights(y).map(id=>data.earned.find(b=>b.id===id)?.name).join('　·　')}</p>}
+    {!!y.badges&&<p>{t('航程留印','Moments to keep')}　{highlights(y).map(id=>{const b=data.earned.find(b=>b.id===id);return b?badgeName(b,en):null;}).join('　·　')}</p>}
   </section>;
 }

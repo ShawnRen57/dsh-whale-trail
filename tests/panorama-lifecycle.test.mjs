@@ -15,11 +15,26 @@ test('scene loads only selected art, links empty clicks, excludes input, pauses 
  const tick=(dt=50)=>{now+=dt;const callbacks=[...raf.values()];raf.clear();callbacks.forEach(fn=>fn(now));};tick();
  const startPaints=paints;
  for(let i=0;i<12;i++)tick(1000/120);
- assert.equal(paints-startPaints,12,'paint once per display refresh, including 120 Hz');
+ assert.equal(paints-startPaints,6,'default cap is 60 rendered frames per second, including on 120 Hz');
+ const rate=async(profile,settings)=>act(async()=>{
+   view.localStorage.setItem('whale-trail.render.v1.'+profile,JSON.stringify(settings));
+   view.dispatchEvent(new view.Event('whale-trail:render-preference'));
+ });
+ const count=()=>{tick(1000/120);const a=paints;for(let i=0;i<120;i++)tick(1000/120);return paints-a;};
+ await rate('other',{fps:30});assert.equal(count(),60,'profiles do not leak');
+ await rate('personal',{fps:30});assert.equal(count(),30);
+ await rate('personal',{fps:60,lowPower:true});assert.equal(count(),24);
+ await rate('personal',{fps:60});assert.equal(count(),60);
+ assert.equal(loaded.length,5,'changing cadence does not discard actors or reload artwork');
+ for(const [off,on] of [['freeze','resume'],['pagehide','pageshow']]){
+   const target=off==='freeze'?doc:view;
+   target.dispatchEvent(new view.Event(off));assert.equal(raf.size,0);
+   target.dispatchEvent(new view.Event(on));assert.equal(raf.size,1);
+ }
  const pet=doc.querySelector('[data-whale-companion]');
  const petX=()=>Number.parseFloat(pet.style.transform.slice('translate3d('.length));
  const before=petX();
- rectWidth=rectHeight=1;view.dispatchEvent(new view.Event('resize'));rectWidth=1000;rectHeight=800;view.dispatchEvent(new view.Event('resize'));
+ rectWidth=rectHeight=1;view.dispatchEvent(new view.Event('resize'));assert.equal(raf.size,0,'collapsed canvas pauses entirely');rectWidth=1000;rectHeight=800;view.dispatchEvent(new view.Event('resize'));
  assert.equal(petX(),before,'transient 1px surfaces preserve the last visible foot position');
  function click(el,x,y){for(const name of['pointerdown','pointerup'])el.dispatchEvent(new view.MouseEvent(name,{bubbles:true,button:0,clientX:x,clientY:y}));}
  click(doc.body,180,200);for(let i=0;i<100;i++)tick();assert.ok(petX()<before-200,'empty click runs toward X');

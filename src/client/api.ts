@@ -1,6 +1,6 @@
 import type {PartnerStatus} from '../partner.ts';
 import {CHAPTERS, type Preferences} from '../collection.ts';
-import type {MergePreview} from '../engine.ts';
+import {createBackupApi} from './backup-api.ts';
 import type {Request} from '../remote.ts';
 import type {Api, Snapshot,InstrumentStatus} from './BadgeDialog.tsx';
 
@@ -50,6 +50,7 @@ export function createClientApi(call:(request:Request)=>Promise<RpcResult>, onSa
   async function view(request: Request) {
     const data = currentSnapshot((await send(request) as {data:Snapshot}).data);
     cached=data;
+    backup.syncObservations(data);
     if (request.type !== 'snapshot' && data.preferences) onSave(data);
     return data;
   }
@@ -62,6 +63,7 @@ export function createClientApi(call:(request:Request)=>Promise<RpcResult>, onSa
     onSave(cached);
     return cached;
   }
+  const backup=createBackupApi(send,enqueue,view);
   return {
     partner: async (action,profile,options,focusMinutes) => await send({type:'partner',action,profile,...(options?{options}:{}),...(focusMinutes===undefined?{}:{focusMinutes})}) as PartnerStatus,
     badgeArt: async ids => (await send({type:'badge-art',ids}) as {art:Record<string,string>}).art,
@@ -72,8 +74,6 @@ export function createClientApi(call:(request:Request)=>Promise<RpcResult>, onSa
     snapshot: () => enqueue(()=>view({type:'snapshot'})),
     savePreferences: preferences => view({type:'preferences',preferences}),
     savePreviewAquarium: aquarium => view({type:'preview-aquarium',aquarium}),
-    restore: text => enqueue(()=>view({type:'restore',text})),
-    backup: async () => (await send({type:'backup'}) as {text:string}).text,
-    inspect: async text => (await send({type:'inspect',text}) as {preview:MergePreview}).preview,
+    ...backup.api,
   };
 }

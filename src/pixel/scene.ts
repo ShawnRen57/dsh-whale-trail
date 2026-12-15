@@ -5,10 +5,11 @@ import {createEcosystem, type Inhabitant} from './ecosystem.ts';
 
 import {createEncounters,type PixelTankOptions} from './encounters.ts';
 export type {PixelTankOptions} from './encounters.ts';
+import {passingPod} from './weather-art.ts';
 import {createWeather} from './weather.ts';
 import {createTypingWater} from './typing-water.ts';
 
-const maxOutputPixels = 2048 * 2048;
+import {contact,outputSize} from './light-ink.ts';
 
 /** The spatial study has no independent observation clock to suspend. */
 export interface AquariumPlayback extends Vivarium {
@@ -34,6 +35,15 @@ export function createPixelTank(canvas: HTMLCanvasElement, selected: readonly st
   canvas.dataset.panoramaRenderer = 'canvas2d-pixel';
   canvas.style.imageRendering = 'pixelated';
 
+  let cssWidth=0,cssHeight=0,pixelRatio=1,light=false;
+  function fitOutput(){
+    light=!!options.economical;
+    const size=outputSize(cssWidth,cssHeight,pixelRatio,camera.scale,light);
+    if(canvas.width!==size.width)canvas.width=size.width;
+    if(canvas.height!==size.height)canvas.height=size.height;
+    ctx!.setTransform(size.width/w,0,0,size.height/h,0,0);
+    ctx!.imageSmoothingEnabled=false;
+  }
   let nextPass=10;
   function drawResident(p:Inhabitant) {
     // Perspective is expressed through projected width, softened colour in distant water and occlusion.
@@ -48,10 +58,7 @@ export function createPixelTank(canvas: HTMLCanvasElement, selected: readonly st
     const lift=p.anchored ? height*.5 : 0;
     ctx!.save();
     if(p.anchored) {
-      const shadowWidth=Math.max(1,Math.round(width*.33));
-      ctx!.globalAlpha=.09+p.z*.09;
-      ctx!.fillStyle='#235971';
-      ctx!.fillRect(Math.round(x-shadowWidth),Math.round(y)-1,shadowWidth*2,2);
+      contact(ctx!,x,y,width*.74,Math.min(h/390,width*.032),.19+p.z*.18);
       if(p.exposed<.998) {
         ctx!.beginPath();
         ctx!.rect(0,0,w,Math.ceil(y));
@@ -97,32 +104,30 @@ export function createPixelTank(canvas: HTMLCanvasElement, selected: readonly st
       h=Math.max(1,Math.round(cssH*sceneryDensity/sceneryStride));
       motion.reframe(w/h);
       encounters.update(motion.time,0,0,w/h,motion.food.age);
-      // In a close-up, give the pictured animal the same pixel pitch as its reef.
-      // A single sample grid avoids ultra-fine stipple against enlarged background blocks.
-      const pitch=camera.scale===1?1:Math.max(1,Math.round(camera.scale*cssH/726));
-      const outputScale = Math.min(camera.scale===1?dpr:1/pitch, 4096 / Math.max(cssW, cssH), Math.sqrt(maxOutputPixels / (cssW * cssH)));
-      const outputWidth = Math.max(1, Math.floor(cssW * outputScale));
-      const outputHeight = Math.max(1, Math.floor(cssH * outputScale));
-      if (canvas.width !== outputWidth) canvas.width = outputWidth;
-      if (canvas.height !== outputHeight) canvas.height = outputHeight;
-      ctx.setTransform(outputWidth / w, 0, 0, outputHeight / h, 0, 0);
-      ctx.imageSmoothingEnabled = false;
+      cssWidth=cssW;cssHeight=cssH;pixelRatio=dpr;
+      fitOutput();
     },
     advance(dt,screenSeconds=dt) {
       if (!w || !h) return;
-      motion.advance(dt,w/h,screenSeconds);
-      encounters.update(motion.time,dt,screenSeconds,w/h,motion.food.age);
+      const swim=motion.food.age<4?dt:dt*weather.pace;
+      motion.advance(swim,w/h,screenSeconds);
+      encounters.update(motion.time,swim,screenSeconds,w/h,motion.food.age);
       typingWater.advance(screenSeconds,w/h);
       weather.advance(screenSeconds,motion.food.age);
     },
     draw() {
       if (!ready || !residents || !w || !h) return;
+      // A quality change affects only the output buffer. Never reload sheets or reset paths.
+      if(light!==!!options.economical)fitOutput();
       ctx.save();
       ctx.scale(camera.scale,camera.scale);
       ctx.translate(-camera.x*w,-camera.y*h);
-      scenery.back(ctx, w, h, motion.time);
+      scenery.back(ctx, w, h, motion.time,light);
       if(canvas.dataset.tankLight!==scenery.light.period)canvas.dataset.tankLight=scenery.light.period;
       weather.back(ctx,w,h,scenery.light.period);
+      if(options.newYear&&weather.kind!=='whales'&&weather.kind!=='aurora'){
+        ctx.save();passingPod(ctx,w,h*.93,motion.time,.87,light?2:3);ctx.restore();
+      }
       if(canvas.dataset.tankWeather!==weather.kind)canvas.dataset.tankWeather=weather.kind;
       paint.sort((a,b)=>a.z-b.z);
       let i=0;

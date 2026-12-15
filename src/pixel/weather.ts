@@ -130,6 +130,12 @@ export function createWeather(doc:Document,opts:PixelTankOptions,fish:readonly I
   }
   return {
     get kind(){return current;},
+    get pace(){
+      // Only schools cruising freely follow the sky. Feeding and scripted close-ups retain
+      // their original cadence. A change of sun exposure dissolves with the cloud cover.
+      const speed=(k:Sky)=>k==='clear'?.08:k==='overcast'?-.145:0;
+      return 1+settled*(speed(old)*(1-ease(fade))+speed(current)*ease(fade));
+    },
     // Modal coverage and page hiding stop draws, but a pending wall-clock timer
     // would otherwise keep running. A visible draw starts a fresh observation.
     suspend:clearTimer,
@@ -164,16 +170,16 @@ export function createWeather(doc:Document,opts:PixelTankOptions,fish:readonly I
         }
       }
       const water=Math.round(.93*h);
-      if(fade<1)paintSky(ctx,w,water,t,old,1-ease(fade));
-      paintSky(ctx,w,water,t,current,ease(fade));
+      if(fade<1)paintSky(ctx,w,water,t,old,1-ease(fade),opts.economical);
+      paintSky(ctx,w,water,t,current,ease(fade),opts.economical);
       if(wake){
-        if(t>=nextTrace){recordWake(wake,w,h,t,projectedWidth,pose);nextTrace=t+.068;}
-        paintWake(ctx,w,h,t,wake,current==='plankton'?ease(fade):1-ease(fade));
+        if(t>=nextTrace){recordWake(wake,w,h,t,projectedWidth,pose);nextTrace=t+(opts.economical?.104:.068);}
+        paintWake(ctx,w,h,t,wake,current==='plankton'?ease(fade):1-ease(fade),opts.economical);
       }
     },
     pose,
     front(ctx:Context,w:number,h:number) {
-      if(current==='snow'||old==='snow'&&fade<1)paintSnow(ctx,w,Math.round(.93*h),t,current==='snow'?ease(fade):1-ease(fade));
+      if(current==='snow'||old==='snow'&&fade<1)paintSnow(ctx,w,Math.round(.93*h),t,current==='snow'?ease(fade):1-ease(fade),opts.economical);
     },
     dispose(){clearTimer();wake=undefined;seeds.clear();}
   };

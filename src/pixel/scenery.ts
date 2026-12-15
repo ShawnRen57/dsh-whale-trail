@@ -109,7 +109,7 @@ export function createScenery(doc: Document,equipped:readonly string[] = [],mode
   return {
     prepare:setting.prepare,
     get light(){return light;},
-    back(ctx:Context,w:number,h:number,t:number){
+    back(ctx:Context,w:number,h:number,t:number,economical=false){
       fit(w,h);
       if(mode==='auto'){
         const tick=Math.floor(Date.now()/60000);
@@ -119,8 +119,9 @@ export function createScenery(doc: Document,equipped:readonly string[] = [],mode
           if(next.night!==light.night||next.dawn!==light.dawn||next.dusk!==light.dusk||next.period!==light.period)light=next;
         }
       }
-      setting.draw(ctx,'far',w,water,t,light);waterLight(ctx,w,water,t);
-      nightPlankton(ctx,w,water,t,light);
+      setting.draw(ctx,'far',w,water,t,light);
+      if(!economical||light.night<.5)waterLight(ctx,w,water,t);
+      if(!economical||light.night>=.5)nightPlankton(ctx,w,water,t,light);
     },
     shelf(ctx:Context,w:number,h:number,t:number){
       fit(w,h);setting.draw(ctx,'shelf',w,water,t,light);

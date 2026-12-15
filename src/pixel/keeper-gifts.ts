@@ -1,8 +1,9 @@
-import {dressKeeper,isSuit,type Suit} from './wardrobe-art.ts';
+import {christmasCoat,dressKeeper,isSuit,type Suit} from './wardrobe-art.ts';
 import type {FestivalKind} from './festivals.ts';
 /** Accessory coordinates are registered against the 320px sprite, including its lean while running. */
 export function wearGift(ctx:CanvasRenderingContext2D,kind:FestivalKind|'snow'|Suit,size:number,row:number,frame:number,holding:boolean,styleCat=true){
   if(isSuit(kind))return dressKeeper(ctx,kind,size,row,frame,holding,styleCat);
+  if(kind==='christmas')christmasCoat(ctx,size,row,frame,holding);
   const rear=holding&&frame===3;
   const x=holding?(rear?183:175):row===1?174:row===2?199:164;
   const y=holding?(rear?57:45):row===1?54+(frame%2?2:0):row===2?57+(frame%2?1:0):45;

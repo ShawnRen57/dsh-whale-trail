@@ -43,6 +43,12 @@ test('page geometry masks only the hero composer and excludes ongoing sessions',
  const root=doc.querySelector('[data-phase]'),header=doc.querySelector('[data-slot="conversation.header"]'),seat=doc.querySelector('[data-composer-seat]'),card=doc.querySelector('[data-composer-card]');
  box(root,{left:200,top:0,width:900,height:700});box(header,{left:200,top:0,width:900,height:50});box(seat,{left:300,top:240,width:700,height:260});box(card,{left:320,top:370,width:660,height:110});
  const hero=platform.readSurfaceRegion(doc);assert.equal(hero.mode,'full');assert.equal(hero.top,50);assert.equal(hero.height,650);assert.deepEqual(hero.exclude,{left:320,top:370,width:660,height:110});
+ for(const node of [seat,card]){
+   const duplicate=node.cloneNode(true);
+   node.after(duplicate);
+   assert.equal(platform.readSurfaceRegion(doc),undefined);
+   duplicate.remove();
+ }
  root.setAttribute('data-phase','active');assert.equal(platform.readSurfaceRegion(doc),undefined);
  root.setAttribute('data-phase','settling');assert.equal(platform.readSurfaceRegion(doc),undefined);root.setAttribute('data-phase','active');card.remove();assert.equal(platform.readSurfaceRegion(doc),undefined);dom.window.close();
 });
@@ -102,4 +108,23 @@ test('production client factory evaluates without any unsupported host UI import
 test('shell.overlay registers an identified list contribution as required by the release SDK',()=>{
  let accepted=0,entry;const slots={inject:(name,fn)=>fn(),register:options=>{if(typeof options.id!=='string'||!options.id)throw Error('list slot "shell.overlay" requires options.id');entry=options;accepted++;return()=>{};}};
  const stop=platform.installOptionalOverlay(slots,()=>null);assert.equal(accepted,1);assert.equal(entry.name,'shell.overlay');assert.equal(entry.id,'whale-trail.aquarium');stop();
+});
+
+test('3.4 tolerates missing slot APIs and late changes in optional slot providers',()=>{
+ for(const provider of [undefined,null,{}]){
+  platform.installOptionalSlot(provider,()=>{},'settings.launcher',()=>null)();
+  platform.installOptionalOverlay(provider,()=>null)();
+ }
+ let reconcile,installed=0,removed=0;
+ let value;
+ const provider={
+  inject:(_,mount)=>mount(),
+  entries:()=>{if(value instanceof Error)throw value;return value;},
+  register:()=>{++installed;return()=>{++removed;};}
+ };
+ const stop=platform.installOptionalSlot(provider,f=>{reconcile=f;return()=>{};},'settings.launcher',()=>()=>null);
+ for(value of [null,{},new Error('host updating'),[{},null]]) reconcile();
+ assert.equal(installed,0);
+ value=[{component:()=>null}];reconcile();assert.equal(installed,1);
+ value=new Error('host gone');reconcile();assert.equal(removed,1);stop();
 });

@@ -1,7 +1,30 @@
-import {COIN_HOUR, WELCOME_COINS, projectedBalance, type EconomyView} from '../economy.ts';
+import {COIN_HOUR, WELCOME_COINS, projectedBalance,tankCoinRate, type EconomyView} from '../economy.ts';
 import {SHOP_ITEMS, type ShopItem} from '../shop-catalog.ts';
+import {frameItems} from '../frames.ts';
+import {partnerItems} from '../partner-catalog.ts';
 
-const inventory = new Map(SHOP_ITEMS.map(g => [g.id, g]));
+export const furnishings = [...SHOP_ITEMS,...frameItems];
+export const goals = [...furnishings,...partnerItems];
+const inventory = new Map(furnishings.map(g => [g.id, g]));
+
+/** Project at the ledger checkpoint so partial coins count even across clock rollback. */
+export function timeToAfford(wallet:EconomyView,price:number,now:number,rate=wallet.coinsPerHour){
+  if(projectedBalance(wallet,now)>=price)return 0;
+  if(rate<=0||!Number.isFinite(wallet.remainder))return null;
+  const elapsed=Math.max(0,Math.floor(now)-wallet.asOf);
+  const outstanding=(price-wallet.balance)*COIN_HOUR-wallet.remainder-elapsed*wallet.coinsPerHour;
+  return Math.max(0,wallet.asOf-now)+Math.ceil(outstanding/rate);
+}
+
+export function goalForecast(wallet:EconomyView,price:number,now:number,settled:string[],unlocked:string[]){
+  const afterRate=tankCoinRate([...settled,...unlocked]);
+  return {
+    balance:projectedBalance(wallet,now),
+    delay:timeToAfford(wallet,price,now),
+    afterRate,
+    afterDelay:timeToAfford(wallet,price,now,afterRate),
+  };
+}
 
 /** Keep the shelf stable while a new coin arrives. First purchases come before premium scenery. */
 export function regularOrder(a: ShopItem, b: ShopItem) {
@@ -27,10 +50,7 @@ export function offerFor(g: ShopItem, wallet: EconomyView, badgeIds: ReadonlySet
     : !inSeason ? 'ended'
     : g.badgeId && !badgeIds.has(g.badgeId) ? 'badge'
     : missing ? 'saving' : 'ready';
-  const delay = !missing || wallet.coinsPerHour <= 0 || !Number.isFinite(wallet.remainder)
-    ? null
-    : Math.ceil(((g.price - wallet.balance) * COIN_HOUR - wallet.remainder) / wallet.coinsPerHour)
-      - Math.max(0, now - wallet.asOf);
+  const delay = missing?timeToAfford(wallet,g.price,now):null;
   return {state, placed, owned, missing, delay, ...tryPlacement(wallet.equipped, g)};
 }
 

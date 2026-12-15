@@ -34,3 +34,10 @@ export function loadScene(tank:Settings, scene:AquariumPreset):Settings {
   // The master switch is global, never part of a saved composition.
   return {...settle(tank,selected),selected:[...selected],density,speed,reducedMotion,timeOfDay:timeOfDay??'auto'};
 }
+
+const sameSet=(a:readonly string[],b:readonly string[])=>a.length===b.length&&a.every(id=>b.includes(id));
+export function sceneMatches(tank:Settings,equipped:readonly string[],scene:AquariumPreset){
+  return tank.density===scene.density&&tank.speed===scene.speed&&tank.reducedMotion===scene.reducedMotion
+    &&(tank.timeOfDay??'auto')===(scene.timeOfDay??'auto')
+    &&sameSet(tank.selected,scene.selected)&&sameSet(equipped,scene.equipped);
+}

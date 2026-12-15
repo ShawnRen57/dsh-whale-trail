@@ -1,5 +1,7 @@
 import {useMemo,useState,useSyncExternalStore} from 'react';
 import {validSchedule,type WorkSchedule} from '../work-clock.ts';
+import {PlaybackOptions} from './PlaybackOptions.tsx';
+import {setMeeting} from './meeting.ts';
 import {VisibilitySwitch} from './VisibilitySwitch.tsx';
 
 const prefix='whale-trail.work-clock.v1.';
@@ -60,6 +62,9 @@ export function WorkSettings({profile,english=false}:{profile:string;english?:bo
   return <section className="wt-work-settings">
     <VisibilitySwitch label={t('显示潜水艇电子屏','Show submarine display')} checked={visible} onChange={setVisible}
       help={t('在新对话页右上角查看金币、徽章和距本年结束的天数。','Show coins, badges and days left in the year in the upper-right corner of new conversations.')}/>
+    <VisibilitySwitch label={t('会议模式','Meeting mode')} checked={false} onChange={setMeeting}
+      help={t('隐藏鲸迹统计、薪资与港口信号，暂时收起桌面伙伴。退出会议模式后恢复。','Hide Whale Trail activity, pay and port signals. Tuck away desktop companions until the meeting ends.')}/>
+    <PlaybackOptions profile={profile} english={english}/>
     {displayError&&<p className="wt-warning" role="alert">{t('开关未保存，请检查本机存储后重试。','Could not save this setting. Check local storage and try again.')}</p>}
     <div className="wt-tab-intro"><h2>{t('排班与薪资','Schedule and pay')}</h2>
       <p>{t('只看下班倒计时，可将年薪留空。填写年薪后可估算税前工资。薪资仅保存在此设备的当前鲸迹档案中。','Leave pay blank for a countdown only. Pay stays with this profile on this device.')}</p></div>

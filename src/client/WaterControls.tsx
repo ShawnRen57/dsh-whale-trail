@@ -10,6 +10,7 @@ import type {WeatherMode} from '../pixel/weather.ts';
 import type {FestivalKind} from '../pixel/festivals.ts';
 import {skies,festivals} from './seasons.ts';
 import {usePartner} from './partner-store.ts';
+import {PlaybackOptions} from './PlaybackOptions.tsx';
 import {oceanPhoto} from './ocean-photo.ts';
 
 interface Pane {
@@ -44,6 +45,7 @@ export function WaterControls(props:Pane){
   return <>
     <Sky english={en} value={config.weather} select={weather=>patch({weather})}/>
     <WatchButton {...props}/>
+    <PlaybackOptions profile={props.profile} english={en} compact/>
     <div className="wt-window-options">
       <label><input type="checkbox" disabled={active} checked={config.pure||active} onChange={e=>patch({pure:e.target.checked})}/>{en?'Water only · hide floor and companions':'纯水景 · 隐藏地面和伙伴'}</label>
       <label><input type="checkbox" checked={config.seasonal} onChange={e=>patch({seasonal:e.target.checked})}/>{en?'Seasonal scenes':'节日场景'}</label>

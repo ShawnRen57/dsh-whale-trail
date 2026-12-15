@@ -177,3 +177,21 @@ test('automatic changes dissolve for five seconds before the new observation can
     sky.dispose();
   }
 });
+
+test('low power simplifies weather layers without altering weather conditions or cruise speed',()=>{
+  for(const weather of WEATHER_KINDS){
+    const draws=[false,true].map(economical=>{
+      const sky=createWeather({hidden:false},{weather,economical},[]);
+      const ctx=brush();
+      sky.back(ctx,840,480,'night');
+      sky.front(ctx,840,480);
+      assert.equal(sky.kind,weather);
+      assert.ok(weather==='clear'?sky.pace>1:weather==='overcast'?sky.pace<1:sky.pace===1);
+      assert.equal(ctx.stack,0);
+      sky.dispose();
+      return ctx.count;
+    });
+    assert.ok(draws[1]>0);
+    if(weather!=='overcast')assert.ok(draws[1]<draws[0],weather);
+  }
+});

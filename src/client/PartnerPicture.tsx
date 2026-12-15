@@ -60,7 +60,7 @@ function evening(el:HTMLCanvasElement){
   }
 }
 
-export function PartnerPicture({gift,leaving,label,settings,scene}:{gift?:Accessory;leaving:boolean;label:string;settings:DailyOptions;scene?:{kind:Motion;day?:number}}){
+export function PartnerPicture({gift,leaving,label,settings,scene,english}:{english?:boolean;gift?:Accessory;leaving:boolean;label:string;settings:DailyOptions;scene?:{kind:Motion;day?:number}}){
   const options=useRef(settings);options.current=settings;
   const request=useRef(scene);request.current=scene;
   const animate=useRef<(motion?:Motion|null)=>void>();
@@ -127,7 +127,7 @@ export function PartnerPicture({gift,leaving,label,settings,scene}:{gift?:Access
     <canvas ref={land} width={216} height={126} aria-hidden="true"/>
     {scene?.day&&scene.day>=180&&<div className="wt-sky-lights" key={scene.day} aria-hidden="true">{Array.from({length:16},(_,i)=><i key={i} style={{left:((i*17)%97)+'%',animationDelay:-(i*1.27)+'s',animationDuration:(6+i%7)+'s'}}/>)}</div>}
     <div className="wt-pier-caption">{label}</div>
-    <Companion pixel ref={keeper} onReact={()=>action.current?.('wave')}/>
+    <Companion pixel preview english={english} ref={keeper} onReact={()=>action.current?.('wave')}/>
   </div>;
 }
 

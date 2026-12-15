@@ -1,3 +1,4 @@
+import {spill} from './light-ink.ts';
 import {catAdornment,kittenCoat} from './cat-coat.ts';
 import {catFurniture,kittenMotion,catRestPose} from './cat-scenes.ts';
 import {poseTime} from '../panorama/daily-motion.ts';
@@ -11,7 +12,7 @@ export function kittenPainter(button:HTMLButtonElement,getSheet:()=>HTMLImageEle
   const cat=shadow?.nextElementSibling as HTMLCanvasElement|null;
   const ctx=cat?.getContext('2d');
   let lastSize=0,lastFrame='',lastTransform='',lastShade='';
-  return(s:CompanionState,gift?:Parameters<typeof wearGift>[1])=>{
+  return(s:CompanionState,gift?:Parameters<typeof wearGift>[1],period?:string)=>{
     const k=s.kitten,sheet=getSheet();
     if(!ctx||!cat||!shadow||!k||!sheet)return;
     const hidden=k.phase==='held';
@@ -30,7 +31,7 @@ export function kittenPainter(button:HTMLButtonElement,getSheet:()=>HTMLImageEle
     const d=s.daily,m=d?.motion;
     const still=k.phase==='sit';
     const beat=d&&m&&['light','sleep','catstretch','tease','groom','paw','gift'].includes(m)?poseTime(d):0;
-    const pose=[frame,facing,suit,d?.coat,d?.collar,d?.toy,m,beat,still].join('/');
+    const pose=[period,frame,facing,suit,d?.coat,d?.collar,d?.toy,m,beat,still].join('/');
     const resting=still&&m==='sleep', stretch=still&&m==='catstretch';
     if(stretch||resting)frame=0;
     if(width!==lastSize||lastFrame!==pose){
@@ -54,7 +55,7 @@ export function kittenPainter(button:HTMLButtonElement,getSheet:()=>HTMLImageEle
       if(d&&m)kittenMotion(ctx,d,width,still);
       if(d)catFurniture(ctx,d,width,still,true);
       cat.dataset.frame=String(frame)+'/'+beat;
-      ctx.restore();lastFrame=pose;
+      ctx.restore();spill(ctx,width,height,period);lastFrame=pose;
     }
     const x=s.width*k.x, foot=s.footY-s.height*k.lift;
     const transform='translate3d('+px(x-width/dpr*.5)+'px,'+px(foot-width/dpr*142/320)+'px,0)';

@@ -1,12 +1,11 @@
 import {useState} from 'react';
 import {SHOP_ITEMS} from '../shop-catalog.ts';
-import {type Settings, saveScene,loadScene} from './habitat.ts';
+import {type Settings, saveScene,loadScene,sceneMatches} from './habitat.ts';
 import {ShopPortrait,shopSheetStyle} from './ShopPortrait.tsx';
 import {waterPoster} from '../pixel/shop-setting.ts';
 import {artUrl} from './art-url.ts';
 
 const backgrounds=SHOP_ITEMS.filter(item=>item.slot==='waters');
-const sameSet=(a:readonly string[],b:readonly string[])=>a.length===b.length&&a.every(id=>b.includes(id));
 
 export function HabitatScenes({tank,equipped,english,save}:{
   tank:Settings; equipped:readonly string[]; english:boolean;
@@ -45,9 +44,7 @@ export function HabitatScenes({tank,equipped,english,save}:{
     {scenes.map(scene=>{
       const backdrop=backgrounds.find(b=>scene.equipped.includes(b.id));
       const isActive=action?.id===scene.id;
-      const matches=tank.density===scene.density&&tank.speed===scene.speed&&tank.reducedMotion===scene.reducedMotion
-        &&(tank.timeOfDay??'auto')===(scene.timeOfDay??'auto')
-        &&sameSet(tank.selected,scene.selected)&&sameSet(equipped,scene.equipped);
+      const matches=sceneMatches(tank,equipped,scene);
       return <div key={scene.id} className="wt-scene">
         <div className="wt-scene-thumb">{backdrop?<ShopPortrait id={backdrop.id}/>:<img alt="" src={artUrl(waterPoster([]))}/>}</div>
         <div><strong>{scene.name}</strong><small>

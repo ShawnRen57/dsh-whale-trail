@@ -1,3 +1,4 @@
+import {contact,spill} from './light-ink.ts';
 import {catAdornment,kittenCoat} from './cat-coat.ts';
 import {behindKeeper,beforeKeeper,keeperPose} from './keeper-scenes.ts';
 import {wearGift} from './keeper-gifts.ts';
@@ -46,7 +47,7 @@ export function pixelCompanionPainter(button: HTMLButtonElement, getSheet: () =>
   let lastSize = -1, lastDpr = -1, lastTile = -1, lastFacing = 0, lastTransform = '';
   let lastSheet: HTMLImageElement | undefined;
   let lastGift:string|undefined,lastDaily='';
-  return (s: CompanionState,gift?:Parameters<typeof wearGift>[1]) => {
+  return (s: CompanionState,gift?:Parameters<typeof wearGift>[1],period?:string) => {
     const dpr = Math.max(1,view?.devicePixelRatio || 1);
     const size = Math.max(1, Math.round(s.height * tileSize / standingHeight * dpr));
     const hitWidth = Math.round(s.height * .55 * dpr), hitHeight = Math.round(s.height * dpr);
@@ -65,13 +66,17 @@ export function pixelCompanionPainter(button: HTMLButtonElement, getSheet: () =>
     const d=s.daily;
     const daily=d&&s.action==='idle'?keeperPose(d,frameOf(s)):undefined;
     const held=s.kitten && companionArt && (s.action==='idle'||s.action==='react') ? embraceFrame(s.kitten) : undefined;
+    if(daily&&held!==undefined&&d?.motion==='snuggle'&&gift==='winter'){
+      daily.seated=true;
+      daily.offset=daily.show*36;
+    }
     const hold=held??(companionArt?daily?.open:undefined);
     const frame=hold??daily?.frame??frameOf(s), row=hold===undefined?(daily?.row??rows[s.action]):0, tile=row*4+frame;
     const facing = held!==undefined && s.kitten ? s.kitten.side : s.action === 'walk' || s.action === 'run' ? s.facing : daily?.side??1;
     const sheet = hold===undefined?getSheet():companionArt;
     const catSolo=d?.motion&&['sleep','groom','catstretch','light','paw','chase'].includes(d.motion);
     const beat=catSolo?0:daily?.step;
-    const key=d?[d.coat,d.collar,d.motion,beat,d.days>=180,d.days>=365].join('.'):'';
+    const key=d?[period,d.coat,d.collar,d.motion,beat,d.days>=180,d.days>=365].join('.'):(period??'');
     if (changedSize || tile !== lastTile || facing !== lastFacing || lastSheet !== sheet || lastGift!==gift || lastDaily!==key) {
       if (ctx && sheet) {
         ctx.clearRect(0, 0, size, size);
@@ -79,14 +84,7 @@ export function pixelCompanionPainter(button: HTMLButtonElement, getSheet: () =>
         const suspended = s.action === 'run' && (frame === 1 || frame === 3);
         const span = suspended ? 15 : 21, centre = 67;
         const p = (n: number) => Math.round(n * size / shadowUnits);
-        ctx.fillStyle = suspended ? '#50455231' : '#50455244';
-        ctx.fillRect(p(centre-span), p(shadowGround-1), p(centre+span)-p(centre-span), p(shadowGround+2)-p(shadowGround-1));
-        ctx.fillRect(p(centre-span+5), p(shadowGround-2), p(centre+span-5)-p(centre-span+5), p(shadowGround-1)-p(shadowGround-2));
-        ctx.fillRect(p(centre-span+5), p(shadowGround+2), p(centre+span-5)-p(centre-span+5), p(shadowGround+3)-p(shadowGround+2));
-        if (!suspended) {
-          ctx.fillStyle = '#44395648';
-          ctx.fillRect(p(55), p(shadowGround-1), p(74)-p(55), p(shadowGround+1)-p(shadowGround-1));
-        }
+        contact(ctx,p(centre),p(shadowGround),p(2*span),size/112,suspended?.23:.43,'tile');
         ctx.imageSmoothingEnabled = false;
         ctx.save();
         if (facing < 0) { ctx.translate(size, 0); ctx.scale(-1, 1); }
@@ -113,6 +111,7 @@ export function pixelCompanionPainter(button: HTMLButtonElement, getSheet: () =>
           beforeKeeper(ctx,d,size,daily,gift);
         }
         ctx.restore();
+        spill(ctx,size,size,period);
       }
       button.dataset.action = s.action;
       button.dataset.keeperPose = hold===undefined?s.action:(['invite','cradle','stroke','release'][hold]??s.action);
@@ -133,6 +132,6 @@ export function pixelCompanionPainter(button: HTMLButtonElement, getSheet: () =>
       button.style.transform = transform;
       lastTransform = transform;
     }
-    paintCat(s,gift);
+    paintCat(s,gift,period);
   };
 }

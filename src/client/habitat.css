@@ -157,7 +157,7 @@
 .wt-shop>.wt-receipt {padding:9px 12px;background:var(--wt-shallow);margin:0 0 10px;border-radius:5px}
 .wt-trial-tools>.wt-receipt {margin-left:auto}
 .wt-focus-prop {
-  position:absolute;pointer-events:none;transform:translate(-50%,-50%);opacity:0;
+  position:absolute;z-index:1;box-sizing:border-box;pointer-events:none;transform:translate(-50%,-50%);opacity:0;
   border:2px solid #fff3b3;box-shadow:0 0 0 1px #0d516b90,0 0 12px #ffda67;
   border-radius:6px;animation:wt-focus-prop 2.6s ease-out .22s both;
 }
@@ -165,4 +165,45 @@
 @media (prefers-reduced-motion:no-preference) {
   .wt-focus-prop[data-still=false] {animation-name:wt-focus-prop,wt-focus-pulse}
   @keyframes wt-focus-pulse {0%{transform:translate(-50%,-50%) scale(1.32)}17%,100%{transform:translate(-50%,-50%)}}
+}
+/* The tank's two shortcuts live inside the view, independent of the active pane. */
+.wt-tank-quick {
+  position:absolute;top:7px;right:7px;display:flex;justify-content:flex-end;
+  gap:5px;max-width:calc(100% - 14px);font-size:11px
+}
+.wt-panel .wt-editor .wt-tank-quick select {
+  padding:4px 5px;max-width:clamp(104px,24vw,174px);min-width:0;font-size:11px;
+  color:#f6fffb;background:#0a3448df;border-color:#d0feee61;
+  text-overflow:ellipsis;cursor:pointer;line-height:1.35
+}
+.wt-panel .wt-voyage .wt-album-toolbar>input {flex:1 1 171px;max-width:285px}
+.wt-voyage .wt-album-toolbar label {min-width:0;max-width:100%;white-space:nowrap}
+.wt-voyage .wt-mini-reward>span {overflow-wrap:anywhere}
+.wt-shop .wt-goal {
+  display:flex;flex-wrap:wrap;align-items:center;column-gap:10px;row-gap:6px;margin-top:9px;
+  font-size:12px;color:var(--wt-ink)
+}
+.wt-panel .wt-shop .wt-goal label {
+  min-width:0;max-width:100%;display:flex;align-items:center;gap:8px;white-space:nowrap
+}
+.wt-panel .wt-shop .wt-goal select {max-width:min(204px,50vw);text-overflow:ellipsis}
+.wt-shop .wt-goal progress{accent-color:#288b77;max-width:118px;flex:1 1 64px;height:9px}
+.wt-shop .wt-goal small {font-size:11px;color:var(--wt-sub)}
+.wt-shop .wt-goal small:last-child {margin-inline-start:auto}
+.wt-panel .wt-shop .wt-goal button,
+.wt-panel .wt-product-notes .wt-track, .wt-trial-tools .wt-track {
+  padding:1px 0;border:0;background:none;color:var(--wt-link,#ffefbe);font-size:11px;justify-self:start
+}
+.wt-product .wt-product-notes .wt-track{margin-inline:10px}
+.wt-panel .wt-product-notes .wt-track[aria-pressed=true]{font-weight:600}
+.wt-panel .wt-product-notes .wt-track:hover,.wt-shop .wt-goal button:hover {text-decoration:underline}
+.wt-frame-card,.wt-frame-card img {position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+.wt-frame-card img {object-position:50% 68%}
+.wt-trial-tools .wt-product-notes {margin:0;align-items:start}
+.wt-trial-tools [role=group] {flex-wrap:wrap}
+@media (max-width:560px) {
+  .wt-shop .wt-goal small:last-child{margin-inline-start:0}
+  .wt-panel .wt-shop .wt-goal label {flex:1 1 100%}
+  .wt-panel .wt-shop .wt-goal select {flex:1;max-width:none}
+  .wt-voyage .wt-album-toolbar label {flex:1 1 176px}
 }

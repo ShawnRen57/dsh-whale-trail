@@ -362,3 +362,24 @@ test('partner goods debit once, retain their ownership through restore and never
   b.import(backup);b.import(backup);
   assert.deepEqual(b.economy(),receipt);
 });
+
+test('v3.4 frame purchases are atomic, replace each other and restore without charging again',t=>{
+  const {open,clock}=setup(t),a=open();
+  assert.throws(()=>a.buyItem('frame-amber',true),/金币不足/);
+  earn(a,clock.t-50);setFish(a,CHAPTERS[0].rewards);
+  const initial=a.economy();
+  clock.t+=2000*24*COIN_HOUR;
+  const budget=a.economy().balance;
+  for(const id of ['frame-amber','frame-laurel','frame-celestial']){
+    a.buyItem(id,true);a.buyItem(id,true);
+    assert.deepEqual(a.economy().equipped,[id]);
+  }
+  a.equipItem('frame-amber',true);
+  const receipt=a.economy();
+  assert.equal(receipt.balance,budget-300000);
+  assert.deepEqual(receipt.equipped,['frame-amber']);
+  assert.equal(receipt.coinsPerHour,initial.coinsPerHour);
+  const b=open('restored'),backup=a.verifiedExport();
+  b.import(backup);b.import(backup);
+  assert.deepEqual(b.economy(),receipt);
+});

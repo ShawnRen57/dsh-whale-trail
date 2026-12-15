@@ -1,5 +1,8 @@
+import backupStyles from './backup.css';
+import updateStyles from './update.css';
+import {bindSpriteReader} from './sheets.ts';
 import {registerPort} from './PortSignal.tsx';
-import {createContext,useSyncExternalStore,useContext,useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
+import {Component,createContext,useSyncExternalStore,useContext,useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import type {Context} from '@deepseek-ai/cordis';
 import {TYPERT_REMOTE,type Request} from '../remote.ts';
@@ -32,7 +35,24 @@ interface ClientContext extends Context {
 interface LauncherProps {useWhaleLocale:<T>(select:(snapshot:{active:string})=>T)=>T;[key:string]:unknown;}
 export const inject=['slots','locale','remote'];
 /** Remote contribution is required; each optional page surface has its own capability boundary. */
-export async function apply(base:Context):Promise<void>{const ctx=base as ClientContext;const unmount=await ctx.remote.$mount(TYPERT_REMOTE);ctx.effect(()=>unmount,'whale-trail: RPC contribution');ctx.plugin({name:'whale-trail-surface',inject:['slots','locale','remote','remote.whaleTrail'],apply:install});}
+export async function apply(base:Context):Promise<void>{const ctx=base as ClientContext;if(typeof ctx.remote?.$mount!=='function')return;
+ let unmount:()=>void;
+ try{unmount=await ctx.remote.$mount(TYPERT_REMOTE);}catch{console.warn('[whale-trail] host RPC unavailable');return;}
+ ctx.effect(()=>unmount,'whale-trail: RPC contribution');ctx.plugin({name:'whale-trail-surface',inject:['slots','locale','remote','remote.whaleTrail'],apply:install});}
+// An optional overlay must never break the host composer or the other controls.
+class SurfaceBoundary extends Component<{children:ReactNode}>{
+ state={failed:false};
+ static getDerivedStateFromError(){return {failed:true};}
+ render(){return this.state.failed?null:this.props.children;}
+}
+const getLanguage=()=>document.documentElement.lang||navigator.language||'zh';
+function watchLanguage(changed:()=>void){
+ if(typeof MutationObserver!=='function')return()=>{};
+ const observer=new MutationObserver(changed);
+ observer.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+ return ()=>observer.disconnect();
+}
+function usePageCopy(){return useSyncExternalStore(watchLanguage,getLanguage,getLanguage).toLowerCase().startsWith('zh')?zh:en;}
 const OpenInstrument=createContext<(tab:InstrumentTab)=>void>(()=>{});
 interface PagePreferences extends Preferences {
   economy?:EconomyView;badgeCount?:number;profileId?:string;revisit?:boolean;starter?:boolean;timezone?:string;
@@ -42,20 +62,26 @@ function displayPreferences(data:Snapshot):PagePreferences {
  return {...data.preferences,timezone:data.timezone,economy:data.economy,badgeCount:data.earned.length,starter:readyToStart(data),revisit:data.earned.some(b=>b.id==="exploration.revisit.3"),profileId:data.profileId};
 }
 function AquariumBackground({preferences,mode,region,backgroundHost}:{preferences:PagePreferences;region?:SurfaceRegion;backgroundHost?:HTMLElement;mode:'full'|'composer'|'preview'}){
- const english=!(document.documentElement.lang||navigator.language).startsWith('zh');
+ const english=usePageCopy()===en;
  return <><Aquarium timezone={preferences.timezone} profile={preferences.profileId} variant="pixel" revisit={preferences.revisit} onEncounter={id=>rememberEncounter(id,preferences.profileId)} equipped={preferences.economy?.equipped} preferences={preferences.aquarium} mode={mode} region={region} backgroundHost={backgroundHost}/>
   {mode==='full'&&preferences.aquarium.enabled&&<WatchButton home english={english} profile={preferences.profileId} timezone={preferences.timezone} tank={preferences.aquarium} equipped={preferences.economy?.equipped} revisit={preferences.revisit}/>}</>;
 }
 function install(base:Context):void{const ctx=base as ClientContext;
+ ctx.effect(()=>bindSpriteReader(async digest=>{
+   const result=await ctx.remote.whaleTrail.request({type:'sprite',digest});
+   if(!result.ok)throw Error('Sprite not available');
+   return result.value;
+ }),'whale-trail: local sprite reader');
  ctx.effect(()=>registerPort(ctx),'whale-trail: local session navigation');
- const css=document.createElement('style');css.textContent=[style,habitatStyle,guideStyle,seasons,journal,partnerStyles].join('\n');css.dataset.whaleTrail='';document.head.append(css);ctx.effect(()=>()=>css.remove(),'whale-trail: stylesheet');
+ const css=document.createElement('style');css.textContent=[style,habitatStyle,guideStyle,seasons,journal,partnerStyles,backupStyles,updateStyles].join('\n');css.dataset.whaleTrail='';document.head.append(css);ctx.effect(()=>()=>css.remove(),'whale-trail: stylesheet');
  const api=createClientApi(request=>ctx.remote.whaleTrail.request(request),data=>publishPreferences(displayPreferences(data)));
+ ctx.effect(()=>()=>api.disposeBackups?.(),'whale-trail: local observation mirror');
  const preferencesStore=createPreferencesStore(async()=>displayPreferences(await api.snapshot()));
  function InstrumentSurface({preferences}:{preferences:PagePreferences}){
    const open=useContext(OpenInstrument);
    const [live,setLive]=useState<{economy?:EconomyView;badges?:number;profile?:string}>();
    const counter=useRef(0);
-   const copy=(document.documentElement.lang||navigator.language).startsWith('zh')?zh:en;
+   const copy=usePageCopy();
    useEffect(()=>{++counter.current;setLive(undefined);},[preferences]);
    useEffect(()=>{
      let mounted=true,last=-Infinity;
@@ -80,18 +106,17 @@ function install(base:Context):void{const ctx=base as ClientContext;
  }
  function BackgroundSurface(){
   const [tab,setTab]=useState<InstrumentTab>();
-  const copy=(document.documentElement.lang||navigator.language).startsWith('zh')?zh:en;
+  const copy=usePageCopy();
   const current=useSyncExternalStore(preferencesStore.subscribe,preferencesStore.getSnapshot,()=>undefined) as PagePreferences|undefined;
   return <OpenInstrument.Provider value={setTab}>
-    {api.partner&&current?.profileId&&<PartnerLink call={api.partner} profile={current.profileId} english={copy===en} lighting={current.aquarium.timeOfDay}/>}<PageAquarium store={preferencesStore} Background={AquariumBackground} Instrument={InstrumentSurface}/><AccountMenuBridge/>
+    <SurfaceBoundary>{api.partner&&current?.profileId&&<PartnerLink call={api.partner} profile={current.profileId} english={copy===en} lighting={current.aquarium.timeOfDay}/>}</SurfaceBoundary><SurfaceBoundary><PageAquarium store={preferencesStore} Background={AquariumBackground} Instrument={InstrumentSurface}/></SurfaceBoundary><SurfaceBoundary><AccountMenuBridge/></SurfaceBoundary>
     {tab && <BadgeDialog key={tab} api={api} copy={copy} initialTab={tab} onClose={()=>setTab(undefined)}/>}</OpenInstrument.Provider>;
  }
  ctx.effect(()=>installOptionalOverlay(ctx.slots,BackgroundSurface),'whale-trail: optional page background');
  // Newer account launchers own the notifications child and have no public menu-items slot.
  // The adapter recognizes the expanded native account menu and leaves decorated menus alone.
  function AccountMenuBridge() {
-  const language = document.documentElement.lang || navigator.language;
-  const copy = language.startsWith('zh') ? zh : en;
+  const copy=usePageCopy();
   const [seat, setSeat] = useState<AccountMenuSeat | null>(null);
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
@@ -104,7 +129,8 @@ function install(base:Context):void{const ctx=base as ClientContext;
   // component representations retain the native menu and omit this contribution.
   if(typeof original.component!=='function'||original.component.prototype?.isReactComponent)return undefined;
   const useOriginalLauncher=original.component as (props:LauncherProps)=>ReactNode;
-  function WhaleLauncher(props:LauncherProps){const accountTree=useOriginalLauncher(props);const language=props.useWhaleLocale(s=>s.active);const copy=language.startsWith('zh')?zh:en;const [open,setOpen]=useState(false);const close=useCallback(()=>setOpen(false),[]);return <>{addBadgeMenu(accountTree,copy.title,()=>setOpen(true))}{open&&<BadgeDialog api={api} copy={copy} onClose={close}/>}</>;}
+  function WhaleLauncher(props:LauncherProps){const accountTree=useOriginalLauncher(props);const language=typeof props.useWhaleLocale==='function'?props.useWhaleLocale(s=>s?.active):undefined;
+  const page=usePageCopy();const copy=typeof language==='string'?(language.startsWith('zh')?zh:en):page;const [open,setOpen]=useState(false);const close=useCallback(()=>setOpen(false),[]);return <>{addBadgeMenu(accountTree,copy.title,()=>setOpen(true))}{open&&<BadgeDialog api={api} copy={copy} onClose={close}/>}</>;}
   return WhaleLauncher;
  },original=>(...args)=>{const face=original.inject?.(...args)??{};const hooks=face.hooks as Record<string,unknown>|undefined;return {...face,hooks:{...hooks,whaleLocale:ctx.locale}};}),'whale-trail: account entry');
 }

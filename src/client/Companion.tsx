@@ -1,9 +1,10 @@
 import {forwardRef} from 'react';
 
 /** Only the character's body-sized control receives input. The open water can still be fed. */
-export const Companion = forwardRef<HTMLButtonElement,{onReact:()=>void;pixel?:boolean}>(({onReact,pixel},ref) =>
+export const Companion = forwardRef<HTMLButtonElement,{onReact:()=>void;pixel?:boolean;english?:boolean;preview?:boolean}>(({onReact,pixel,english,preview},ref) =>
   <><button ref={ref} type="button" data-whale-companion="" data-pixel-companion={pixel ? '' : undefined}
-    aria-label="和鲸鱼娘打个招呼" title="点我打招呼，也可以点击空白处带我散步"
+    aria-label={english?'Say hello to the whale keeper':'和鲸鱼娘打个招呼'}
+    title={preview?(english?'Click to say hello':'点我打招呼'):(english?'Click to say hello, or click the open water to walk with me':'点我打招呼，也可以点击空白处带我散步')}
     onPointerDown={event=>{if(event.button===0)event.preventDefault();}}
     onMouseDown={event=>{if(event.button===0)event.preventDefault();}} onClick={onReact}
     style={{position:'absolute',left:0,top:0,willChange:'transform',padding:0,border:0,backgroundColor:'transparent',

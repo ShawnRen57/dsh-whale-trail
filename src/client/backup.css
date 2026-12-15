@@ -1,0 +1,15 @@
+.wt-backups {container-type:inline-size; font-size:12px; color:var(--wt-ink); line-height:1.6}
+.wt-backups .wt-tools {flex-wrap:wrap}
+.wt-backups .wt-merge-preview,.wt-checkpoints {border:1px solid var(--dsw-alias-border-primary,#7896ad38); border-radius:12px; margin-top:12px; padding:14px 16px}
+.wt-backups .wt-merge-preview h3 {font-size:15px; margin:0}
+.wt-backups dl {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(146px,100%),1fr)); gap:10px; margin:16px 0}
+.wt-backups dl div {border-left:2px solid var(--dsw-alias-border-primary,#7896ad55); padding-left:10px}
+.wt-backups dd {font-size:14px; margin:0; font-variant-numeric:tabular-nums}
+.wt-backups :is(dt,p) {color:var(--wt-sub); margin:8px 0}
+.wt-backups dt {margin:0}
+.wt-backups dd b[data-changed=true],.wt-backups summary {color:var(--wt-link)}
+.wt-backups summary {cursor:pointer; width:fit-content; font-weight:570; padding-block:4px}
+.wt-checkpoints>div {display:flex; justify-content:space-between; flex-wrap:wrap; align-items:center; gap:6px; margin-block:8px}
+.wt-panel .wt-checkpoints button {font-size:12px}
+.wt-backups .wt-backup-alert {font-weight:600; color:var(--dsw-alias-label-primary,currentColor)}
+.wt-backups p[role=status] {font-weight:550; color:var(--wt-ink)}

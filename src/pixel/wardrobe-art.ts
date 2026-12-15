@@ -316,8 +316,43 @@ function catClothes(p:Brush,kind:Suit,x:number,y:number,held:boolean){
     ribbon(p,x+3,y+1,true);lantern(p,x+4,y+1,12);
   }
 }
+/** Match the cat's lion headdress to the face anchors in the standing and carried atlas. */
+function lion(p:Brush,x:number,y:number,held:boolean){
+  const r=held?5:9;
+  p.seam(ruby,2*r,x-r,y-r,x+r,y-r);
+  p.seam(red,r,x-r,y-r,x+r,y-r);
+  for(const s of [-1,1]){
+    const cheek=x+s*r;
+    p.disk(ink,cheek,y-r,r);
+    p.disk(cream,cheek,y-r,r-1);
+    p.disk(ruby,cheek,y-r,r*.60);
+    p.box(white,cheek-2,y-r-2,2,2);
+    p.seam(coral,held?3:5,cheek-s*r*.8,y-1.7*r,cheek+s*r*.5,y-2*r,cheek+s*r,y-r*1.5);
+    p.seam(amber,held?2:3,cheek+s*r,y-r*.5,cheek+s*r,y+r*.45);
+    p.disk(yellow,cheek+s*r,y+r*.45,held?2:4);
+  }
+  p.disk(amber,x,y-2*r,held?3:5);
+  p.disk(lemon,x,y-2*r,held?2:3);
+  p.seam(cream,held?3:5,x-1.2*r,y,x,y-2,x+1.2*r,y);
+  p.disk(red,x,y-2,held?3:5);
+}
+
+export function christmasCoat(c:CanvasRenderingContext2D,size:number,row:number,frame:number,hands:boolean){
+  const p=brush(c,size);
+  const {neck}=pose(row,frame,hands),[x,y]=neck;
+  p.mask(occlusion(row,frame,hands));
+  tailor(p,'spring',row,frame,hands,neck);
+  const fur=[x-24,y,x-13,y+7,x+9,y+9,x+20,y+3];
+  p.seam(berry,14,...fur);
+  p.seam(cream,9,...fur);
+  p.disk(ruby,x+5,y+10,7);
+  p.disk(yellow,x+5,y+10,5);
+  p.box(white,x+3,y+7,3,3);
+}
+
 export function dressKitten(c:CanvasRenderingContext2D,kind:Suit,size:number,frame:number){
   const p=brush(c,size);
+  if(kind==='spring')lion(p,[182,193,193,195][frame],[64,66,68,65][frame],false);
   if(kind!=='rain'&&kind!=='winter'&&kind!=='star')return charm(p,kind,[178,183,183,188][frame],[101,104,104,100][frame],false);
   if(kind==='rain')catClothes(p,kind,[182,193,193,195][frame],[64,66,68,65][frame],false);
   else catClothes(p,kind,[178,183,183,188][frame],[101,104,104,100][frame],false);
@@ -332,6 +367,7 @@ export function dressKeeper(c:CanvasRenderingContext2D,kind:Suit,size:number,row
   if(kind!=='rain'&&kind!=='winter'&&kind!=='star'){
     headwear(p,kind,...crown);
     fieldGear(p,kind,row,frame,hands,pocket);
+    if(held&&styleCat&&kind==='spring')lion(p,frame===1?202:194,frame===1?132:122,true);
     if(held&&styleCat)charm(p,kind,frame===1?202:194,frame===1?156:146,true);
     return;
   }

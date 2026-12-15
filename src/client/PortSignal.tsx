@@ -32,10 +32,28 @@ export function Harbour({signal,english=false,scene=false,preview=false,still=fa
     const el=ref.current,ctx=el?.getContext('2d');
     if(!el||!ctx)return;
     const m=window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    const frame=()=>{if(!document.hidden)drawPort(ctx,{count,state,since},Date.now(),false,still||!!m?.matches);};
-    frame();
-    const timer=window.setInterval(frame,still||m?.matches||state==='idle'?1100:100);
-    return ()=>window.clearInterval(timer);
+    let timer:number|undefined, visible=true;
+    const frame=()=>drawPort(ctx,{count,state,since},Date.now(),false,still||!!m?.matches);
+    const sync=()=>{
+      window.clearInterval(timer);
+      if(document.hidden||!visible)return;
+      frame();
+      // Still and idle lamps do not need polling. The next signal change paints them.
+      if(!still&&!m?.matches&&state!=='idle')timer=window.setInterval(frame,100);
+    };
+    const observer=window.IntersectionObserver?new window.IntersectionObserver(([entry])=>{
+      if(entry&&entry.isIntersecting!==visible){visible=entry.isIntersecting;sync();}
+    }):undefined;
+    observer?.observe(el);
+    m?.addEventListener?.('change',sync);
+    document.addEventListener('visibilitychange',sync);
+    sync();
+    return ()=>{
+      window.clearInterval(timer);
+      observer?.disconnect();
+      m?.removeEventListener?.('change',sync);
+      document.removeEventListener('visibilitychange',sync);
+    };
   },[count,state,since,still]);
   const body=<><canvas ref={ref} width={160} height={72} aria-hidden="true"/><span>{label}</span></>;
   const attrs={'data-agent-port':state,className:scene?'wt-harbour wt-harbour-scene':'wt-harbour'};

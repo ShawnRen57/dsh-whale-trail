@@ -8,7 +8,9 @@ import sheet from '../pixel/art/shop/items.webp';
 import {tiles,columns,rows} from '../pixel/art/shop/index.ts';
 import type {Preferences} from '../collection.ts';
 import {Aquarium} from './Aquarium.tsx';
-import {placedShopItems,fittingRect} from '../pixel/shop-setting.ts';
+import {placedShopItems,fittingRect,waterPoster} from '../pixel/shop-setting.ts';
+import {ReefFrame} from './ReefFrame.tsx';
+import {frameOf} from '../frames.ts';
 
 // Attach once to the shelf. Expanding the embedded atlas URL in every product style would
 // make a densely populated shop allocate and parse tens of megabytes of repeated CSS.
@@ -17,6 +19,12 @@ const waterCards=['water-sunlit','water-moon','water-ice','water-harbour'];
 
 /** The swatch and the placed ornament share the same artist registration. */
 export function ShopPortrait({id}:{id:string}) {
+  if(frameOf([id])){
+    const theme=id==='frame-amber'?'water-sunlit':id==='frame-laurel'?'water-moon':'water-ice';
+    return <span className="wt-frame-card" aria-hidden="true" data-shop-portrait={id}>
+      <img alt="" src={artUrl(waterPoster([theme]))}/><ReefFrame equipped={[id]}/>
+    </span>;
+  }
   const tile=tiles[id];
   if(!tile)return null;
   const water=waterCards.indexOf(id);
@@ -34,14 +42,18 @@ export function ShopPortrait({id}:{id:string}) {
 }
 
 /** Use the renderer's own crop and footing, including on unusually shallow panes. */
-function TrialMarker({id,items,still}:{id:string;items:string[];still:boolean}) {
-  const marker=useRef<HTMLSpanElement>(null);
+export function TrialMarker({id,items,still}:{id:string;items:readonly string[];still:boolean}) {
+  const marker=useRef<HTMLDivElement>(null);
   useLayoutEffect(()=>{
     const dot=marker.current, root=dot?.parentElement;
     if(!dot||!root)return;
     const position=()=>{
-      const w=root.clientWidth, h=root.clientHeight*.93;
+      const w=root.clientWidth, h=(root.querySelector<HTMLElement>('[data-ocean-frame]')?.clientHeight||root.clientHeight)*.93;
       if(!w||!h)return;
+      if(frameOf([id])||waterCards.includes(id)){
+        Object.assign(dot.style,{left:'50%',top:'50%',width:'calc(100% - 12px)',height:'calc(100% - 12px)'});
+        return;
+      }
       const prop=placedShopItems(items,w/h).find(p=>p.id===id);
       if(!prop)return;
       const {x,y,width,height}=fittingRect(prop,w,h);
@@ -51,9 +63,12 @@ function TrialMarker({id,items,still}:{id:string;items:string[];still:boolean}) 
     position();
     if(typeof ResizeObserver==='undefined')return;
     const observer=new ResizeObserver(position);
-    observer.observe(root);return ()=>observer.disconnect();
+    observer.observe(root);
+    const water=root.querySelector('[data-ocean-frame]');
+    if(water)observer.observe(water);
+    return ()=>observer.disconnect();
   },[id,items]);
-  return <span className="wt-focus-prop" data-still={still} data-focus-item={id} ref={marker} aria-hidden="true"/>;
+  return <div className="wt-focus-prop" data-still={still} data-focus-item={id} ref={marker} aria-hidden="true"/>;
 }
 
 /** One canvas only, on demand. Comparing layouts never writes to the host. */
@@ -69,6 +84,7 @@ export function ShopTrial({id,name,preferences,equipped,trial,english,placed,onC
   children:ReactNode;
 }) {
   const [compare,setCompare]=useState(placed);
+  const [spot,setSpot]=useState(0);
   const panel=useRef<HTMLDivElement>(null);
   useModalLayer(panel,true,onClose);
   const fittings=compare?equipped:trial;
@@ -80,12 +96,13 @@ export function ShopTrial({id,name,preferences,equipped,trial,english,placed,onC
       </header>
       <div className="wt-trial-scene" data-trial-items={fittings.join(' ')}>
         <Aquarium preferences={{...preferences,enabled:true}} mode="preview" variant="pixel" equipped={fittings}/>
-        {fittings.includes(id)&&!waterCards.includes(id)&&<TrialMarker id={id} items={fittings} still={preferences.reducedMotion}/>}
+        {fittings.includes(id)&&!waterCards.includes(id)&&!frameOf([id])&&<TrialMarker key={spot} id={id} items={fittings} still={preferences.reducedMotion}/>}
       </div>
       <div className="wt-trial-tools">
         <div role="group" aria-label={english?'Compare':'对比布景'}>
           <button type="button" aria-pressed={compare} onClick={()=>setCompare(true)}>{english?'Current':'当前鱼缸'}</button>
           <button type="button" aria-pressed={!compare} onClick={()=>setCompare(false)}>{placed?(english?'After removal':'收起后'):(english?'Preview':'试摆效果')}</button>
+          {!waterCards.includes(id)&&!frameOf([id])&&<button type="button" onClick={()=>{setCompare(placed);setSpot(n=>n+1);}}>{english?'Locate':'定位陈设'}</button>}
         </div>
         {children}
       </div>

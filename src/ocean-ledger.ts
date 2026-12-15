@@ -1,3 +1,4 @@
+import {frameItems} from "./frames.ts";
 import {partnerItems} from './partner-catalog.ts';
 /** One chronological stock ledger per profile. Cross-device merges share the same tank and elapsed time. */
 import {randomUUID} from 'node:crypto';
@@ -27,7 +28,7 @@ export const oceanBackupSchema = z.discriminatedUnion('version', [
   z.strictObject({version:z.literal(3),entries:entriesSchema,creditedThrough:z.int().nonnegative().optional(),legacyThrough:z.int().nonnegative()}),
 ]);
 export type OceanBackup = z.infer<typeof oceanBackupSchema>;
-const byId = new Map<string,ShopItem>([...SHOP_ITEMS,...partnerItems].map(item=>[item.id,item]));
+const byId = new Map<string,ShopItem>([...SHOP_ITEMS,...partnerItems,...frameItems].map(item=>[item.id,item]));
 const byTime = (a:Record,b:Record) => a.at-b.at || a.order-b.order || a.id.localeCompare(b.id);
 const sorted = (items:Iterable<string>) => [...new Set(items)].sort();
 const sameIds = (a:readonly string[],b:readonly string[]) => a.length===b.length && a.every((x,i)=>x===b[i]);

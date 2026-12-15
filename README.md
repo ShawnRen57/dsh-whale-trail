@@ -4,11 +4,11 @@
 
 # Whale Trail · 鲸迹
 
-[![DeepSeek Harness 插件](https://img.shields.io/badge/DeepSeek%20Harness-%E6%8F%92%E4%BB%B6-215C76?style=flat-square)](https://awesome-dsh-plugin.com/zh/p/ShawnRen57/dsh-whale-trail/) [![印章徽章 91 枚](https://img.shields.io/badge/%E5%8D%B0%E7%AB%A0%E5%BE%BD%E7%AB%A0-91%20%E6%9E%9A-285D8D?style=flat-square)](#badge-atlas) [![水族生物 160 种](https://img.shields.io/badge/%E6%B0%B4%E6%97%8F%E7%94%9F%E7%89%A9-160%20%E7%A7%8D-18756C?style=flat-square)](#collection) [![缸景商品 68 件](https://img.shields.io/badge/%E7%BC%B8%E6%99%AF%E5%95%86%E5%93%81-68%20%E4%BB%B6-8D5A23?style=flat-square)](#shop)
+[![DeepSeek Harness 插件](https://img.shields.io/badge/DeepSeek%20Harness-%E6%8F%92%E4%BB%B6-215C76?style=flat-square)](https://awesome-dsh-plugin.com/zh/p/ShawnRen57/dsh-whale-trail/) [![印章徽章 91 枚](https://img.shields.io/badge/%E5%8D%B0%E7%AB%A0%E5%BE%BD%E7%AB%A0-91%20%E6%9E%9A-285D8D?style=flat-square)](#badge-atlas) [![水族生物 160 种](https://img.shields.io/badge/%E6%B0%B4%E6%97%8F%E7%94%9F%E7%89%A9-160%20%E7%A7%8D-18756C?style=flat-square)](#collection) [![缸景商品 71 件](https://img.shields.io/badge/%E7%BC%B8%E6%99%AF%E5%95%86%E5%93%81-71%20%E4%BB%B6-8D5A23?style=flat-square)](#shop)
 
 [![源码许可证 MIT](https://img.shields.io/badge/license-MIT-2563eb?style=flat-square)](LICENSING.md "源码采用 MIT，原创美术保留权利") [![GitHub Release 附件累计下载次数](https://img.shields.io/github/downloads/ShawnRen57/dsh-whale-trail/total?style=flat-square&label=downloads&color=0891b2)](https://github.com/ShawnRen57/dsh-whale-trail/releases "全部发行版附件的累计下载次数") [![GitHub 星数](https://img.shields.io/github/stars/ShawnRen57/dsh-whale-trail?style=flat-square&label=stars&color=b7791f)](https://github.com/ShawnRen57/dsh-whale-trail/stargazers) [![README 浏览计数](https://hits.sh/github.com/ShawnRen57/dsh-whale-trail.svg?view=total&style=flat-square&label=views&color=4f46e5)](https://hits.sh/github.com/ShawnRen57/dsh-whale-trail/ "从启用起累计的 README 计数器加载次数")
 
-**[下载 v3.3.0](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v3.3.0/dsh-whale-trail-3.3.0.tgz)** · [安装与升级](#install) · [布置水族馆](#aquarium) · [四季之海](#seasons) · [鲸鱼娘的日常](#companion) · [年度航海回顾](#year-at-sea) · [完整徽章图鉴](#badge-atlas)
+**[下载 v3.4.0](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v3.4.0/dsh-whale-trail-3.4.0.tgz)** · [安装与升级](#install) · [布置水族馆](#aquarium) · [四季之海](#seasons) · [鲸鱼娘的日常](#companion) · [年度航海回顾](#year-at-sea) · [完整徽章图鉴](#badge-atlas)
 
 </div>
 
@@ -21,6 +21,18 @@
 **第一次看海？** 在新对话页左上角点 **[沉浸观赏](#seasons)**，挑一个有极光的夜晚，看鱼群从光带下游过。去 **我的徽章 → 水族馆 → [观察手册](#encounters)**，还能回看小丑鱼钻进海葵的那一刻。
 
 > 图中的鱼缸、金币和年度记录均为演示数据。新对话页使用模拟界面展示，实际收藏取决于你在本机的使用记录和布置。
+
+## v3.4.0 · 轻装出航
+
+打开 **我的徽章**，左下角就能看到你当前使用的版本。点 **更新说明** 就能直达新功能，展开 **本机兼容性检查** 可以查看水族馆和桌面伙伴是否已连接。
+
+| 新版指南 | 在鱼缸里切换布景、找鱼和定位陈设 |
+| :---: | :---: |
+| [![鲸迹更新说明](docs/images/v34-guide.png)](docs/images/v34-guide.png) | [![鱼缸快捷操作与动画画质](docs/images/v34-tank.png)](docs/images/v34-tank.png) |
+
+- **想安静工作**，在「水族馆」或「显示屏」选 30 FPS 或低功耗。接上电源后可以切回 60 FPS。窗口隐藏时暂停绘制，安家收益照常结算。
+- **准备共享屏幕**，点潜艇显示屏或弹窗上的眼睛进入会议模式。鱼缸照常运转，个人统计、薪资、收藏进度和港口信号会收起。退出会议模式后恢复。这个开关只影响鲸迹。
+- **换电脑也想保留第一次相遇**，用一份 [鲸迹备份](#transfer) 带走观察手册、收藏和账本。合并前可以查看两边的差异。
 
 ## 第一次打开，先把小蓝鲸放进缸
 
@@ -83,6 +95,8 @@
 ## 让所有鱼安家，只展示今天想看的几种
 
 在 **水族馆 → 我的鱼缸** 点 **全部安家**，所有已解锁的生物都会开始攒金币。再点生物卡片，选出要在新对话页看到的伙伴，改动立即生效。喜欢热闹的话，最多能同时展示 **160 种**。
+
+按中文或英文名称在 **航海收藏册** 和 **我的鱼缸** 找鱼。已保存多套布景时，可以在预览下方快速切换。刚摆好的物件找不到时，用 **定位陈设** 看它在缸里的位置。
 
 比如，下图的鱼缸里有 160 种生物安家，水面下只展示 23 种。切换到另一套布景，或临时关掉水族馆，安家的鱼仍会继续产币。
 
@@ -167,7 +181,9 @@
 
 ![同一座水族馆的五种气氛，含基础浅湾和四款可选购的主题缸景](docs/images/aquarium-waters.webp)
 
-商店共有 **45 件常规商品、18 件节日限定和 5 件年份限定**。试摆时可以对比原缸。购买并布置后，如果不喜欢摆放效果，可以撤销布置。商品会留在仓库，已花的金币不会退回。
+商店共有 **48 件常规商品、18 件节日限定和 5 件年份限定**。试摆时可以对比原缸。购买并布置后，如果不喜欢摆放效果，可以撤销布置。商品会留在仓库，已花的金币不会退回。
+
+攒了很久的金币，可以换一扇新窗。**琥珀潮窗**、**月桂云港**和**星海回廊**分别需要 24,000、88,000 和 188,000 金币。景框有独立位置，原来的海景和陈设都能保留。选一件喜欢的商品作为 **攒币目标**，就能看到按当前产速预计还要等多久。
 
 <a id="star-tide"></a>
 
@@ -205,26 +221,28 @@
 
 ## 安装、升级与换设备
 
-下载 [dsh-whale-trail-3.3.0.tgz](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v3.3.0/dsh-whale-trail-3.3.0.tgz) 到「下载」文件夹，保留原文件名，无需解压。[查看发行说明与校验和](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v3.3.0)
+下载 [dsh-whale-trail-3.4.0.tgz](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v3.4.0/dsh-whale-trail-3.4.0.tgz) 到「下载」文件夹，保留原文件名，无需解压。[查看发行说明与校验和](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v3.4.0)
 
 首次安装和升级都可以在终端运行下面的命令。升级前建议在旧版 **我的徽章** 页底部点 **导出备份**，留存一份 `.dshbadge` 文件。
 
 ```sh
-dsh plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-3.3.0.tgz" --ignore-scripts
+dsh plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-3.4.0.tgz" --ignore-scripts
 ```
 
 <details>
 <summary>macOS 找不到 dsh 命令时，使用桌面应用自带的 CLI</summary>
 
 ```sh
-'/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh' plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-3.3.0.tgz" --ignore-scripts
+'/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh' plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-3.4.0.tgz" --ignore-scripts
 ```
 
 </details>
 
-安装后，**完全退出并重新打开 DeepSeek Harness 桌面应用**。从左下角打开 **用户信息 → 我的徽章**，在「海洋商店」和「显示屏」之间看到 **伙伴**，就说明新版已加载。
+安装后，**完全退出并重新打开 DeepSeek Harness 桌面应用**。从左下角打开 **用户信息 → 我的徽章**，在弹窗左下角看到 **v3.4.0 更新说明**，就说明新版已加载。
 
 ### 升级后，原来的收藏会怎样？
+
+从 v3.3 升级时，已有的安家名单、物品和金币都会保留。首次打开新版后，观察手册中的发现记录也可以随备份带到新设备。跨设备迁移前，请先将两端的鲸迹都更新到 v3.4.0。
 
 从 v3.2 升级时，鱼缸和原来的纯水景选择都会保留。陪伴日记会直接按已记录的有效使用天数解锁。
 
@@ -232,11 +250,15 @@ dsh plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-3.3.0.tgz
 
 从更早的版本升级时，旧鱼缸里展示的生物会自动安家。鲸迹会排除可识别的 DeepSeek 网页版导入历史，重新计算使用进度，因此部分统计和徽章可能变化。已安家的生物、余额和已购陈设会保留。若旧备份缺少来源信息，且原始历史已丢失，鲸迹无法可靠区分这部分网页记录。
 
+<a id="transfer"></a>
+
 ### 换设备，带走哪个文件？
 
-1. 两台设备都升级到 v3.3.0。在原设备的 **我的徽章** 页底部点 **导出备份**，把生成的 **`.dshbadge` 文件**带到新设备。文件有完整性校验，内容为明文，请妥善保管。
+v3.4.0 在本机扫描成功、空闲后自动备份，每个使用日最多一份，保留最近 7 份。每次合并前还会另存一份。在 **我的徽章 → 显示屏 → 本机备份** 选择 **预览合并**，核对 9 项变化与新增收藏后再决定。取消不会写入进度。合并会保留双方可核实的记录，无法用旧备份抹掉后来的消费。
+
+1. 要迁移观察手册，请把两台设备都升级到 v3.4.0。在原设备的 **我的徽章** 页底部点 **导出备份**，把生成的 **`.dshbadge` 文件**带到新设备。文件有完整性校验，内容为明文，请妥善保管。
 2. 在新设备使用相同档案和时区，点 **导入备份**。当前展示的鱼种和已保存的布景预设以本机为准。安家名单、已布置的陈设和金币余额按两端的记录顺序重新计算，余额可能变化。请先查看合并预览，再确认导入。
-3. **显示屏设置、工资与排班、观察手册的首见记录、天气、节日场景、纯水景和伙伴偏好（含猫名与穿戴选择）**只保存在原设备。金币购买的服装、猫咪配件和陈设随账本备份。跨设备迁移需要手动导出和导入，无需复制正在使用的数据库。
+3. **观察手册** 会保留可核实的最早发现时间。**工资与排班、显示与画质设置、会议模式、攒币目标、天气与节日偏好、纯水景和伙伴偏好（含猫名与穿戴选择）**只保存在原设备。金币购买的服装、猫咪配件和陈设随账本备份。跨设备迁移需要手动导出和导入，无需复制正在使用的数据库。
 
 鲸迹在本机统计，不额外调用模型。账本不保存提示词、回复正文、附件或凭据。打字气泡只用输入事件和位置。
 

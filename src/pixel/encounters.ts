@@ -15,6 +15,8 @@ export interface PixelTankOptions {
   revisit?:boolean;
   replay?:string;
   reducedMotion?:boolean;
+  economical?:boolean;
+  newYear?:boolean;
   onEncounter?:(id:string)=>void;
 }
 const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x));

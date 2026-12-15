@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os';
 import {isDeepStrictEqual} from 'node:util';
 import { dirname, join } from 'node:path';
 import {z} from 'zod';
+import {joinSightings,sightingCounts,verifiedSightings,type Sightings} from './observations.ts';
 import {OceanLedger, oceanBackupSchema} from './ocean-ledger.ts';
 import {voyageYears,type VoyageYear} from './voyage-year.ts';
 import {collectionView,settledFish,defaultPreferences,preferencesSchema,storedPreferencesSchema,validatePreferences} from './collection.ts';
@@ -13,7 +14,12 @@ import type {CollectionView,Preferences} from './collection.ts';
 const catalog = JSON.parse(readFileSync(new URL('../assets/catalog.json', import.meta.url),'utf8')) as Badge[];
 export interface Badge { id:string; name:string; family:string; threshold:number; value:string; label:string; asset:string; }
 export interface BadgeView extends Badge { achievedAt?:number; how?:string; festivalDate?:string; }
-export interface MergePreview {balanceBefore:number;balanceAfter:number;ownedBefore:number;ownedAfter:number;settledBefore:number;settledAfter:number;newFacts:number;duplicateFacts:number;enrichedFacts:number;legacy:boolean;earnedBefore:number;earnedAfter:number;}
+export interface MergePreview {balanceBefore:number;balanceAfter:number;ownedBefore:number;ownedAfter:number;settledBefore:number;settledAfter:number;newFacts:number;duplicateFacts:number;enrichedFacts:number;legacy:boolean;earnedBefore:number;earnedAfter:number;
+ daysBefore:number;daysAfter:number;dialoguesBefore:number;dialoguesAfter:number;
+ observationsBefore:ReturnType<typeof sightingCounts>;observationsAfter:ReturnType<typeof sightingCounts>;earlierDates:number;
+ addedBadges:string[];addedItems:string[];addedSpecies:string[];addedObservations:string[];
+ retainedLayout:boolean;stamp:string;
+}
 export interface LedgerView { years:VoyageYear[]; collection:CollectionView; earned:BadgeView[]; unearned:BadgeView[]; activeDates:string[]; metrics:{days:number;streak:number;bestStreak:number;tokens:number;dialogues:number;missingUsage:number}; timezone:string; warnings:string[]; }
 export interface InputEvent {seq:number;time:number;type:string;data:unknown;}
 interface Meta {origin?:string;inheritedEventCount?:number;parentSession?:string;createdAt?:number;}
@@ -95,6 +101,7 @@ const calendarSchema=z.union([
 ]);
 const backupFields={rulesVersion:z.union([z.literal(1),z.literal(2),z.literal(3),z.literal(4),z.literal(5)]),calendar:calendarSchema,artworkCatalogHash:z.string().regex(/^[a-f0-9]{64}$/),profile:idSchema,timezone:z.string().min(1).max(100),facts:z.array(z.strictObject({id:idSchema,session:idSchema,seq:integer,time:integer,type:z.enum(factTypes),feature:featureSchema})).max(200000),sessions:z.array(z.strictObject({id:idSchema,meta:z.string().max(2048)})).max(50000),operations:z.array(z.strictObject({id:idSchema,session:idSchema,done:z.boolean(),time:integer,clock:integer,device:idSchema,refs:z.array(idSchema).max(10000)})).max(100000),awards:z.array(z.strictObject({id:idSchema,time:integer})).max(1000),ocean:oceanBackupSchema.optional()};
 const backupSchema=z.discriminatedUnion('schema',[
+ z.strictObject({...backupFields,schema:z.literal(7),preferences:preferencesSchema,ocean:oceanBackupSchema,observations:z.unknown()}),
  z.strictObject({...backupFields,schema:z.union([z.literal(1),z.literal(2),z.literal(3),z.literal(4)]),preferences:storedPreferencesSchema.optional()}),
  z.strictObject({...backupFields,schema:z.union([z.literal(5),z.literal(6)]),preferences:preferencesSchema,ocean:oceanBackupSchema}),
 ]);
@@ -391,6 +398,21 @@ export class Engine {
   return {collection,years,earned,unearned,activeDates:dates,metrics:{days:dates.length,streak,bestStreak,tokens,dialogues:rounds.length,missingUsage},timezone:this.options.timezone,warnings};
  }
  private how(a:Badge):string {switch(a.family){case 'exploration':{const kind=a.id.split('.')[1];if(kind==='tools')return `在正常完成的顶层人类对话中成功使用 ${a.threshold} 种不同工具（不含鲸迹自身）。`;if(kind==='sessions')return `在 ${a.threshold} 个不同会话中完成由你发起的正常对话。`;if(kind==='revisit')return `在同一个会话的 ${a.threshold} 个不同自然日完成正常对话。`;return '成功完成一次上下文压缩后，再次发起并完成正常对话。';}case 'days':return `累计在 ${a.threshold} 个自然日有效使用 DeepSeek Harness。`;case 'streak':return `连续 ${a.threshold} 个自然日有效使用 DeepSeek Harness。`;case 'tokens':return `累计获得完整用量记录的 Token 达到 ${a.threshold.toLocaleString('en-US')}。`;case 'dialogues':return `累计完成 ${a.threshold} 轮有效对话：你发起一次输入，Agent 完成对应回复，自动计 1 轮。`;default:return `在 ${currentCalendar.dates[a.id]} ${currentCalendar.names[a.id]}有效使用一次。`;}}
+ /** Mirror the journal in the profile without letting an observation create an award. */
+ observations():Sightings {
+  // A local clock rollback must not make existing observations unreadable or cause a snapshot failure.
+  // Newly admitted sightings, including imported ones, always use the current profile clock.
+  return verifiedSightings(JSON.parse(this.config('observations')??'{}'),253402300799999);
+ }
+ private mergeSightings(log:unknown):Sightings {
+  const old=this.observations();
+  const merged=joinSightings(old,verifiedSightings(log,this.now()));
+  if(!isDeepStrictEqual(old,merged))this.setConfig('observations',JSON.stringify(merged));
+  return merged;
+ }
+ recordSightings(log:unknown):Sightings {
+  return this.atomic(()=>this.mergeSightings(log));
+ }
  /** Rehearse the merge in an isolated copy, including local prices, layouts and valid stock receipts. */
  inspect(text:string):MergePreview {
   const folder=mkdtempSync(join(tmpdir(),'whale-trail-merge-'));
@@ -403,7 +425,10 @@ export class Engine {
    const now=this.now();
    stage=new Engine(file,{...this.options,now:()=>now});
    const before=stage.view(),walletBefore=stage.economy(before);
-   const settledBefore=settledFish(stage.preferences(before).aquarium).length;
+   const residents=settledFish(stage.preferences(before).aquarium);
+   const ledger=stage.observations();
+   const retainedLayout=stage.config('preferences')!==undefined;
+   const stamp=hash(this.deviceId+':'+this.revision()+':'+hash(text));
    const facts=Number(stage.db.prepare('SELECT COUNT(*) AS n FROM facts').get()?.n);
    const after=stage.import(text),walletAfter=stage.economy(after);
    const added=Number(stage.db.prepare('SELECT COUNT(*) AS n FROM facts').get()?.n)-facts;
@@ -415,11 +440,21 @@ export class Engine {
     const value=JSON.parse(String(prior.feature)) as Feature;
     if(f.feature.webImport?!value.webImport:value.completed===undefined)enriched++;
    }
-   return {newFacts:added,duplicateFacts:incoming.facts.length-added,enrichedFacts:enriched,
+   const sightings=stage.observations(),settled=settledFish(stage.preferences(after).aquarium);
+   const difference=(all:string[],known:string[])=>all.filter(id=>!known.includes(id));
+   return {stamp,retainedLayout,
+    daysBefore:before.metrics.days,daysAfter:after.metrics.days,dialoguesBefore:before.metrics.dialogues,dialoguesAfter:after.metrics.dialogues,
+    observationsBefore:sightingCounts(ledger),observationsAfter:sightingCounts(sightings),
+    earlierDates:Object.entries(ledger).filter(([id,at])=>at!==null&&(sightings[id]??Infinity)<at).length,
+    addedObservations:difference(Object.keys(sightings),Object.keys(ledger)),
+    addedItems:difference(walletAfter.owned,walletBefore.owned),
+    addedBadges:difference(after.earned.map(b=>b.id),before.earned.map(b=>b.id)),
+    addedSpecies:difference(settled,residents),
+    newFacts:added,duplicateFacts:incoming.facts.length-added,enrichedFacts:enriched,
     legacy:incoming.rulesVersion===1,earnedBefore:before.earned.length,earnedAfter:after.earned.length,
     balanceBefore:walletBefore.balance,balanceAfter:walletAfter.balance,
     ownedBefore:walletBefore.owned.length,ownedAfter:walletAfter.owned.length,
-    settledBefore,settledAfter:settledFish(stage.preferences(after).aquarium).length};
+    settledBefore:residents.length,settledAfter:settled.length};
   }finally{stage?.close();rmSync(folder,{recursive:true,force:true});}
  }
  /** A user-requested file must restore into an empty profile, not merely parse as JSON. */
@@ -431,7 +466,7 @@ export class Engine {
    stage=new Engine(join(folder,'ledger.sqlite'),{...this.options,now:()=>expected.asOf});
    const restored=stage.import(text);
    const check=(engine:Engine,state:LedgerView)=>[
-    state.metrics,state.activeDates,state.earned.map(b=>b.id),engine.preferences(state)
+    state.metrics,state.activeDates,state.earned.map(b=>b.id),engine.preferences(state),engine.observations()
    ];
    if(!isDeepStrictEqual(check(this,view),check(stage,restored))||!isDeepStrictEqual(stage.economy(restored),expected))
     throw new Error('备份恢复自检未通过。统计、布景或余额不一致，请保留本机账本。');
@@ -441,7 +476,10 @@ export class Engine {
  /** One transaction yields a portable fact package; legacy manual operations are never exported. */
  export():string {
   return this.atomic(()=>{const view=this.view();this.initializeTank(view);
-   const payload=JSON.stringify({schema:6,rulesVersion:5,preferences:this.preferences(view),calendar:currentCalendar,artworkCatalogHash:catalogHash,profile:this.options.profileId,timezone:this.options.timezone,facts:this.facts(),sessions:this.backupSessions(),operations:[],awards:this.db.prepare('SELECT * FROM awards').all(),ocean:this.ocean.export()});
+   const observations=this.observations();
+   // Keep exports without journal data readable by v3.3.0.
+   const extra=Object.keys(observations).length?{schema:7,observations}:{schema:6};
+   const payload=JSON.stringify({...extra,rulesVersion:5,preferences:this.preferences(view),calendar:currentCalendar,artworkCatalogHash:catalogHash,profile:this.options.profileId,timezone:this.options.timezone,facts:this.facts(),sessions:this.backupSessions(),operations:[],awards:this.db.prepare('SELECT * FROM awards').all(),ocean:this.ocean.export()});
    return JSON.stringify({format:'dshbadge',checksum:hash(payload),payload});
   });
  }
@@ -452,7 +490,7 @@ export class Engine {
   if(box.format!=='dshbadge'||typeof box.payload!=='string'||hash(box.payload)!==box.checksum)throw new Error('backup checksum mismatch');
   const data=backupSchema.parse(JSON.parse(box.payload));const legacy=data.rulesVersion===1;
   const revision=backupRevisions[data.rulesVersion];
-  const expectedRules=data.schema>=5?data.schema-1:data.schema;
+  const expectedRules=data.schema===7?5:data.schema>=5?data.schema-1:data.schema;
   if(expectedRules!==data.rulesVersion||data.profile!==this.options.profileId||data.timezone!==this.options.timezone||!equalMetadata(data.calendar,revision.calendar)||data.artworkCatalogHash!==revision.hash)throw new Error('backup profile, timezone or rules mismatch');
   if((data.rulesVersion>=4)!==(data.preferences!==undefined))throw new Error('backup preferences version mismatch');
   if(!legacy&&data.operations.length)throw new Error('manual operations are not supported');
@@ -469,6 +507,7 @@ export class Engine {
    } finally {source?.close();rmSync(folder,{recursive:true,force:true});}
   }
   this.db.exec('BEGIN IMMEDIATE');try{
+   if(data.schema===7)this.mergeSightings(data.observations);
    for(const s of data.sessions){const m=metaSchema.parse(JSON.parse(s.meta));const existing=this.db.prepare('SELECT meta FROM sessions WHERE id=?').get(s.id) as {meta:string}|undefined;if(existing){const old=minimalMeta(JSON.parse(existing.meta));for(const key of Object.keys(m) as (keyof typeof m)[])if(old[key]!==undefined&&old[key]!==m[key])throw new Error('session metadata conflict');this.db.prepare('UPDATE sessions SET meta=? WHERE id=?').run(JSON.stringify({...old,...m}),s.id);}else this.db.prepare('INSERT INTO sessions VALUES (?,?)').run(s.id,JSON.stringify(m));}
    for(const f of data.facts)this.admitFact(f);
    for(const a of data.awards){const entry=sourceCatalog.find(c=>c.id===a.id)!;

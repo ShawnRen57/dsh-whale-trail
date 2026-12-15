@@ -1,4 +1,6 @@
 import {useEffect,useMemo,useState} from 'react';
+import {useMeeting,setMeeting,useMeetingWarning} from './meeting.ts';
+import {PrivacyMark,ShieldButton} from './MeetingControls.tsx';
 import {useIntroduction,dismissIntroduction} from './lagoon.ts';
 import {compileWorkYear,daysLeftInYear,readWorkClock,timeLeft} from '../work-clock.ts';
 import {projectedBalance,type EconomyView} from '../economy.ts';
@@ -17,6 +19,9 @@ export function PixelIcon({kind}:{kind:keyof typeof tiles}) {
 interface InstrumentProps {starter?:boolean;economy?:EconomyView;badges?:number;profile?:string;english?:boolean;onOpen:(tab:InstrumentTab)=>void;}
 export function PixelInstrument(props:InstrumentProps) {
   const visible=useInstrumentVisible(props.profile);
+  const meeting=useMeeting();
+  const warning=useMeetingWarning();
+  if(meeting)return visible||warning?<button type="button" data-whale-instrument="" className="wt-meeting-chip" title={props.english?'End meeting mode and show my data':'退出会议模式并显示个人数据'} onClick={()=>setMeeting(false)}><PrivacyMark/>{warning&&<span role="alert">{props.english?'Check desktop companion · ':'请检查桌面伙伴 · '}</span>}{props.english?'End meeting mode':'退出会议模式'}</button>:null;
   return visible?<Readouts {...props}/>:null;
 }
 function Readouts({starter,economy,badges,profile,english=false,onOpen}:InstrumentProps) {
@@ -49,7 +54,7 @@ function Readouts({starter,economy,badges,profile,english=false,onOpen}:Instrume
     <div className="wt-pressure-rim" aria-hidden="true"><i/><i/><i/><i/></div>
     <div className="wt-sonar-screen">
     <div className="wt-instrument-assets"><button type="button" onClick={()=>onOpen('shop')} title={t('打开海洋商店','Open Ocean Shop')}><PixelIcon kind="coin"/><span>{t('金币','Coins')} <strong>{balance?.toLocaleString()??'—'}</strong></span></button>
-      <button type="button" onClick={()=>onOpen('badges')} title={t('打开我的徽章','Open badges')}><PixelIcon kind="badge"/><span>{t('徽章','Badges')} <strong>{badges?.toLocaleString()??'—'}</strong></span></button><button type="button" className="wt-gear" onClick={()=>onOpen('settings')} aria-label={t('显示屏设置','Instrument settings')} title={t('显示屏设置','Instrument settings')}><PixelIcon kind="gear"/></button></div>
+      <button type="button" onClick={()=>onOpen('badges')} title={t('打开我的徽章','Open badges')}><PixelIcon kind="badge"/><span>{t('徽章','Badges')} <strong>{badges?.toLocaleString()??'—'}</strong></span></button><ShieldButton english={english} small/><button type="button" className="wt-gear" onClick={()=>onOpen('settings')} aria-label={t('显示屏设置','Instrument settings')} title={t('显示屏设置','Instrument settings')}><PixelIcon kind="gear"/></button></div>
     <div className="wt-readouts"><span className="wt-sonar-scope" aria-hidden="true"><i/></span><dl>{work&&<div><dt>{t('距离下班','Shift ends in')}</dt><dd title={work?.state==='before'?t('今日尚未上班','Before today’s shift'):undefined}>{shift}</dd></div>}
       {work&&schedule&&schedule.annual>0&&!schedule.hidePay&&<><div><dt>{t('今天已赚工资','Earned today')}</dt><dd>{work?format.format(work.today):'—'}</dd></div>
       <div><dt>{t('今年已赚工资','Earned this year')}</dt><dd>{work?format.format(work.year):'—'}</dd></div></>}

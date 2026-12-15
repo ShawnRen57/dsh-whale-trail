@@ -1,3 +1,4 @@
+import {useMeeting,warnMeeting,meetingActive} from './meeting.ts';
 import {coats,collars,toys,type Motion} from '../daily.ts';
 import {partnerProduct} from '../partner-catalog.ts';
 import {hasWonder} from './encounters.ts';
@@ -122,9 +123,32 @@ export function usePartnerControls(profile:string,english:boolean,call?:PartnerC
 const environment=new Map<string,{lighting:PartnerOptions['lighting']}>();
 function matchReduced(){return !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;}
 const connected=new Set<string>();
+const hiddenForMeeting=new Set<string>();
 export function hasPartnerLink(profile:string){return connected.has(profile);}
 export function PartnerLink({call,profile,english,lighting,fallback}:{fallback?:boolean;call:PartnerCall;profile:string;english:boolean;lighting?:PartnerOptions['lighting']}){
-  const {active,starting,run,env,refreshDay,prefs}=usePartnerControls(profile,english,call);
+  const {active,starting,run,env,refreshDay,prefs,status}=usePartnerControls(profile,english,call);
+  const meeting=useMeeting();
+  useEffect(()=>{
+    let cancelled=false,timer:number|undefined;
+    if(meeting&&status?.state==='desktop'){
+      hiddenForMeeting.add(profile);
+      async function hide(attempt:number){
+        try{await run('hide');}catch{/* Recheck the latest helper state before retrying. */}
+        if(cancelled||!meetingActive())return;
+        if(get(profile).status?.state==='hidden'){warnMeeting(false);return;}
+        if(attempt<3)timer=window.setTimeout(()=>void hide(attempt+1),400*attempt);
+        else warnMeeting(true);
+      }
+      void hide(1);
+    }else if(!meeting&&status?.state==='hidden'&&hiddenForMeeting.delete(profile)){
+      void run('show').catch(()=>{});
+    }else if(!active&&!starting){
+      if(meeting&&hiddenForMeeting.has(profile)&&status?.state==='failed')warnMeeting(true);
+      hiddenForMeeting.delete(profile);
+    }
+    if(!meeting||status?.state==='hidden')warnMeeting(false);
+    return ()=>{cancelled=true;window.clearTimeout(timer);};
+  },[meeting,profile,status?.state,call]);
   useEffect(()=>{
     if(fallback)return;
     connected.add(profile);

@@ -11,7 +11,7 @@ export function oceanPhoto(stage:HTMLElement){
   c.imageSmoothingEnabled=false;
   const water=stage.querySelector<HTMLCanvasElement>('canvas[data-panorama-renderer="canvas2d-pixel"]');
   if(!water||water.style.visibility!=='visible')throw Error('scene loading');
-  const layers=[water,...Array.from(stage.querySelectorAll<HTMLCanvasElement>('canvas[data-whale-festival],canvas[data-whale-pixel-sprite],canvas[data-whale-kitten]'))];
+  const layers=[water,...Array.from(stage.querySelectorAll<HTMLCanvasElement>('canvas[data-whale-festival],canvas[data-reef-frame],canvas[data-whale-pixel-sprite],canvas[data-whale-kitten]'))];
   for(const el of layers){
     const r=el.getBoundingClientRect();
     if(!r.width||!r.height||el.hidden||!el.width||!el.height)continue;

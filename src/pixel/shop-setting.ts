@@ -1,3 +1,4 @@
+import {contact} from './light-ink.ts';
 import {finishSheet} from './inks.ts';
 import {anchorFor,type Anchor,type WaterLayer} from './reef-layout.ts';
 import {glaze,tankLight,type Lighting} from './tides.ts';
@@ -134,8 +135,8 @@ export function createShopSetting(doc:Document,equipped:readonly string[]) {
         if((p.anchor.layer==='far'?'shelf':p.anchor.layer)!==layer)continue;
         const {x,y,width,height}=fittingRect(p,w,h);
         if(p.anchor.ledge)paintShelf(ctx,plate,theme,p.anchor,w,h,width);
-        ctx.fillStyle=p.anchor.layer==='far'?'#072f5d52':'#14294766';
-        ctx.beginPath();ctx.ellipse(x+width*.51,y+height-1,width*.42,Math.max(1,height*.032),0,0,2*Math.PI);ctx.fill();
+        contact(ctx,x+width*.5,y+height,width*.84,Math.min(h/352,height*.019),
+          p.anchor.layer==='far'?.32:.43,'sand',theme==='water-sunlit'?-1:1);
         const frond=fronds.get(p.id)??doc.createElement('canvas');
         frond.width=width;frond.height=height;
         const brush=frond.getContext('2d',{willReadFrequently:true})!;

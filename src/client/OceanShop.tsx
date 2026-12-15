@@ -1,25 +1,41 @@
 import {useEffect,useRef,useState} from 'react';
-import {SHOP_ITEMS,isInSeason, type ShopItem} from '../shop-catalog.ts';
+import {isInSeason, type ShopItem} from '../shop-catalog.ts';
+import {settledFish} from '../collection.ts';
+import {badgeName} from './badge-names.ts';
 import {COIN_HOUR,projectedBalance,rateText,type EconomyView} from '../economy.ts';
 import {PixelIcon} from './PixelInstrument.tsx';
 import {ShopPortrait,ShopTrial,shopSheetStyle} from './ShopPortrait.tsx';
 import type {Api,Snapshot} from './BadgeDialog.tsx';
 
-import {offerFor,regularOrder, shortDelay} from './shop-rules.ts';
+import {furnishings,goals,goalForecast,offerFor,regularOrder, shortDelay} from './shop-rules.ts';
 interface Placement {item:ShopItem;replacing?:ShopItem}
-type Shelf='regular'|'festival'|'yearly'|'owned';
+type Shelf='regular'|'festival'|'yearly'|'frame'|'owned';
+const goalKey=(profile:string)=>'whale-trail.goal.v1.'+profile;
+function readGoal(profile?:string){
+  if(profile)try{return window.localStorage.getItem(goalKey(profile))??'';}catch{}
+  return '';
+}
 function localDay(now:number,zone:string){
   const parts=new Intl.DateTimeFormat('en-US',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
   const get=(kind:string)=>parts.find(p=>p.type===kind)?.value;
   return [get('year'),get('month'),get('day')].join('-');
 }
-export function OceanShop({data,api,onChange,onTank,english=false}:{data:Snapshot;api:Api;onChange:(s:Snapshot)=>void;onTank:()=>void;english?:boolean}) {
+export function OceanShop({data,api,onChange,onTank,onPartner,english=false}:{data:Snapshot;api:Api;onChange:(s:Snapshot)=>void;onTank:()=>void;onPartner?:()=>void;english?:boolean}) {
   const [now,setNow]=useState(()=>Date.now());
   const [shelf,setShelf]=useState<Shelf>('regular');
   const [edition,setEdition]=useState('');
   const [trial,setTrial]=useState<ShopItem>();
   const [placement,setPlacement]=useState<Placement>();
   const [kind,setKind]=useState('');
+  const [goalId,setGoalId]=useState(()=>readGoal(data.profileId));
+  useEffect(()=>setGoalId(readGoal(data.profileId)),[data.profileId]);
+  function setGoal(id:string){
+    setGoalId(id);
+    if(data.profileId)try{
+      const key=goalKey(data.profileId);
+      if(id)window.localStorage.setItem(key,id);else window.localStorage.removeItem(key);
+    }catch{/* Retain only in memory when the browser does not allow storage. */}
+  }
   const [current,setCurrent]=useState<EconomyView|undefined>(data.economy);
   const [busy,setBusy]=useState(false),[status,setStatus]=useState('');
   const locked=useRef(false),revision=useRef(0);
@@ -72,15 +88,21 @@ export function OceanShop({data,api,onChange,onTank,english=false}:{data:Snapsho
   const balance=projectedBalance(current,now);
   const today=localDay(now,data.timezone);
   const annualShelf=shelf==='festival'||shelf==='yearly';
-  const editionOf=(g:typeof SHOP_ITEMS[number])=>g.badgeId?.split('.').at(-1)??g.startsOn?.slice(0,4);
-  const shelfItems=SHOP_ITEMS.filter(g=>shelf==='owned'?owned.has(g.id):g.category===shelf);
+  const editionOf=(g:ShopItem)=>g.badgeId?.split('.').at(-1)??g.startsOn?.slice(0,4);
+  const shelfItems=furnishings.filter(g=>shelf==='owned'?owned.has(g.id):g.slot==='frame'?shelf==='frame':g.category===shelf);
   const years=annualShelf?[...new Set(shelfItems.map(editionOf).filter((y):y is string=>!!y))].sort().reverse():[];
   const title=(g:ShopItem)=>english?g.enName:g.name;
   const offer=(g:ShopItem)=>offerFor(g,current,badges,today,now,isInSeason(g,today,data.activeDates));
   const goods=annualShelf ? shelfItems.filter(g=>!edition||editionOf(g)===edition)
-    : shelfItems.filter(g=>kind==='water'?g.slot==='waters':kind==='decor'?g.slot!=='waters':kind==='ready'?offer(g).state==='ready':true);
+    : shelfItems.filter(g=>kind==='water'?g.slot==='waters':kind==='decor'?g.slot!=='waters'&&g.slot!=='frame':kind==='frame'?g.slot==='frame':kind==='ready'?offer(g).state==='ready':true);
   if(shelf==='regular')goods.sort(regularOrder);
-  const shelves:[Shelf,string][]=[['regular',t('常规陈设','Regular')],['festival',t('节日限定','Festivals')],['yearly',t('年份限定','Year editions')],['owned',t('我的仓库','Inventory')]];
+  const shelves:[Shelf,string][]=[['regular',t('常规陈设','Regular')],['festival',t('节日限定','Festivals')],['yearly',t('年份限定','Year editions')],['frame',t('纪念景框','Frames')],['owned',t('我的仓库','Inventory')]];
+  const choices=goals.filter(g=>!current.owned.includes(g.id)&&(!g.badgeId||badges.has(g.badgeId))&&isInSeason(g,today,data.activeDates));
+  const goal=choices.find(g=>g.id===goalId);
+  const forecast=goal&&goalForecast(current,goal.price,now,settledFish(data.preferences.aquarium),data.collection.unlockedDecor);
+  const groups=[...shelves.slice(0,-1),['partner',t('伙伴用品','Companions')]];
+  const goalShelf=(g:ShopItem)=>g.slot==='frame'||g.slot==='partner'?g.slot:g.category;
+  const towards=(g:ShopItem)=>g.id===goal?.id;
   function details(g:ShopItem) {
     const {state,placed,owned,missing,delay,replacing}=offer(g);
     const badge=g.badgeId?catalog.get(g.badgeId):undefined;
@@ -95,10 +117,12 @@ export function OceanShop({data,api,onChange,onTank,english=false}:{data:Snapsho
       g.endsOn?t('发售至 ','Until ')+g.endsOn:'';
     return <>
       <div className="wt-product-notes">
-        {g.badgeId&&<small>{badges.has(g.badgeId)?'✓ ':''}{badgeDay??editionOf(g)} · {badge?.name??g.badgeId}</small>}
+        {g.badgeId&&<small>{badges.has(g.badgeId)?'✓ ':''}{badgeDay??editionOf(g)} · {badge?badgeName(badge,english):g.badgeId}</small>}
         {season&&<small>{season}</small>}
         {replacing&&<small className="wt-replacing">{t('布置将替换「','Replaces “')}{title(replacing)}{t('」','”')}</small>}
         {!!reason&&<small data-reason={state}>{reason}</small>}
+        {state==='saving'&&<button className="wt-track" type="button" aria-pressed={towards(g)} disabled={busy}
+          onClick={()=>setGoal(towards(g)?'':g.id)}>{towards(g)?t('取消攒币目标','Clear goal'):t('设为攒币目标','Save as goal')}</button>}
       </div>
       <div className="wt-product-foot">
         <span>{owned?t('已拥有','Owned'):<><PixelIcon kind="coin"/>{g.price.toLocaleString()}</>}</span>
@@ -123,7 +147,31 @@ export function OceanShop({data,api,onChange,onTank,english=false}:{data:Snapsho
   return <section className="wt-shop" style={shopSheetStyle}>
     <div className="wt-wallet"><div><small>{t('持有金币','Wallet')}</small><b><PixelIcon kind="coin"/>{balance.toLocaleString()}</b></div>
       <div><small>{t('安家产速','Production')}</small><b>{rateText(current.coinsPerHour,english)}<em>{t(' 枚/时',' /h')}</em></b></div>
-      <div><small>{t('已入库','Owned')}</small><b>{owned.size}<em>/ {SHOP_ITEMS.length}</em></b></div>
+      <div><small>{t('已入库','Owned')}</small><b>{owned.size}<em>/ {furnishings.length}</em></b></div>
+    </div>
+    <div className="wt-goal">
+      <label>{t('攒币目标','Savings goal')}
+        <select value={goal?.id??''} disabled={!choices.length} onChange={e=>setGoal(e.target.value)}>
+          <option value="">{choices.length?t('选一件想要的商品','Choose an item'):t('暂无可选目标','No available items')}</option>
+          {groups.map(([key,label])=>{
+            const list=choices.filter(g=>goalShelf(g)===key).sort((a,b)=>a.price-b.price);
+            return list.length>0&&<optgroup key={key} label={label}>{list.map(g=><option key={g.id} value={g.id}>{title(g)} · {g.price.toLocaleString()}</option>)}</optgroup>;
+          })}
+        </select>
+      </label>
+      {goal&&forecast?<><progress aria-label={t('目标进度','Savings progress')} value={Math.min(balance,goal.price)} max={goal.price}/>
+        <span role="status">{balance>=goal.price?t('已攒够','Ready'):t('还差 ','Need ')+(goal.price-balance).toLocaleString()+t(' 枚',' coins')+
+          (forecast.delay?t(' · 约 ',' · ~')+shortDelay(forecast.delay,english):'')}</span>
+        {goal.slot==='partner'?
+          (onPartner&&<button type="button" onClick={onPartner}>{t('去伙伴','Companions')} ↗</button>):
+          <button type="button" onClick={()=>{setPlacement(undefined);setStatus('');setTrial(goal);}}>{t('查看商品','View item')}</button>}
+        {forecast.afterRate>current.coinsPerHour&&forecast.afterDelay!==null&&forecast.afterDelay>0&&<small>
+          {t('全部安家后，每小时可产 ','Settle all unlocked fish to earn ')}{rateText(forecast.afterRate,english)}
+          {t(' 枚，预计 ',' coins/h. Ready in ~')}{shortDelay(forecast.afterDelay,english)}{t(' 可攒够。','.')}{' '}
+          <button type="button" onClick={onTank}>{t('去安家','Settle fish')} ↗</button>
+        </small>}
+      </>:null}
+      <small>{t('仅估算，不自动购买。','Estimates only. Never buys automatically.')}</small>
     </div>
     <details className="wt-water-options"><summary>{t('安家后自动产币，如何计算？','How do settled fish earn coins?')}</summary><p>{t('按单养产速排序，前 8 种全速，第 9–24 种按四分之一，第 25–56 种按八分之一，其余按三十二分之一计入。零头持续累积，切换布景或隐藏鱼群不影响产币。','Settled fish earn automatically. The first 8 by rate earn at full rate, the next 16 at ¼, the next 32 at ⅛, and the rest at ¹⁄₃₂. Fractions carry forward. Changing a scene or hiding fish does not change earnings.')}</p></details>
     {current.coinsPerHour===0 && <p className="wt-shop-start">{t('为已解锁的生物安家，即可持续产币。','Settle unlocked fish to start earning.')} <button type="button" onClick={onTank}>{t('去安家','Settle fish')} ↗</button></p>}
@@ -132,13 +180,15 @@ export function OceanShop({data,api,onChange,onTank,english=false}:{data:Snapsho
       {annualShelf?<select aria-label={t('收藏年份','Edition year')} value={edition} onChange={e=>setEdition(e.target.value)}>
         <option value="">{t('全部年份','All editions')}</option>
         {years.map(year=><option key={year} value={year}>{year}</option>)}
-      </select>:<select aria-label={t('商品类型','Item type')} value={kind} onChange={e=>setKind(e.target.value)}>
+      </select>:shelf!=='frame'&&<select aria-label={t('商品类型','Item type')} value={kind} onChange={e=>setKind(e.target.value)}>
         <option value="">{t('全部类型','All items')}</option>
         {shelf!=='owned'&&<option value="ready">{t('现在可买','Can buy now')}</option>}
         <option value="water">{t('水域背景','Scenery')}</option>
         <option value="decor">{t('装饰物','Decor')}</option>
+        {shelf==='owned'&&<option value="frame">{t('纪念景框','Frames')}</option>}
       </select>}
     </div>
+    {shelf==='frame'&&<p className="wt-shop-start">{t('三款景框均可直接用金币购买。试摆会显示在你的鱼缸上，换框不会替换水域或陈设。','Buy any frame with coins. Try it on your own aquarium without replacing scenery or decor.')}</p>}
     {shelf==='yearly'&&<p className="wt-shop-start">{t('年份限定在当年发售。当年有使用记录，跨年仍可购买。','Year editions go on sale in their release year. Activity in that year preserves access.')}</p>}
     {shelf==='festival'&&<p className="wt-shop-start">{t('获得对应的节日徽章后，随时可以购买。','A matching festival badge keeps the item available after the holiday.')}</p>}
     {!trial&&(receipt??<p className="wt-shop-status" role="status">{status}</p>)}
@@ -147,7 +197,7 @@ export function OceanShop({data,api,onChange,onTank,english=false}:{data:Snapsho
       const placed=equipped.has(g.id);
       const label=placed?t('预览','Preview'):t('试摆','Try');
       return <article key={g.id} className="wt-product" data-product={g.id} data-equipped={placed}>
-        <div className="wt-product-art" data-water-card={g.slot==='waters'}>
+        <div className="wt-product-art" data-water-card={g.slot==='waters'||g.slot==='frame'}>
           <button type="button" className="wt-fit-button" aria-label={label+' · '+title(g)} aria-haspopup="dialog" onClick={()=>{setPlacement(undefined);setTrial(g);setStatus('');}}>
             <ShopPortrait id={g.id}/><span className="wt-water-zoom">{label} ↗</span>
           </button>

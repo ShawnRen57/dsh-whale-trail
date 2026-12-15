@@ -1,3 +1,4 @@
+import {spriteSource} from '../client/sheets.ts';
 import {finishSheet,reefInk} from './inks.ts';
 import {ALBUM_KINDS} from './art/album-index.ts';
 import {marineFish} from '../marine-fish.ts';
@@ -106,8 +107,11 @@ export function createResidents(doc: Document, selected: readonly ResidentKind[]
     const image = doc.createElement('img');
     const source = indexPages[index - indexedPage];
     loading.add(image);
-    image.src = source ? source.src : index >= 32 ? expeditionPages[index-32] : posePages[index];
     try {
+      const src=spriteSource(source ? source.src : index >= 32 ? expeditionPages[index-32] : posePages[index]);
+      const uri=typeof src==='string'?src:await src;
+      if(disposed)return;
+      image.src=uri;
       await image.decode();
       if (disposed) return;
       if (source) {

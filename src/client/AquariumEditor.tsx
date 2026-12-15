@@ -14,7 +14,10 @@ import {HabitatEncounters,type Replay} from './HabitatEncounters.tsx';
 import type {Snapshot} from './BadgeDialog.tsx';
 import {festivalMemories,journalDay,wonders,dailyLife} from './journal.ts';
 import {WaterControls} from './WaterControls.tsx';
-import {allSpecies,changeTank,settle,showFish,type Settings,type SaveHabitat} from './habitat.ts';
+import {allSpecies,changeTank,settle,showFish,loadScene,sceneMatches,type Settings,type SaveHabitat} from './habitat.ts';
+import {chapterName,searchSpecies} from './species-search.ts';
+import {TrialMarker} from './ShopPortrait.tsx';
+import {furnishings} from './shop-rules.ts';
 
 const pieces=new Map(DECOR.map(item=>[item.id,item]));
 const ordinals=new Map(CHAPTERS.map((c,i)=>[c.id,i+1]));
@@ -52,6 +55,13 @@ export function AquariumEditor({preferences,collection,onSave,localPreview=false
   const [chapter,setChapter]=useState(''),[page,setPage]=useState(0);
   const [query,setQuery]=useState(''),[scope,setScope]=useState<Scope>('all');
   const [pane,setPane]=useState<Pane>('fish');
+  const [switching,setSwitching]=useState(false);
+  const [focus,setFocus]=useState<{id:string;serial:number}>();
+  useLayoutEffect(()=>{
+    if(!focus)return;
+    const timer=window.setTimeout(()=>setFocus(undefined),3600);
+    return ()=>window.clearTimeout(timer);
+  },[focus]);
   const [replay,setReplay]=useState<Replay>();
   const observed=useObservations(profileId);
   const seen=SYMBIOSIS.filter(entry=>observed.has(entry.id)).map(entry=>entry.id);
@@ -79,14 +89,26 @@ export function AquariumEditor({preferences,collection,onSave,localPreview=false
   const panes:[Pane,string][]=[['fish',t('生物','Fish')],['scenes',t('我的布景','Scenes')],['encounters',t('观察手册','Field journal')]];
   const filter={all:undefined,unlocked:available,displayed:selected,settled:residents,recent:newFish}[scope];
   const keyword=query.trim().toLowerCase();
+  const match=searchSpecies(keyword);
   const inventory=(CHAPTERS.find(c=>c.id===chapter)?.rewards??allSpecies).filter(id=>
-    (!filter||filter.has(id))&&(!keyword||[id,pieces.get(id)?.name,fieldGuide(id)?.[0]].join(' ').toLowerCase().includes(keyword)));
+    (!filter||filter.has(id))&&match(id));
   const pages=Math.ceil(inventory.length/pageSize);
   const index=Math.min(page,Math.max(0,pages-1));
   const group=inventory.filter(id=>available.has(id));
   const allShown=group.every(id=>selected.has(id));
   const grouped=!!(keyword||scope!=='all'||chapter);
   const toSettle=unlocked.filter(id=>!residents.has(id));
+  const scenes=config.presets??[];
+  const active=scenes.find(s=>sceneMatches(config,equipped,s));
+  const placed=furnishings.filter(p=>equipped.includes(p.id));
+  async function applyLook(id:string){
+    const scene=scenes.find(s=>s.id===id);
+    if(!scene||switching||localPreview)return;
+    setSwitching(true);
+    setFocus(undefined);
+    try{await patch(loadScene(latest.current,scene),scene.equipped);}
+    finally{setSwitching(false);}
+  }
   async function patch(change:Partial<Settings>,items?:string[]) {
     if(localPreview)return false;
     const next=changeTank(latest.current,change);
@@ -112,6 +134,19 @@ export function AquariumEditor({preferences,collection,onSave,localPreview=false
       <Aquarium profile={localPreview?undefined:profileId} timezone={zone} preferences={{...config,enabled:true,reducedMotion:!!replay||config.reducedMotion}} mode="preview" variant={variant} equipped={equipped}
         revisit={revisit} onEncounter={localPreview||replay?undefined:id=>rememberEncounter(id,profileId)}/>
       <span>{variant==='pixel'?config.selected.length:variant==='spatial'?4:36} {localPreview?t('种生物','species'):'/ '+allSpecies.length+t(' 种展示',' displayed')}</span>
+      {!localPreview&&focus&&equipped.includes(focus.id)&&<TrialMarker key={focus.serial} id={focus.id} items={equipped} still={config.reducedMotion}/>}
+      {!localPreview&&(scenes.length>0||placed.length>0)&&<div className="wt-tank-quick">
+        {scenes.length>0&&<select aria-label={t('快速切换布景','Switch scene')} disabled={switching} value={active?.id??''}
+          onChange={e=>void applyLook(e.currentTarget.value)}>
+          <option value="" disabled>{t('切换布景','Switch scene')}</option>
+          {scenes.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}
+        </select>}
+        {placed.length>0&&<select aria-label={t('定位已布置陈设','Locate a placed item')} value=""
+          onChange={e=>setFocus({id:e.currentTarget.value,serial:(focus?.serial??0)+1})}>
+          <option value="" disabled>{t('定位陈设','Locate item')}</option>
+          {placed.map(g=><option key={g.id} value={g.id}>{english?g.enName:g.name}</option>)}
+        </select>}
+      </div>}
     </div>
     {localPreview&&studyControls&&<details className="wt-water-options"><summary>{t('本机样片','Local studies')}</summary>
       <label>{t('水族馆视图','Aquarium view')} <select value={variant} onChange={e=>selectStudy(storedView(e.target.value))}>
@@ -147,15 +182,15 @@ export function AquariumEditor({preferences,collection,onSave,localPreview=false
     </>}
     {(localPreview||pane==='fish')&&<>
       <div className="wt-album-toolbar">
-        <input type="search" value={query} placeholder={t('搜索生物','Search species')} aria-label={t('搜索生物','Search species')} onChange={e=>{setQuery(e.target.value);setPage(0);}}/>
+        <input type="search" value={query} placeholder={t('搜索生物或章节 · 中 / 英','Species or chapter · EN / 中文')} aria-label={t('搜索生物','Search species')} onChange={e=>{setQuery(e.target.value);setPage(0);}}/>
         {!localPreview&&<select aria-label={t('生物状态','Fish status')} value={scope} onChange={e=>{setScope(e.target.value as Scope);setPage(0);}}>
           {scopes.map(([id,label])=><option key={id} value={id}>{label}</option>)}
         </select>}
         <select aria-label={t('浏览航程','Browse')} value={chapter} onChange={e=>{setChapter(e.target.value);setPage(0);}}>
           <option value="">{t('全部章节','All chapters')}</option>
-          {CHAPTERS.map((c,i)=><option key={c.id} value={c.id}>{String(i+1).padStart(2,'0')} · {c.name}</option>)}
+          {CHAPTERS.map((c,i)=><option key={c.id} value={c.id}>{String(i+1).padStart(2,'0')} · {chapterName(c,english)}</option>)}
         </select>
-        <span role="status">{localPreview?t('全图鉴展示','Full collection'):t('已解锁 ','Unlocked ')+unlocked.length+' / '+allSpecies.length}</span>
+        <span role="status">{grouped?inventory.length+t(' 种匹配',' matches'):localPreview?t('全图鉴展示','Full collection'):t('已解锁 ','Unlocked ')+unlocked.length+' / '+allSpecies.length}</span>
       </div>
       {!inventory.length&&<div className="wt-no-fish">{t('没有符合条件的生物。','No matching species.')} <button type="button" onClick={()=>{setChapter('');setQuery('');setScope('all');setPage(0);}}>{t('清除筛选','Clear filters')}</button></div>}
       <div className="wt-decor-grid">{inventory.slice(index*pageSize,(index+1)*pageSize).map(id=>{
