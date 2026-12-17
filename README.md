@@ -1,0 +1,282 @@
+<div align="center">
+
+<img src="docs/images/whale-trail-logo.png" width="144" height="144" alt="鲸迹标志，一条蓝鲸游出青绿圆环，身后留下金色航迹">
+
+# Whale Trail · 鲸迹
+
+[![DeepSeek Harness 插件](https://img.shields.io/badge/DeepSeek%20Harness-%E6%8F%92%E4%BB%B6-215C76?style=flat-square)](https://awesome-dsh-plugin.com/zh/p/ShawnRen57/dsh-whale-trail/) [![印章徽章 107 枚](https://img.shields.io/badge/%E5%8D%B0%E7%AB%A0%E5%BE%BD%E7%AB%A0-107%20%E6%9E%9A-285D8D?style=flat-square)](#badge-atlas) [![水族生物 160 种](https://img.shields.io/badge/%E6%B0%B4%E6%97%8F%E7%94%9F%E7%89%A9-160%20%E7%A7%8D-18756C?style=flat-square)](#collection) [![缸景商品 71 件](https://img.shields.io/badge/%E7%BC%B8%E6%99%AF%E5%95%86%E5%93%81-71%20%E4%BB%B6-8D5A23?style=flat-square)](#shop)
+
+[![源码许可证 MIT](https://img.shields.io/badge/license-MIT-2563eb?style=flat-square)](LICENSING.md "源码采用 MIT，原创美术保留权利") [![GitHub Release 附件累计下载次数](https://img.shields.io/github/downloads/ShawnRen57/dsh-whale-trail/total?style=flat-square&label=downloads&color=0891b2)](https://github.com/ShawnRen57/dsh-whale-trail/releases "全部发行版附件的累计下载次数") [![GitHub 星数](https://img.shields.io/github/stars/ShawnRen57/dsh-whale-trail?style=flat-square&label=stars&color=b7791f)](https://github.com/ShawnRen57/dsh-whale-trail/stargazers) [![README 浏览计数](https://hits.sh/github.com/ShawnRen57/dsh-whale-trail.svg?view=total&style=flat-square&label=views&color=4f46e5)](https://hits.sh/github.com/ShawnRen57/dsh-whale-trail/ "从启用起累计的 README 计数器加载次数")
+
+**[下载 v4.0.0](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v4.0.0/dsh-whale-trail-4.0.0.tgz)**　·　[安装与升级](#install)　·　[年度航海护照](#year-at-sea)　·　[水族馆](#aquarium)　·　[伙伴](#companion)　·　[徽章图鉴](#badge-atlas)　·　[备份](#transfer)
+
+**在 DeepSeek Harness 里，养一片随你一起成长的海。**
+
+</div>
+
+第一次和 Agent 完成一轮对话，小蓝鲸和小丑鱼就可以住进你的新对话页。过些日子，再打开一条久违的会话，航海册里也许会多一条航线。等到年末，你可以把一年里和 Agent 一起做过的事，收进一张带着自己鱼群的航海护照。
+
+[![鲸迹 v4.0.0 的新会话页，蓝鲸和海龟游过，右下方鲸鱼娘带着三艘船，表示有三个会话在工作](docs/images/v40-aquarium.png)](docs/images/v40-aquarium.png)
+
+鲸迹是一款社区开发的 DeepSeek Harness 桌面插件。水族馆只在新会话页出现。进入对话，画面就收起来。**本机统计，不额外调用模型。** 以下图例使用演示数据。
+
+<a id="install"></a>
+
+## 先把海装进 Harness
+
+下载 [dsh-whale-trail-4.0.0.tgz](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v4.0.0/dsh-whale-trail-4.0.0.tgz)，放在「下载」文件夹，不用解压。升级前建议在原版「我的徽章」底部导出一份备份。请先打开一次 Harness 桌面应用，完成桌面档案初始化，然后完全退出应用。首次安装和升级使用同一条命令。
+
+```sh
+dsh plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-4.0.0.tgz" --ignore-scripts
+```
+
+<details>
+<summary>macOS 找不到 dsh 命令，或想先校验文件</summary>
+
+macOS 安装在默认位置时，直接使用应用自带的命令行工具。
+
+```sh
+'/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh' plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-4.0.0.tgz" --ignore-scripts
+```
+
+可选校验。将 [SHA256SUMS-v4.0.0.txt](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v4.0.0/SHA256SUMS-v4.0.0.txt) 和安装包放在同一目录，在 macOS 运行以下命令。
+
+```sh
+cd "$HOME/Downloads"
+shasum -a 256 -c SHA256SUMS-v4.0.0.txt
+```
+
+[查看发行说明](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v4.0.0) · [从源码构建](docs/DEVELOPMENT.md)
+
+</details>
+
+安装完成后重新打开 Harness。点击左下角 **用户信息 → 我的徽章**，左下方的 **v4.0.0 更新说明** 可以直达新版玩法。首次安装会自动同步本机可读取的历史，已有记录也能点亮徽章。
+
+<img src="docs/images/badges-entry.png" width="248" alt="从用户菜单里打开我的徽章">
+
+<a id="badges"></a>
+
+## 第一轮对话，第一缸鱼
+
+| 初次下潜 · 使用 1 天 | 初声相遇 · 对话 1 轮 | 三日同游 · 连续 3 天 |
+| :---: | :---: | :---: |
+| <img src="assets/web/days.1.webp" width="136" alt="累计使用一天"> | <img src="assets/web/dialogues.1.webp" width="136" alt="完整对话一轮"> | <img src="assets/web/streak.3.webp" width="136" alt="连续使用三天"> |
+
+1. **聊一轮。** 你提交输入，Agent 给出可见回复并正常结束，就有了一轮完整往来。同一条会话可以累计多轮，无需手动确认或归档。
+2. **选两位伙伴。** 累计使用 1 天、完成 1 轮对话，就能解锁「初见浅湾」的 8 种生物。点击 **放入浅湾**，或在「航海收藏册」点开喜欢的生物，选择 **放入鱼缸**。
+3. **回到新会话。** 点击水面，小鱼会游向落点。输入时，气泡会从光标附近浮起。想先看一整缸的鱼，打开 **水族馆 → 全图鉴预览**，仅在弹窗中试看，自己的鱼缸和收益不会变化。
+
+<a id="year-at-sea"></a>
+<a id="preview-v4"></a>
+
+## 星海回游 · 这一年，你和 Agent 怎样一起工作？
+
+有了使用记录，打开 **我的徽章 → 年度航海回顾**，选择年份。可以按左右键翻阅六章，也可以直接制作海报。
+
+| 先猜一次，再看答案 | 哪些任务花了最多 Token？ |
+| :---: | :---: |
+| [![潮汐章，按月查阅活跃度和对话高峰](docs/images/v40-tides.webp)](docs/images/v40-tides.webp) | [![工坊章，年度 Token、费用折算与任务前三名](docs/images/v40-spend.webp)](docs/images/v40-spend.webp) |
+| **谁陪你游得最久？** | **你是哪一型鲸鱼娘？** |
+| [![相遇章，解锁数、陪伴和初见](docs/images/v40-catch.webp)](docs/images/v40-catch.webp) | [![人格章，四个维度和年度建议](docs/images/v40-persona.webp)](docs/images/v40-persona.webp) |
+
+**启航和潮汐**记得第一天，也记得哪条会话让你隔了许多天还想回来。**工坊**把成功调用的工具分组，列出年度已记录 Token、人民币估值和用量最高的三个任务。子 Agent 的用量归入主任务。估值按统一参考价折算，缺少分项时有假设，与真实账单可能不同。[查看统计和估算口径](docs/changes/2026-12-17-whale-trail-v4.md)
+
+**相遇**记录累计解锁的生物和装饰。有完整日期时还会列出年度新增。前台陪伴时长从启用记录时开始，可在本页关闭。**人格**根据这一年的对话深度、工具偏好和时间分布，生成一个 MBTI 风格的鲸鱼娘角色。它是趣味解读，无法衡量工作表现。
+
+- 当年达到 **3 轮**完整对话且记录可核实时，打开该年回顾即可自动获得对应人格徽章。数据较少时会遇见「初航见习生」。
+- 看中这一套衣服，可以去衣橱免费试穿。购买需同型徽章和 **5,200 金币**，徽章会保留。翻看其他人格不会发放对应徽章。
+
+### 留一张适合分享的航海护照
+
+在 **分享** 页选一幅像素插画，或让自己的鱼群游上封面。把年度人格换成今天穿的衣服，再把所有已获得的徽章排在下方。导出宽 1440 像素的 PNG 长图，支持录制的环境还可以保存短片。
+
+| 选择封面、装扮和公开范围 | 点击查看整张示例 |
+| :---: | :---: |
+| [![分享选项和任务名核对](docs/images/v40-share.png)](docs/images/v40-share.png) | [<img src="docs/images/v40-passport.webp" width="164" alt="含年度统计、鲸鱼娘和全部已获印章的年度长图">](docs/images/v40-passport.webp) |
+
+> **分享前先核对任务名。** 初次使用时，长图和短片会带上有记录的任务名称。点「含真实会话标题，点此核对」检查内容，或关闭「显示任务名称」改用编号。关闭用量后，费用和任务榜会一起移除。徽章也可单独隐藏。这三项选择在本机按档案记忆。生成文件不会自动发布。
+
+<a id="collection"></a>
+
+## 从第一条小鱼到整片远洋
+
+**航海收藏册 → 生物图鉴** 有 20 章，每章 8 种。累计使用天数和完整对话轮次同时达标，即可解锁整章。可以用中文或英文查找生物，点开插画读观察笔记。
+
+| 航程 | 累计天数 | 对话轮次 | 沿途所见 |
+| --- | ---: | ---: | --- |
+| 初见浅湾 | 1 | 1 | 小丑鱼、柠檬珊瑚虾虎 |
+| 月光航道 | 14 | 50 | 跃浪海豚、月光水母 |
+| 无垠大洋 | 180 | 1,000 | 蓝鲸、鲸鲨、皇带鱼 |
+| 星海归航 | 365 | 1,000 | 银潮鱼群风暴、星锦半月斗鱼 |
+
+[![全部 160 种像素生物，按解锁章节排列](docs/images/voyage-marine-160.webp)](docs/images/voyage-marine-160.webp)
+
+<a id="return-routes"></a>
+
+### 航线上还留下了什么？
+
+回到同一个问题继续打磨，等几位子 Agent 一起交卷，或者离开一周再启航，都可能在 **回游航线** 里留下故事。八段故事可以随时重播。累计使用到 210、240、270、300、330、365、500 和 730 天，还会遇见新的远景、装扮或生物形态。
+
+| 回游航线与远洋里程 | 12 种特殊形态 |
+| :---: | :---: |
+| [![重看第一次抵达的日期和航线](docs/images/v40-routes.png)](docs/images/v40-routes.png) | [![初星幼鲸、星空蝠鲼、极光白鲸等形态](docs/images/v40-forms.png)](docs/images/v40-forms.png) |
+
+<a id="aquarium"></a>
+<a id="shop"></a>
+
+## 养鱼、攒金币，等小丑鱼回家
+
+**安家**决定哪些鱼会攒金币，**展示**决定今天看得见谁。在「水族馆 → 我的鱼缸」点 **全部安家**，再点选想展示的生物，改动立即生效。最多能展示 160 种，暂时收起的生物照常产生收益。
+
+第一章的 8 种全部安家，每小时合计 8 金币。随着安家数量增加，新增收益会逐渐放缓。离线收益会在下次打开时自动结算。可以把喜欢的陈设设为攒币目标，查看按当前产速还需等多久。
+
+<a id="encounters"></a>
+
+第一次逛 **海洋商店**，可以先攒 260 金币买「海葵花园」。让小丑鱼和海葵住进同一个缸。等它钻进触手里、再从缝隙中探出头，就能在「观察手册」回看这段相遇，去「特殊形态」为它换上「珊瑚花园」。换形态不影响金币收益。
+
+[![观察手册里的小丑鱼回家](docs/images/v31-replay.jpg)](docs/images/v31-replay.jpg)
+
+<a id="seasons"></a>
+<a id="scene-studio"></a>
+
+### 把同一片海布置成五种样子
+
+在 **水族馆 → 我的布景 → 自由布景** 选一套模板，再把灯塔挪到远处，把珊瑚摆在前景。支持拖动、键盘微调、缩放、翻转、吸附、撤销与重做。五套预设可以分别保存鱼群、陈设、布局、光照和天气。
+
+[![自由布景，拖动陈设并调整前后关系](docs/images/v40-studio.png)](docs/images/v40-studio.png)
+
+光照默认跟随设备时间。试着给水母留一片月光，或者等一场极光。打开 **水族馆 → 观察手册**，可以重看已经发现的 19 组共栖、1 段航行记忆，还有奇观和节日足迹。
+
+<a id="star-tide"></a>
+
+<details>
+<summary>71 件缸景商品里，哪些与节日有关？</summary>
+
+48 件常规商品、18 件节日限定和 5 件年份限定。可以先试摆，购买后收起仍归你所有。节日款需要对应年份的徽章和金币。2027 年春节的「醒狮踏浪」可以解锁珊瑚醒狮的购买资格，情人节的「潮汐邮局」对应双栖瓷海马。
+
+![2027 年海洋商店，9 件节日陈设和 3 件年度纪念物](docs/images/ocean-shop-2027.webp)
+
+[查看两年的节日日历](docs/calendar-sources.md)
+
+</details>
+
+<a id="scene-share"></a>
+
+### 把海送给朋友
+
+- **分享一段风景。** 在新会话左上角进入「沉浸观赏」，保存高清壁纸或录制 12 秒纯水景。录制只取鱼缸画面。录制期间请保持窗口可见，按 Esc 取消。不支持录制或开启减少动态时，可保存静态图。
+- **分享一套布景。** 在「我的布景 → 分享与导入」复制 `WT4.` 开头的布景码。朋友粘贴后可以查看差异、预览再应用。只会用到对方已有的鱼和物品，不扣金币，不转移所有权。首次展示的生物会自动安家。
+
+<a id="companion"></a>
+
+## 让鲸鱼娘和小猫陪你工作
+
+新档案默认纯水景。在 **我的徽章 → 伙伴** 选择 **馆内陪伴**，鲸鱼娘和小猫就会出现在玻璃前。点她本人打招呼，点水面让她跑过去。还可以给猫取名、换毛色，在「日常」里试试梳毛和画画。
+
+[![鲸鱼娘和小猫的日常动作](docs/images/v33-daily.gif)](docs/images/v33-daily.gif)
+
+### 让小船替你盯着进度
+
+在 **伙伴 → 任务信号** 打开「鲸鱼娘联动 Agent 工作状态」。想先看看效果，六种演示都可以直接点。演示不会启动真实任务。
+
+![空闲、执行中、多任务、待确认、完成与失败的像素动画](docs/images/v40-signals.gif)
+
+- 她掌舵时，帆面数字代表工作中的会话数，最多画三艘小船。黄旗提示需要你确认，绿勾和橙色叹号提示本轮结果。闲下来，小船会收起。
+- 能定位到唯一目标时，点馆内小船或黄旗即可回到对应会话。授权仍在 Harness 内完成。联动默认关闭，升级会沿用原来的选择。
+- 「提醒」支持专注倒计时、下班前提醒、等待确认和回复完成。跨应用浮窗是可选的 macOS 实验功能，需要[在本机构建配套程序和插件](docs/DEVELOPMENT.md#companion)。通用安装包已经包含馆内陪伴。
+
+<details>
+<summary>衣橱里的 31 套造型</summary>
+
+14 套日常造型、累计使用 270 天获得的远洋领航员和 16 套年度人格服装都可以试穿。「午后咖啡」「花见浴衣」「珊瑚海假期」可直接用金币购买。选择随天气换装时，鲸鱼娘会按环境选择衣服。
+
+![衣橱中试穿年度人格限定装扮](docs/images/v40-wardrobe.webp)
+
+</details>
+
+## 安静工作、演示和换设备
+
+- **想要更安静的页面**，可以在「水族馆」顶部关闭新会话背景，或调整为 30 FPS、低功耗、减少动态。关闭展示不影响已安家的生物攒金币。
+- **想看下班倒计时**，在「显示屏」设置上下班时间和工作日。潜艇屏可以单独关闭。选填年薪后才估算今日、今年收入，工资和排班只留在本机。
+- **准备共享屏幕**，点显示屏或徽章页右上角的眼睛开启会议模式，临时收起鲸迹的统计、薪资和任务信号。其他应用和 Harness 会话仍需自行检查。
+- **看不到水族馆**，先确认自己在新会话，并打开「在新对话页显示水族馆」。点击弹窗下方的版本号，展开「本机兼容性检查」。鲸迹按宿主提供的能力适配，无法识别布局时会保留原生输入区。
+
+<a id="transfer"></a>
+
+### 换电脑时带走一个文件
+
+1. 两台设备都升级到 v4.0.0。在原设备「我的徽章」底部点 **导出备份**，带走生成的 **`.dshbadge`** 文件。文件带完整性校验，内容为明文，请妥善保管。
+2. 在新设备用相同档案和时区打开 **导入备份**，核对差异后确认合并。双方的可核实记录会合并，安家、金币和购买按顺序重算，余额可能变化。有本机布景时优先保留本机选择。
+3. 「显示屏 → 本机备份」可预览最近 7 份每日自动副本，合并前还会另存一份。导回旧副本不会撤销后续消费。
+
+观察手册、人格徽章和已购服装随备份迁移。猫名、穿戴、画质、会议模式、年度分享选项、前台陪伴时长和特殊形态选择等本机偏好不会同步。账本不保存提示词、回复正文、会话标题或凭据。对话历史会排除可识别的网页版导入部分，在 Harness 中继续的轮次照常累计。
+
+<a id="badge-atlas"></a>
+
+## 完整徽章图鉴
+
+图鉴共 **107 枚**，其中 2 枚预留。最近获得的排在最前面。悬停普通徽章可看获得方法，隐藏款只显示名称和占位图。点下方图鉴可以放大查看。
+
+[常规](#badge-atlas-regular) · [2026 限定](#badge-atlas-2026) · [2027 限定](#badge-atlas-2027) · [16 型人格](#badge-atlas-mbti) · [隐藏典藏](#badge-atlas-hidden)
+
+<details>
+<summary>查看 8 个系列的收藏条件</summary>
+
+| 系列 | 怎样收集 |
+| --- | --- |
+| 累计使用 | 使用满 1、3、7、14、30、60、100、180、365 天 |
+| 连续使用 | 连续使用 3、7、14、30、60、100 天 |
+| 累计对话 | 完成 1、10、20、50、100、200、500、1000 轮对话 |
+| Token 回响 | 累计 100 万、1000 万、1 亿、10 亿、100 亿、1000 亿 Token |
+| 探索航迹 | 8 枚，记录工具使用、多会话探索、跨日重访，以及上下文压缩后继续对话 |
+| 节日限定 | 2026、2027 年各 24 枚，在档案时区的节日当天有效使用即可获得 |
+| 年度人格 | 打开有足够完整记录的年度回顾，按当年的协作习惯授予 |
+| 隐藏典藏 | 共 6 枚，目前有 4 枚可通过 Harness 的使用记录触发 |
+
+你发起输入、Agent 给出可见回复并正常结束，就算一轮。从 DeepSeek 网页版导入的历史对话会排除，在 Harness 里继续的对话照常统计。同一条聊天可以累计多轮。使用天数按档案时区归日，默认上海时区。Token 采用 Harness 已记录的用量。
+
+</details>
+
+<a id="badge-atlas-regular"></a>
+
+### 常规款 · 37 枚
+
+从「初次下潜」到「一岁鲸航」，同一系列的鲸鱼和场景会随里程碑变化。图中依次收录累计使用 9 枚、连续使用 6 枚、Token 回响 6 枚、累计对话 8 枚和探索航迹 8 枚。
+
+[![常规款全图，按五个系列展示 37 枚印章的名称和里程碑](docs/images/badges-regular.webp)](docs/images/badges-regular.webp)
+
+<a id="badge-atlas-2026"></a>
+
+### 2026 年限定 · 24 枚
+
+春节有「鲸喜迎春」，中秋有「月下鲸歌」。这 24 枚印章按 2026 年的节日日期排列。
+
+[![2026 年节日限定全图，24 枚印章各自对应的名称、节日与月日](docs/images/festivals-2026.webp)](docs/images/festivals-2026.webp)
+
+<a id="badge-atlas-2027"></a>
+
+### 2027 年限定 · 24 枚
+
+2027 年的「星潮航海志」给每个节日换上了新插画。可以对照两年的春节，看看「鲸喜迎春」和「醒狮踏浪」有什么不同。[查看配套的海洋商店陈设](#star-tide)
+
+[![星潮航海志全图，按日期展示 24 枚 2027 年节日印章及其名称](docs/images/festivals-2027.webp)](docs/images/festivals-2027.webp)
+
+<a id="badge-atlas-mbti"></a>
+
+### 年度人格 · 16 枚
+
+每枚人格徽章都有一套同款装扮。在「年度航海回顾 → 人格」点 **去衣橱**，即会选中对应款。确认购买才会消耗 5,200 金币。跨设备时，两端都需要支持人格徽章的新版鲸迹，用同一份 `.dshbadge` 备份迁移徽章和已购装扮。
+
+[![年度人格图鉴，四个色系、十六款鲸鱼娘及对应徽章](docs/images/v40-personas.webp)](docs/images/v40-personas.webp)
+
+<a id="badge-atlas-hidden"></a>
+
+### 隐藏典藏 · 6 枚
+
+4 枚可自动发现。「异地接头」「套娃没跑偏」预留给后续版本，目前不会授予。
+
+[![六枚隐藏典藏的问号占位章，漂流瓶回信、异地接头、空手接需求、闰海来客、套娃没跑偏、瓶中海](docs/images/badges-hidden.webp)](docs/images/badges-hidden.webp)
+
+鲸迹会持续更新徽章、生物和缸景。如果有一种鱼，你特别想在下次打开 Harness 时遇见，欢迎告诉我们。[许愿或反馈](https://github.com/ShawnRen57/dsh-whale-trail/issues)
+
+鲸迹由社区独立开发与维护。插件按宿主能力适配，开发和备份格式详见开发说明。鲸迹源码采用 MIT 许可证，原创美术保留权利，第三方材料沿用各自许可。[开发说明](docs/DEVELOPMENT.md) · [源码与美术许可](LICENSING.md) · [第三方来源与许可](THIRD_PARTY_NOTICES.md)

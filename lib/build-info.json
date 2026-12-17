@@ -1,0 +1,11 @@
+{
+  "compatibility": {
+    "strategy": "capability-based",
+    "sdkContracts": [
+      "0.2.1-rc.2",
+      "0.2.1-rc.3"
+    ]
+  },
+  "catalogCount": 107,
+  "date": "2026-12-17T14:04:04.526Z"
+}
