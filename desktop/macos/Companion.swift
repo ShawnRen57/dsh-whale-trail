@@ -68,6 +68,8 @@ final class Companion: NSObject, NSApplicationDelegate, WKNavigationDelegate, WK
     private var initialLoad = true
     private var hitClock: Timer?
     private var watchdog: Timer?
+    private var keeperHint: String?
+    private var hintRevision = 0
 
     init(preview: Bool) {
         self.preview = preview
@@ -199,8 +201,21 @@ final class Companion: NSObject, NSApplicationDelegate, WKNavigationDelegate, WK
 
     private func forward(_ message: Message) {
         if loaded {
-            web.callAsyncJavaScript("window.whaleReceive(packet)",arguments:["packet":message],in:nil,in:.page) { [weak self] result in
-                if case .failure = result { self?.quit() }
+            // HitPlane handles drags on top of WebKit, so WebKit cannot show its own
+            // title. Reuse the localized character label only when a signal or
+            // locale can change. No per-frame WebKit requests or new IPC messages.
+            let kind = message["type"] as? String
+            let describe = kind == "port" || kind == "config"
+            if describe { hintRevision += 1 }
+            let revision = hintRevision
+            let script = "window.whaleReceive(packet)" + (describe ? ";return document.getElementById('keeper').title" : "")
+            web.callAsyncJavaScript(script,arguments:["packet":message],in:nil,in:.page) { [weak self] result in
+                guard let self = self else { return }
+                if case .failure = result { self.quit(); return }
+                guard describe, revision == self.hintRevision, case .success(let value) = result else { return }
+                let title = value as? String ?? ""
+                self.keeperHint = title.isEmpty || self.options.hidden ? nil : title
+                self.updateHit()
             }
         } else if queued.count < 32 { queued.append(message) }
         else { quit() }
@@ -241,6 +256,7 @@ final class Companion: NSObject, NSApplicationDelegate, WKNavigationDelegate, WK
         if !interactive {
             hitClock?.invalidate()
             hitClock = nil
+            hit.toolTip = nil
             panel.ignoresMouseEvents = true
         } else if hitClock == nil {
             // Only inspect pointer coordinates relative to our own panel. No event tap,
@@ -256,6 +272,8 @@ final class Companion: NSObject, NSApplicationDelegate, WKNavigationDelegate, WK
         if hitClock == nil || hit.trackingDrag { return }
         let point = hit.convert(panel.mouseLocationOutsideOfEventStream,from:nil)
         let ignore = !hot.contains { $0.contains(point) }
+        let hint = ignore ? nil : keeperHint
+        if hit.toolTip != hint { hit.toolTip = hint }
         if panel.ignoresMouseEvents != ignore { panel.ignoresMouseEvents = ignore }
     }
 

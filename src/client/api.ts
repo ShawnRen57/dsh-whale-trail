@@ -66,6 +66,8 @@ export function createClientApi(call:(request:Request)=>Promise<RpcResult>, onSa
   const backup=createBackupApi(send,enqueue,view);
   return {
     partner: async (action,profile,options,focusMinutes) => await send({type:'partner',action,profile,...(options?{options}:{}),...(focusMinutes===undefined?{}:{focusMinutes})}) as PartnerStatus,
+    reviewYear: (profile,year)=>enqueue(()=>view({type:'review-year',profile,year})),
+    yearSpend: async (profile,year)=>await send({type:'year-spend',profile,year}) as import('../year-spend.ts').YearSpend,
     badgeArt: async ids => (await send({type:'badge-art',ids}) as {art:Record<string,string>}).art,
     saveAquarium: (settings,equipped)=>enqueue(()=>savePart({type:'set-aquarium',aquarium:settings,...(equipped&&{equipped})})),
     aquariumStatus: async () => await send({type:'aquarium-status'}) as InstrumentStatus,

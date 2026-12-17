@@ -15,6 +15,8 @@ const partnerOptions=z.strictObject({
 });
 export const requestSchema=z.discriminatedUnion('type',[
  z.strictObject({type:z.literal('snapshot')}),
+ z.strictObject({type:z.literal('review-year'),profile:z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/),year:z.number().int().min(1970).max(9999)}),
+ z.strictObject({type:z.literal('year-spend'),profile:z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/),year:z.number().int().min(1970).max(9999)}),
  z.strictObject({type:z.literal('sprite'),digest:z.string().regex(/^[a-f0-9]{64}$/)}),
  z.strictObject({type:z.literal('partner'),profile:z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/),action:z.enum(partnerActions),
     options:partnerOptions.optional(),focusMinutes:z.number().int().min(0).max(180).optional()}),

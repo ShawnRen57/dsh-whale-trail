@@ -1,4 +1,5 @@
 /** Cordis Host plugin: local recognition, supported read handles, strict RPC projection. */
+import {AnnualPricing} from './year-usage.ts';
 import {loadSprite} from './sprite-source.ts';
 import {settledFish} from './collection.ts';
 import {PartnerHost} from './partner-host.ts';
@@ -36,6 +37,7 @@ function backupFailure(error:unknown):Error {
 }
 
 export class WhaleTrail extends TypertRemoteService {
+ private readonly annual:AnnualPricing;
  private readonly checkpoints:BackupStore;
  private canCheckpoint=false;
  readonly engine:Engine;private readonly partner:PartnerHost;private readonly newReef:boolean;private readonly aquariumPreview:LocalAquariumPreview;private ready:Promise<void>;private stopped=false;private historyErrors=0;private writeError:Error|undefined;private readonly art=new Map<string,string>();
@@ -46,6 +48,7 @@ export class WhaleTrail extends TypertRemoteService {
   this.aquariumPreview=new LocalAquariumPreview(profileDirectory);
   this.newReef=!existsSync(join(profileDirectory,'whale-trail.sqlite'));
   this.engine=new Engine(join(profileDirectory,'whale-trail.sqlite'),{profileId:config.profileId,timezone:config.timezone});
+  this.annual=new AnnualPricing(config.scanHistory?ctx.sessionPersistence:undefined,()=>this.stopped);
   this.checkpoints=new BackupStore(this.engine);
   this.partner=new PartnerHost(config.profileId,config.timezone,()=>{
     const view=this.engine.view();
@@ -119,6 +122,15 @@ export class WhaleTrail extends TypertRemoteService {
   if(this.writeError)throw new Error('鲸迹本机账本读取异常，请重启 Harness 后再试。');
   if(!this.historyErrors&&['snapshot','aquarium-status','sync-journal'].includes(r.type))this.checkpoints.schedule();
   switch(r.type){
+   case 'review-year':{
+    if(r.profile!==this.engine.options.profileId)throw Error('Whale Trail profile changed');
+    if(this.engine.revealPersona(r.year)&&!this.historyErrors)this.checkpoints.schedule();
+    break;
+   }
+   case 'year-spend':{
+    if(r.profile!==this.engine.options.profileId)throw Error('Whale Trail profile changed');
+    return this.annual.read(r.year,this.engine.annualUsage(r.year));
+   }
    case 'badge-art':return this.artwork(r.ids);
    case 'aquarium-status':return this.engine.aquariumStatus();
    case 'set-aquarium':{

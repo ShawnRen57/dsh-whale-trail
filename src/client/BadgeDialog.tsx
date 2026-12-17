@@ -5,7 +5,7 @@ import {useMeeting} from './meeting.ts';
 import {ShieldButton,PrivateView} from './MeetingControls.tsx';
 import {ReleaseGuide,ReleaseHint,useGuide,type Destination} from './ReleaseGuide.tsx';
 import pkg from '../../package.json' with {type:'json'};
-import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
+import {useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {usePrintedPlates} from './plates.ts';
 import {useModalLayer} from './platform.tsx';
@@ -26,15 +26,19 @@ import {CHAPTERS} from '../collection.ts';
 const displayResidents=CHAPTERS.flatMap(chapter=>chapter.rewards);
 import {VoyageCollection} from './VoyageCollection.tsx';
 import type {PartnerCall,PartnerStatus} from '../partner.ts';
+import type {PersonaOutfit} from '../partner-catalog.ts';
 import {PartnerPanel} from './PartnerPanel.tsx';
 import {initPartner} from './partner-store.ts';
 import {AquariumEditor} from './AquariumEditor.tsx';
 export interface Snapshot extends LedgerView {backupInfo?:BackupInfo;newReef?:boolean;partner?:PartnerStatus;art:Record<string,string>;preferences:Preferences;economy?:EconomyView;profileId?:string;previewAquarium?:Preferences['aquarium'];}
 export interface InstrumentStatus {economy:EconomyView;badgeCount:number;profileId:string}
-export interface Api extends BackupApi {partner?:PartnerCall;badgeArt?(ids:string[]):Promise<Record<string,string>>;saveAquarium?(settings:Preferences['aquarium'],equipped?:string[]):Promise<Snapshot>;aquariumStatus():Promise<InstrumentStatus>;buyItem(itemId:string,equipped?:boolean):Promise<Snapshot>;equipItem(itemId:string,equipped:boolean):Promise<Snapshot>;snapshot():Promise<Snapshot>;savePreferences(preferences:Preferences):Promise<Snapshot>;savePreviewAquarium(aquarium:Preferences['aquarium']):Promise<Snapshot>;}
-const families=['days','streak','tokens','dialogues','exploration','hidden'] as const;
+export interface Api extends BackupApi {reviewYear?(profile:string,year:number):Promise<Snapshot>;yearSpend?(profile:string,year:number):Promise<import('../year-spend.ts').YearSpend>;partner?:PartnerCall;badgeArt?(ids:string[]):Promise<Record<string,string>>;saveAquarium?(settings:Preferences['aquarium'],equipped?:string[]):Promise<Snapshot>;aquariumStatus():Promise<InstrumentStatus>;buyItem(itemId:string,equipped?:boolean):Promise<Snapshot>;equipItem(itemId:string,equipped:boolean):Promise<Snapshot>;snapshot():Promise<Snapshot>;savePreferences(preferences:Preferences):Promise<Snapshot>;savePreviewAquarium(aquarium:Preferences['aquarium']):Promise<Snapshot>;}
+const families=['days','streak','tokens','dialogues','exploration','mbti','hidden'] as const;
 const hiddenPlaceholder='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><circle cx="128" cy="128" r="117" fill="#f1f0ec" stroke="#9ba3af" stroke-width="7"/><circle cx="128" cy="128" r="102" fill="none" stroke="#b6bbc3" stroke-width="2" stroke-dasharray="4 6"/><path d="M101 102a27 27 0 1 1 43 22c-12 8-16 10-16 26" fill="none" stroke="#9099a6" stroke-width="12" stroke-linecap="round"/><circle cx="128" cy="176" r="7" fill="#9099a6"/><path d="M50 187q78 42 156 0" fill="none" stroke="#b6bbc3" stroke-width="3"/></svg>');
 function how(b:BadgeView,copy:Copy):string|undefined {
+ if (b.family==='mbti')return copy.title==='我的徽章'?
+   '年度满 3 轮完整对话后，打开年度航海回顾，协作记录对应 '+b.value+' 时自动获得。可用金币购买同款装扮。':
+   'Open a year in review with at least 3 complete rounds and a '+b.value+' result. Unlocks the matching outfit for purchase.';
  if (!b.how || copy.title === '我的徽章') return b.how;
  if (b.family === 'festival') {
    return b.festivalDate
@@ -54,12 +58,14 @@ function how(b:BadgeView,copy:Copy):string|undefined {
 /** Locked hidden badges intentionally receive no artwork URL or unlock text. */
 export function BadgeCard({badge,art,copy,zone,edition=false}:{badge:BadgeView;edition?:boolean;art:Record<string,string>;copy:Copy;zone:string}){
  const [show,setShow]=useState(false);const tip=useRef<HTMLDivElement>(null);const item=useRef<HTMLDivElement>(null);const locked=badge.achievedAt===undefined;const secret=badge.family==='hidden';
+ const reserved=locked&&secret&&(badge.id==='hidden.cross-host'||badge.id==='hidden.nesting-dolls');
+ const title=badgeName(badge,copy.title!=='我的徽章')+(reserved?(copy.title==='我的徽章'?' · 预留':' · Reserved'):'');
  const description=locked&&secret?undefined:how(badge,copy);const date=badge.achievedAt===undefined?undefined:new Intl.DateTimeFormat(copy.title==='我的徽章'?'zh-CN':'en-GB',{timeZone:zone,dateStyle:'medium'}).format(badge.achievedAt);
  const id=(edition?'wt-tip-edition-':'wt-tip-')+badge.id.replaceAll('.','-');
- return <div className="wt-card" ref={item} tabIndex={0} data-badge-id={badge.id} data-locked={locked} aria-label={`${badgeName(badge,copy.title!=='我的徽章')}${date?', '+copy.found+' '+date:''}`} aria-describedby={description?id:undefined}
+ return <div className="wt-card" ref={item} tabIndex={0} data-badge-id={badge.id} data-locked={locked} aria-label={`${title}${date?', '+copy.found+' '+date:''}`} aria-describedby={description?id:undefined}
  onMouseEnter={()=>setShow(true)} onMouseLeave={()=>setShow(false)} onFocus={()=>setShow(true)} onBlur={()=>setShow(false)}>
  <img className={locked&&!secret?'wt-badge wt-gray':'wt-badge'} src={locked&&secret?hiddenPlaceholder:art[badge.id]} alt="" loading="lazy" draggable={false}/>
- <div className="wt-badge-name">{badgeName(badge,copy.title!=='我的徽章')}</div> {date?<div className="wt-earned-date">{date}</div>:edition&&<time className="wt-earned-date" dateTime={badge.festivalDate}>{badge.festivalDate}</time>}
+ <div className="wt-badge-name">{title}</div> {date?<div className="wt-earned-date">{date}</div>:edition&&<time className="wt-earned-date" dateTime={badge.festivalDate}>{badge.festivalDate}</time>}
  {description&&<div ref={tip} id={id} role="tooltip" className="wt-tooltip" data-visible={show}>{description}</div>}
  </div>;
 }
@@ -120,13 +126,33 @@ export function BadgeDialog({api,copy,onClose,initialTab='badges'}:{api:Api;copy
  const meeting=useMeeting();
  const [tab,changeTab]=useState<DialogTab>(initialTab);
  const [annual,setAnnual]=useState(false);
- const setTab=(key:DialogTab)=>{if(guide.open)guide.show(false);setAnnual(false);changeTab(key);};
+ const [wardrobeEntry,selectSuit]=useState<PersonaOutfit>();
+ const [entry,selectEntry]=useState<Destination>();
+ const setTab=(key:DialogTab)=>{selectEntry(undefined);selectSuit(undefined);if(guide.open)guide.show(false);setAnnual(false);changeTab(key);};
  const scroll=useRef<HTMLDivElement>(null);
  const [data,setData]=useState<Snapshot>();const [failed,setFailed]=useState(false);const [message,setMessage]=useState('');const panel=useRef<HTMLDivElement>(null);const alive=useRef(true);const epoch=useRef(0);
  const guide=useGuide(data?.profileId);
+ const reviewYear=useCallback(async(profile:string,year:number)=>{
+   const revision=++epoch.current;
+   const next=await api.reviewYear!(profile,year);
+   if(alive.current&&revision===epoch.current&&next.profileId===profile)setData(next);
+   return next;
+ },[api]);
  // Replace the scroll layer on navigation so Chromium cannot reuse rasterized tiles from the previous panel.
+ // The annual shortcut can land on a tab past the edge of a narrow dialog.
+ useEffect(()=>{
+   const nav=panel.current?.querySelector<HTMLElement>('.wt-tabs');
+   const current=nav?.querySelector<HTMLElement>('button[aria-pressed=true]');
+   if(!nav||!current||nav.scrollWidth<=nav.clientWidth)return;
+   const bounds=nav.getBoundingClientRect(),item=current.getBoundingClientRect();
+   nav.scrollLeft+=Math.min(0,item.left-bounds.left)+Math.max(0,item.right-bounds.right);
+ },[tab,meeting,guide.open]);
  const pageKey=meeting?'private':guide.open?'guide':annual?'annual':tab;
  const go=(dest:Destination)=>{
+   if(dest==='annual'){setTab('badges');setAnnual(true);return;}
+   if(dest==='routes'||dest==='forms'){setTab('collection');selectEntry(dest);return;}
+   if(dest==='signals'){setTab('partners');selectEntry(dest);return;}
+   if(dest==='scenes'||dest==='aquarium'){setPreview(false);setTab('aquarium');selectEntry(dest);return;}
    if(dest==='backup'){
      setTab('settings');
      window.requestAnimationFrame(()=>scroll.current?.querySelector('.wt-backups button')?.scrollIntoView?.({block:'center'}));
@@ -161,11 +187,11 @@ export function BadgeDialog({api,copy,onClose,initialTab='badges'}:{api:Api;copy
  };
  const plates=useBadgeArt(api,data,!meeting&&!guide.open&&!failed&&tab==='badges'&&!annual,scroll);
  const body:ReactNode=meeting?<PrivateView english={english} close={onClose}/>:failed?<div className="wt-state" role="alert"><p>{copy.failed}</p><button onClick={()=>void load()}>{copy.retry}</button></div>:!data?<div className="wt-state" role="status">{copy.loading}</div>:guide.open?<ReleaseGuide data={data} go={go} back={()=>guide.show(false)} english={english}/>:<>
-  {tab==='badges'&&annual&&<YearAtSea data={data} api={api} english={english} back={()=>setAnnual(false)}/>}
+  {tab==='badges'&&annual&&<YearAtSea data={data} api={api} english={english} reviewYear={reviewYear} wardrobe={item=>{setTab('partners');selectSuit(item);}} back={()=>setAnnual(false)}/>}
   {tab==='badges'&&!annual&&<>
   {guide.fresh&&<ReleaseHint english={english} show={guide.show}/>}
   <FirstLagoon key={data.profileId} data={data} save={saveAquarium} english={english} open={()=>{setPreview(false);setTab('aquarium');}}/>
-  {data.years?.some(y=>y.days>0||y.dialogues>0||y.badges>0)&&<ReviewLink years={data.years} english={english} open={()=>setAnnual(true)}/>}
+  {data.years?.some(y=>y.days>0||y.dialogues>0||y.badges>0||y.tokens>0)&&<ReviewLink years={data.years} english={english} open={()=>setAnnual(true)}/>}
   <div className="wt-summary">{[
    ['badges',data.earned.length,copy.badgeTotal],
    ['days',data.metrics.days,copy.activityDays],
@@ -188,18 +214,18 @@ export function BadgeDialog({api,copy,onClose,initialTab='badges'}:{api:Api;copy
    {groups.filter(g=>g.badges.length).map(g=><section className="wt-family" key={g.label} aria-label={g.label}><h3>{g.label}<span>{g.badges.length}</span></h3><div className="wt-grid">{g.badges.map(b=><BadgeCard key={b.id} badge={b} art={plates.art} copy={copy} zone={data.timezone}/>)}</div></section>)}
   </section>
   </>}
-  {tab==='collection'&&<VoyageCollection preferences={editing?{aquarium:editing}:data.preferences} onSave={saveAquarium} collection={data.collection} localPreview={!!data.previewAquarium} english={copy.title!=='我的徽章'} onAquarium={()=>{setPreview(false);setTab('aquarium');}}/>}
+  {tab==='collection'&&<VoyageCollection initialPage={entry==='routes'?1:entry==='forms'?2:0} voyage={data.voyage} profile={data.profileId} preferences={editing?{aquarium:editing}:data.preferences} onSave={saveAquarium} collection={data.collection} localPreview={!!data.previewAquarium} english={copy.title!=='我的徽章'} onAquarium={()=>{setPreview(false);setTab('aquarium');}}/>}
   {tab==='aquarium'&&aquarium&&<>
     {<div className="wt-tank-modes" role="group" aria-label={english?'Tank mode':'鱼缸模式'}>
       <button type="button" aria-pressed={!preview} onClick={()=>{setPreview(false);}}>{english?'My earning tank':'我的鱼缸'}</button>
       <button type="button" aria-pressed={preview} onClick={()=>{setPreview(true);}}>{english?'Full collection preview':'全图鉴预览'}</button>
       <small>{preview?(english?'Display only · your own tank stays as arranged.':'仅供观赏，新对话页展示我的鱼缸。'):(english?'Changes sync to new conversations.':'修改会同步到新对话页。')}</small>
     </div>}
-     {<AquariumEditor data={data} day={today} profileId={data.profileId} revisit={data.earned.some(b=>b.id==='exploration.revisit.3')} preferences={aquarium} collection={data.collection} localPreview={preview} studyControls={!!data.previewAquarium} equipped={data.economy?.equipped} onSave={saveAquarium} english={english}/>}</>}
+     {<AquariumEditor initialPane={entry==='scenes'?'scenes':undefined} data={data} day={today} profileId={data.profileId} revisit={data.earned.some(b=>b.id==='exploration.revisit.3')} preferences={aquarium} collection={data.collection} localPreview={preview} studyControls={!!data.previewAquarium} equipped={data.economy?.equipped} onSave={saveAquarium} english={english}/>}</>}
   {tab==='shop'&&<OceanShop onPartner={()=>setTab('partners')} data={data} api={api} onChange={v=>{++epoch.current;setData(v);}} onTank={()=>{setPreview(false);setTab('aquarium');}} english={english}/>}
-  {tab==='partners'&&<PartnerPanel data={data} key={data.profileId} api={api} onChange={v=>{++epoch.current;setData(v);}} english={english}/>}
-  {tab==='settings'&&(data.profileId?<WorkSettings key={data.profileId} profile={data.profileId} english={english}/>:<p role="status">{english?'Reconnect Harness to configure this profile.':'请重新连接 Harness，再设置当前档案的显示屏。'}</p>)}
-  {!annual&&<BackupPanel key={data.profileId} data={data} api={api} copy={copy} onChange={v=>{++epoch.current;setData(v);}}/>}
+  {tab==='partners'&&<PartnerPanel initialSignals={entry==='signals'} initialOutfit={wardrobeEntry} data={data} key={'partner-'+data.profileId} api={api} onChange={v=>{++epoch.current;setData(v);}} english={english}/>}
+  {tab==='settings'&&(data.profileId?<WorkSettings key={'display-'+data.profileId} profile={data.profileId} english={english}/>:<p role="status">{english?'Reconnect Harness to configure this profile.':'请重新连接 Harness，再设置当前档案的显示屏。'}</p>)}
+  {!annual&&<BackupPanel key={'backup-'+data.profileId} data={data} api={api} copy={copy} onChange={v=>{++epoch.current;setData(v);}}/>}
  </>;
  return createPortal(<div className="wt-overlay" data-testid="whale-trail-dialog"><div className="wt-mask" onClick={onClose}/><div ref={panel} role="dialog" aria-modal="true" aria-labelledby="wt-title" className="wt-panel"><header><h1 id="wt-title"><BadgeIcon size={22}/><span>{copy.dialogTitle}</span></h1><div className="wt-header-actions">{!meeting&&<><ShieldButton english={english}/><button onClick={()=>void load()} aria-label={copy.refresh} title={copy.refresh}><RefreshIcon/></button></>}<button onClick={onClose} aria-label={copy.close} title={copy.close}><CloseIcon/></button></div></header>{!meeting&&<nav className="wt-tabs" aria-label={copy.title==='我的徽章'?'鲸迹功能':'Whale Trail sections'}>{([['badges',copy.title==='我的徽章'?'我的徽章':'Badges'],['collection',copy.title==='我的徽章'?'航海收藏册':'Voyage'],['aquarium',copy.title==='我的徽章'?'水族馆':'Aquarium'],['shop',english?'Ocean shop':'海洋商店'],['partners',english?'Companions':'伙伴'],['settings',english?'Display':'显示屏']] as const).map(([key,label])=><button key={key} aria-pressed={!guide.open&&tab===key} onClick={()=>setTab(key)}>{label}</button>)}</nav>}<div key={pageKey} ref={scroll} className="wt-scroll">{body}</div><footer><span>{!meeting&&<button className="wt-version" disabled={!data} aria-expanded={guide.open} onClick={()=>guide.show(!guide.open)}><b className="wt-build">v{pkg.version}</b>{english?'What’s new':'更新说明'}</button>}<span className="wt-local-note">{copy.readOnly}</span></span><span role="status">{!meeting&&message}</span></footer></div></div>,document.body);
 }

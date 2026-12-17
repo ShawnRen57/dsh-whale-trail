@@ -6,8 +6,8 @@ export const idlePort=():PortSignal=>({state:'idle',count:0,since:0});
 
 export function portLabel({state,count}:PortSignal,english=false){
   const text=english
-    ? {idle:'Port at rest',working:'Agent working',approval:'Approval needed',done:'Reply ready',failed:'Turn incomplete'}
-    : {idle:'港口休息中',working:'Agent 工作中',approval:'等待你确认',done:'本轮回复完成',failed:'本轮未完成'};
+    ? {idle:'Idle',working:'Agent working',approval:'Approval needed',done:'Reply ready',failed:'Turn incomplete'}
+    : {idle:'空闲中',working:'Agent 工作中',approval:'等待你确认',done:'本轮回复完成',failed:'本轮未完成'};
   if(count===0||state==='working'&&count===1||state==='approval'&&count===1)return text[state];
   const suffix=english?count+' active':count+' 项进行中';
   return state==='working'?suffix:text[state]+' · '+suffix;

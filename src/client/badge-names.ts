@@ -1,5 +1,7 @@
+import {PERSONA_CODES,personaFor} from '../year-personas.ts';
 // Presentation only. Hidden badges never receive artwork or instructions through this table.
 const titles:Record<string,string>={
+  ...Object.fromEntries(PERSONA_CODES.map(code=>['mbti.'+code.toLowerCase(),personaFor(code,true).name])),
   "days.1": "First Dive",
   "days.3": "Three Days of Tides",
   "days.7": "A Week at Sea",

@@ -9,6 +9,9 @@ import {fieldGuide} from './field-guide.ts';
 import {useStudyChoice,selectStudy,storedView} from './study-choice.ts';
 import {VisibilitySwitch} from './VisibilitySwitch.tsx';
 import {rememberEncounter,useObservations} from './encounters.ts';
+import {rememberReplay} from './year-watch.ts';
+import {useSeaSettings} from './sea-settings.ts';
+import {SceneDesk} from './SceneDesk.tsx';
 import {HabitatScenes} from './HabitatScenes.tsx';
 import {HabitatEncounters,type Replay} from './HabitatEncounters.tsx';
 import type {Snapshot} from './BadgeDialog.tsx';
@@ -26,7 +29,7 @@ type Pane='fish'|'scenes'|'encounters';
 type Scope='all'|'unlocked'|'displayed'|'settled'|'recent';
 interface Props {
   preferences:Preferences; collection:CollectionView; onSave:SaveHabitat;
-  localPreview?:boolean; studyControls?:boolean; english?:boolean; equipped?:readonly string[];
+  initialPane?:'scenes'; localPreview?:boolean; studyControls?:boolean; english?:boolean; equipped?:readonly string[];
   profileId?:string; revisit?:boolean; data?:Snapshot; day?:string;
 }
 
@@ -48,13 +51,15 @@ function MotionRange({label,value,min,max,step=1,save}:{label:string;value:numbe
     {draft}{step<1?'×':''}</label>;
 }
 
-export function AquariumEditor({preferences,collection,onSave,localPreview=false,studyControls=false,english=false,equipped=[],profileId,revisit=false,data,day}:Props) {
+export function AquariumEditor({preferences,collection,onSave,initialPane,localPreview=false,studyControls=false,english=false,equipped=[],profileId,revisit=false,data,day}:Props) {
   const [settings,setSettings]=useState(preferences.aquarium);
   const latest=useRef(settings),sequence=useRef(0);
   const [failed,setFailed]=useState(false);
   const [chapter,setChapter]=useState(''),[page,setPage]=useState(0);
   const [query,setQuery]=useState(''),[scope,setScope]=useState<Scope>('all');
-  const [pane,setPane]=useState<Pane>('fish');
+  const [sea,updateSea]=useSeaSettings(profileId);
+  const [desk,openDesk]=useState<'edit'|'share'>();
+  const [pane,setPane]=useState<Pane>(initialPane??'fish');
   const [switching,setSwitching]=useState(false);
   const [focus,setFocus]=useState<{id:string;serial:number}>();
   useLayoutEffect(()=>{
@@ -99,14 +104,14 @@ export function AquariumEditor({preferences,collection,onSave,localPreview=false
   const grouped=!!(keyword||scope!=='all'||chapter);
   const toSettle=unlocked.filter(id=>!residents.has(id));
   const scenes=config.presets??[];
-  const active=scenes.find(s=>sceneMatches(config,equipped,s));
+  const active=scenes.find(s=>sceneMatches(config,equipped,s,sea.weather));
   const placed=furnishings.filter(p=>equipped.includes(p.id));
   async function applyLook(id:string){
     const scene=scenes.find(s=>s.id===id);
     if(!scene||switching||localPreview)return;
     setSwitching(true);
     setFocus(undefined);
-    try{await patch(loadScene(latest.current,scene),scene.equipped);}
+    try{if(await patch(loadScene(latest.current,scene),scene.equipped)&&scene.weather)updateSea({weather:scene.weather});}
     finally{setSwitching(false);}
   }
   async function patch(change:Partial<Settings>,items?:string[]) {
@@ -134,7 +139,7 @@ export function AquariumEditor({preferences,collection,onSave,localPreview=false
       <Aquarium profile={localPreview?undefined:profileId} timezone={zone} preferences={{...config,enabled:true,reducedMotion:!!replay||config.reducedMotion}} mode="preview" variant={variant} equipped={equipped}
         revisit={revisit} onEncounter={localPreview||replay?undefined:id=>rememberEncounter(id,profileId)}/>
       <span>{variant==='pixel'?config.selected.length:variant==='spatial'?4:36} {localPreview?t('种生物','species'):'/ '+allSpecies.length+t(' 种展示',' displayed')}</span>
-      {!localPreview&&focus&&equipped.includes(focus.id)&&<TrialMarker key={focus.serial} id={focus.id} items={equipped} still={config.reducedMotion}/>}
+      {!localPreview&&focus&&equipped.includes(focus.id)&&<TrialMarker key={focus.serial} id={focus.id} items={equipped} layout={config.layout} still={config.reducedMotion}/>}
       {!localPreview&&(scenes.length>0||placed.length>0)&&<div className="wt-tank-quick">
         {scenes.length>0&&<select aria-label={t('快速切换布景','Switch scene')} disabled={switching} value={active?.id??''}
           onChange={e=>void applyLook(e.currentTarget.value)}>
@@ -170,8 +175,21 @@ export function AquariumEditor({preferences,collection,onSave,localPreview=false
           </div></details>
       </div>
       {failed&&<p className="wt-warning" role="alert">{t('保存失败，请重试。','Could not save. Try again.')}</p>}
-      {pane==='scenes'&&<HabitatScenes tank={config} equipped={equipped} english={english} save={patch}/>}
-      {pane==='encounters'&&<HabitatEncounters tank={config} equipped={equipped} english={english} name={name} seen={seen} holidays={holidays} observed={observed} zone={zone} day={today} revisit={revisit} replay={replay} onReplay={setReplay}/>}
+      {pane==='scenes'&&<>
+        {data&&<div className="wt-scene-entrance">
+          <button className="wt-sea-action" type="button" onClick={()=>openDesk('edit')}>{t('自由布景','Scene studio')}</button>
+          <button type="button" onClick={()=>openDesk('share')}>{t('分享与导入','Share or import')}</button>
+          <small>{t('拖动陈设、调整景深，试试不同的光影。','Move pieces, set depth and try different lighting.')}</small>
+        </div>}
+        <HabitatScenes tank={config} equipped={equipped} english={english} save={patch} weather={sea.weather} onWeather={weather=>updateSea({weather})}/>
+      </>}
+      {desk&&data&&<SceneDesk key={data.profileId} tank={config} equipped={equipped} data={data} english={english} weather={sea.weather}
+        share={desk==='share'} close={()=>openDesk(undefined)} save={async(changes,goods,weather)=>{
+          const ok=await patch(changes,goods);
+          if(ok)updateSea({weather});
+          return ok;
+        }}/>}
+      {pane==='encounters'&&<HabitatEncounters tank={config} equipped={equipped} english={english} name={name} seen={seen} holidays={holidays} observed={observed} zone={zone} day={today} revisit={revisit} replay={replay} onReplay={entry=>{if(entry&&'fish' in entry&&!localPreview&&profileId)rememberReplay(profileId,zone,entry.id);setReplay(entry);}}/>}
       {pane==='fish'&&<div className="wt-settlement">
         <div><strong>{t('已安家 ','Settled ')}{residents.size} / {unlocked.length}</strong> · {rateText(tankCoinRate([...residents]),english)} {t('枚/时','coins/h')}
           <small>{t('首次展示自动安家，收起后照常产币。','First display settles a fish. Hidden residents still earn.')}</small>

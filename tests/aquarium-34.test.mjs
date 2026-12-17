@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {CHAPTERS} from '../src/collection.ts';
 import {WELCOME_COINS, COIN_HOUR, tankCoinRate} from '../src/economy.ts';
 import {frameItems, frameOf} from '../src/frames.ts';
+import {personaOutfits,partnerProduct} from '../src/partner-catalog.ts';
 import {goals, goalForecast, timeToAfford, tryPlacement} from '../src/client/shop-rules.ts';
 import {searchSpecies, chapterName} from '../src/client/species-search.ts';
 
@@ -31,21 +32,26 @@ test('saving goal keeps earned fractions and simulates the new rate only on unea
   assert.equal(timeToAfford({...wallet,coinsPerHour:0},10,0),null);
 });
 
-test('with 3 daily rounds and immediate settlement, the full price of the catalog now spans about a year',()=>{
+test('with 3 daily rounds, the cost of the framed catalog and the 16 persona outfits follows the projected timeline',()=>{
   assert.equal(new Set(goals.map(g=>g.id)).size,goals.length);
   const total=goals.reduce((v,g)=>v+g.price,0);
-  const old=total-frameItems.reduce((v,g)=>v+g.price,0);
+  const personaIDs=new Set(personaOutfits.map(partnerProduct));
+  const framed=goals.filter(g=>!personaIDs.has(g.id)).reduce((v,g)=>v+g.price,0);
+  const old=framed-frameItems.reduce((v,g)=>v+g.price,0);
   assert.equal(old,152030);
-  assert.equal(total,452030);
+  assert.equal(framed,452030);
+  assert.equal(total,535230);
   // Production only. Badge gates and seasonal sales can delay actual purchases.
-  let capital=WELCOME_COINS,baseline,extended;
-  for(let day=1;day<=365;day++){
+  let capital=WELCOME_COINS,baseline,extended,complete;
+  for(let day=1;day<=418;day++){
     const residents=CHAPTERS.filter(c=>c.days<=day&&c.dialogues<=day*3).flatMap(c=>c.rewards);
     capital+=24*tankCoinRate(residents);
     if(capital>=old)baseline??=day;
-    if(capital>=total)extended??=day;
+    if(capital>=framed)extended??=day;
+    if(capital>=total)complete??=day;
+    if(day===365)assert.equal(capital,452682);
   }
-  assert.deepEqual([baseline,extended,capital],[141,365,452682]);
+  assert.deepEqual([baseline,extended,complete,capital],[141,365,418,536316]);
 });
 
 test('a frame is independent of underwater furnishings and only replaces other frames',()=>{

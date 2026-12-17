@@ -19,7 +19,7 @@ const earned=(e,id)=>e.view().earned.find(b=>b.id===id);
 test('a genuine v2 backup drops obsolete awards while preserving facts and device',()=>{
  const e=make(),device=e.deviceId;e.import(genuineV2);e.import(genuineV2);const v=e.view();assert.equal(v.metrics.tokens,100000);assert.equal(v.metrics.dialogues,1);assert.equal(e.deviceId,device);
  for(const id of ['tokens.10000','tokens.100000']){assert.equal(earned(e,id),undefined);assert.equal(v.unearned.some(b=>b.id===id),false);assert.equal(unpack(e.export()).awards.some(b=>b.id===id),false);}
- const copy=make();copy.import(e.export());copy.import(e.export());assert.equal(copy.view().metrics.tokens,100000);assert.equal(copy.view().earned.length+copy.view().unearned.length,91);copy.close();e.close();
+ const copy=make();copy.import(e.export());copy.import(e.export());assert.equal(copy.view().metrics.tokens,100000);assert.equal(copy.view().earned.length+copy.view().unearned.length,107);copy.close();e.close();
 });
 test('an interim v3 ledger removes obsolete grants once after a recovery snapshot',()=>{
  const e=make();e.ingest('new',round(0,1,now-10000,100000));for(const id of ['tokens.10000','tokens.100000'])e.db.prepare('INSERT INTO awards VALUES (?,?)').run(id,now-1);const file=e.file,device=e.deviceId;e.close();

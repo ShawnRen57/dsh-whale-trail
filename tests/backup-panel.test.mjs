@@ -20,7 +20,7 @@ for(const copy of [zh,en])test(copy===zh?'备份预览列出差异，取消不�
    for(const [key,value] of Object.entries(saved))if(value===undefined)delete globalThis[key];else globalThis[key]=value;
  });
  const profileId='backup-demo';
- const data={profileId,timezone:'Asia/Shanghai',earned:[],unearned:[{name:'初次航行',id:'days.1',label:'1D',family:'days',threshold:1}],
+ const data={profileId,voyage:{days:0,events:[],chart:[]},timezone:'Asia/Shanghai',earned:[],unearned:[{name:'初次航行',id:'days.1',label:'1D',family:'days',threshold:1}],
   backupInfo:{failed:false,journal:{}},activeDates:[],metrics:{days:0,streak:0,bestStreak:0,tokens:0,dialogues:0},warnings:[],art:{},collection:{chapters:[],unlockedDecor:[]},
   preferences:{aquarium:{enabled:false,selected:[],density:22,speed:1,color:'#167164',reducedMotion:true}}};
  const preview={stamp:'a'.repeat(64),newFacts:3,duplicateFacts:1,enrichedFacts:0,daysBefore:0,daysAfter:1,dialoguesBefore:0,dialoguesAfter:3,
@@ -41,6 +41,12 @@ for(const copy of [zh,en])test(copy===zh?'备份预览列出差异，取消不�
  assert.equal(version.querySelector('b').textContent,'v'+pkg.version);
  await act(async()=>version.click());
  assert.ok(document.querySelector('.wt-guide-page'));
+ assert.equal(document.querySelector('.wt-guide-cover button'),null,'An empty account should see a first-round hint');
+ for(const page of [1,2]){
+  await act(async()=>document.querySelectorAll('.wt-guide-row button')[page-1].click());
+  assert.equal(document.querySelectorAll('.wt-navbook nav button')[page].getAttribute('aria-pressed'),'true');
+  await act(async()=>document.querySelector('.wt-version').click());
+ }
  await act(async()=>document.querySelector('.wt-shield').click());
  assert.ok(document.querySelector('.wt-private'));
  assert.equal(document.querySelectorAll('.wt-work-settings,.wt-summary,.wt-guide-page,.wt-backups,.wt-tabs').length,0);

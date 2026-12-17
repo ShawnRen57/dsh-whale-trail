@@ -3,7 +3,9 @@ import {catAdornment,kittenCoat} from './cat-coat.ts';
 import {catFurniture,kittenMotion,catRestPose} from './cat-scenes.ts';
 import {poseTime} from '../panorama/daily-motion.ts';
 import {dressKitten,isSuit} from './wardrobe-art.ts';
-import type {wearGift} from './keeper-gifts.ts';
+import type {Accessory} from '../partner.ts';
+import {isPersonaOutfit} from '../partner-catalog.ts';
+import {personaPin} from './persona-art.ts';
 import type {CompanionState} from '../panorama/companion.ts';
 
 /** Independent ground sprite; the held pose already includes the kitten between the keeper's sleeves. */
@@ -12,7 +14,7 @@ export function kittenPainter(button:HTMLButtonElement,getSheet:()=>HTMLImageEle
   const cat=shadow?.nextElementSibling as HTMLCanvasElement|null;
   const ctx=cat?.getContext('2d');
   let lastSize=0,lastFrame='',lastTransform='',lastShade='';
-  return(s:CompanionState,gift?:Parameters<typeof wearGift>[1],period?:string)=>{
+  return(s:CompanionState,gift?:Accessory,period?:string)=>{
     const k=s.kitten,sheet=getSheet();
     if(!ctx||!cat||!shadow||!k||!sheet)return;
     const hidden=k.phase==='held';
@@ -27,7 +29,7 @@ export function kittenPainter(button:HTMLButtonElement,getSheet:()=>HTMLImageEle
     // At the wrist the kitten folds its paws and looks out from the keeper's arms.
     if(k.phase==='up'&&k.elapsed>=397)facing=k.side;
     if((k.phase==='follow'||k.phase==='approach')&&k.elapsed>40)frame=1+Math.floor(k.elapsed/125)%2;
-    const suit=isSuit(gift)?gift:undefined;
+    const suit=gift&&(isSuit(gift)||isPersonaOutfit(gift))?gift:undefined;
     const d=s.daily,m=d?.motion;
     const still=k.phase==='sit';
     const beat=d&&m&&['light','sleep','catstretch','tease','groom','paw','gift'].includes(m)?poseTime(d):0;
@@ -50,6 +52,7 @@ export function kittenPainter(button:HTMLButtonElement,getSheet:()=>HTMLImageEle
         ctx.translate(x,y);
       }else ctx.drawImage(atlas,frame*320,320,320,160,0,0,width,height);
       if(d&&d.collar!=='none')catAdornment(ctx,d.collar,width,frame,false);
+      else if(suit&&isPersonaOutfit(suit))personaPin(ctx,suit,width,frame);
       else if(suit)dressKitten(ctx,suit,width,frame);
       ctx.restore();
       if(d&&m)kittenMotion(ctx,d,width,still);

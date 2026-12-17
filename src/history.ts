@@ -4,7 +4,7 @@ import {setImmediate} from 'node:timers/promises';
 import type {DatabaseSync} from 'node:sqlite';
 
 export interface HistoryHeader {id:string;origin?:string;parentSession?:string;createdAt?:number;}
-export interface HistoryHandle {header:HistoryHeader;inheritedEventCount:number;read(offset?:number):Promise<{events:readonly InputEvent[]}>;close():Promise<void>;}
+export interface HistoryHandle {header:HistoryHeader;inheritedEventCount:number;read(offset?:number,length?:number):Promise<{events:readonly InputEvent[]}>;close():Promise<void>;}
 interface HistoryRow {header:HistoryHeader;formatStatus?:string;revision?:string;eventCount?:number;}
 export interface Persistence {list():Promise<readonly HistoryRow[]>;open(id:string,access:'read'):Promise<HistoryHandle>;}
 

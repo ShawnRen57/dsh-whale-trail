@@ -1,3 +1,4 @@
+import type {Layout} from '../placements.ts';
 import {contact} from './light-ink.ts';
 import {finishSheet} from './inks.ts';
 import {anchorFor,type Anchor,type WaterLayer} from './reef-layout.ts';
@@ -54,14 +55,15 @@ function paintShelf(ctx:CanvasRenderingContext2D,plate:HTMLImageElement,theme:st
 }
 const flowing = new Set(['c1-kelp','c2-anemone','c6-seafan','sea-lily','c15-tubeworm']);
 interface Placed {id:string;anchor:Anchor;source:[number,number,number,number];}
-export function placedShopItems(ids:readonly string[],aspect=16/9):Placed[] {
+export function placedShopItems(ids:readonly string[],aspect=16/9,layout?:Layout):Placed[] {
   const theme=ids.find(id=>Object.hasOwn(waters,id))??'base';
   const selected=new Set(ids);
   const slots=new Set<string>();
   const placed:Placed[]=[];
   for(const item of SHOP_ITEMS) {
-    const a=anchorFor(item.id,item.slot,theme,aspect);
-    if(!selected.has(item.id)||!a||slots.has(item.slot))continue;
+    if(!selected.has(item.id))continue;
+    const a=anchorFor(item.id,item.slot,theme,aspect,layout?.find(p=>p.id===item.id));
+    if(!a||slots.has(item.slot))continue;
     const cell=tiles[item.id];
     if(!cell)continue;
     slots.add(item.slot);
@@ -94,18 +96,19 @@ function lightPoint(ctx:CanvasRenderingContext2D,x:number,y:number,r:number,ink:
   ctx.fillStyle=halo;ctx.fillRect(x-r,y-r,r*2,r*2);
   ctx.restore();
 }
-export function createShopSetting(doc:Document,equipped:readonly string[]) {
+export function createShopSetting(doc:Document,equipped:readonly string[],options:{layout?:Layout}={}) {
   const theme=equipped.find(id=>Object.hasOwn(waters,id))??'base';
   const plate=doc.createElement('img');
   plate.decoding='async';plate.src=artUrl(waterPoster(equipped));
-  let placed=placedShopItems(equipped);
+  let lastLayout=options.layout;
+  let placed=placedShopItems(equipped,16/9,lastLayout);
   const props=placed.length?doc.createElement('img'):undefined;
   if(props){props.decoding='async';props.src=artUrl(atlas);}
   let ready=false, disposed=false, lastW=0, lastH=0;
   const plates = new Map<Layer,HTMLCanvasElement>();
   const plants:Record<Layer,Placed[]>={far:[],shelf:[],mid:[],near:[]};
   const fronds=new Map<string,HTMLCanvasElement>();
-  const topOf=(layer:Layer,h:number)=>Math.floor(h*({far:0,shelf:0,mid:.22,near:.36}[layer]));
+  const plateOf=(p:Placed)=>p.anchor.layer==='far'?'shelf':p.anchor.layer;
 
   let lastLight:Lighting|undefined;
   function drawPlant(ctx:CanvasRenderingContext2D,p:Placed,w:number,h:number,t:number) {
@@ -119,20 +122,37 @@ export function createShopSetting(doc:Document,equipped:readonly string[]) {
     ctx.restore();
   }
   function fit(w:number,h:number,light:Lighting) {
-    if(!ready||disposed||(w===lastW&&h===lastH&&light===lastLight))return;
+    if(!ready||disposed||(w===lastW&&h===lastH&&light===lastLight&&lastLayout===options.layout))return;
+    // During drag, reuse the water and every plane that does not contain a moved prop.
+    const incremental=w===lastW&&h===lastH&&light===lastLight;
+    const old=placed;
+    lastLayout=options.layout;
     lastW=w;lastH=h;lastLight=light;
-    placed=placedShopItems(equipped,w/h);
+    placed=placedShopItems(equipped,w/h,lastLayout);
     for(const layer of ['far','shelf','mid','near'] as const){
-      if(layer==='mid'&&!placed.some(p=>p.anchor.layer==='mid'))continue;
+      const pieces=placed.filter(p=>plateOf(p)===layer);
+      if(incremental){
+        const prior=old.filter(p=>plateOf(p)===layer);
+        if(prior.length===pieces.length&&pieces.every((p,i)=>{
+          const a=prior[i].anchor,b=p.anchor;
+          return p.id===prior[i].id&&a.x===b.x&&a.foot===b.foot&&a.size===b.size&&a.flip===b.flip&&a.ledge===b.ledge;
+        }))continue;
+      }
+      if(layer==='mid'&&!pieces.length){
+        const obsolete=plates.get(layer);
+        if(obsolete)obsolete.width=obsolete.height=0;
+        plates.delete(layer);plants[layer].length=0;continue;
+      }
       const canvas=plates.get(layer)??doc.createElement('canvas');
-      const top=topOf(layer,h);
+      // High ledges and floating pieces may extend above the usual cropped band.
+      const top=Math.max(0,Math.floor(h*Math.min(({far:0,shelf:0,mid:.22,near:.36}[layer]),
+        ...pieces.map(p=>p.anchor.foot-p.anchor.size-.012))));
       canvas.width=w;canvas.height=h-top;
       const ctx=canvas.getContext('2d');if(!ctx)continue;
       plates.set(layer,canvas);ctx.imageSmoothingEnabled=false;
       ctx.translate(0,-top);plants[layer].length=0;
       if(layer!=='mid')drawWaterLayer(ctx,plate,theme,layer==='shelf'?'mid':layer,w,h);
-      for(const p of placed) {
-        if((p.anchor.layer==='far'?'shelf':p.anchor.layer)!==layer)continue;
+      for(const p of pieces) {
         const {x,y,width,height}=fittingRect(p,w,h);
         if(p.anchor.ledge)paintShelf(ctx,plate,theme,p.anchor,w,h,width);
         contact(ctx,x+width*.5,y+height,width*.84,Math.min(h/352,height*.019),
@@ -141,7 +161,10 @@ export function createShopSetting(doc:Document,equipped:readonly string[]) {
         frond.width=width;frond.height=height;
         const brush=frond.getContext('2d',{willReadFrequently:true})!;
         brush.imageSmoothingEnabled=false;
+        brush.save();
+        if(p.anchor.flip){brush.translate(width,0);brush.scale(-1,1);}
         brush.drawImage(props!,...p.source,0,0,width,height);
+        brush.restore();
         finishSheet(brush,width,height);
         if(flowing.has(p.id)){
           brush.save();brush.translate(-x,-y);glaze(brush,w,h,theme,light,false);brush.restore();
@@ -159,20 +182,20 @@ export function createShopSetting(doc:Document,equipped:readonly string[]) {
     async prepare(){await Promise.all([plate.decode(),...(props?[props.decode()]:[])]);ready=!disposed;},
     draw(ctx:CanvasRenderingContext2D,layer:Layer,w:number,h:number,t:number,light:Lighting=tankLight()){
       fit(w,h,light);const canvas=plates.get(layer);
-      if(canvas)ctx.drawImage(canvas,0,topOf(layer,h));
+      if(canvas)ctx.drawImage(canvas,0,h-canvas.height);
       for(const p of plants[layer])drawPlant(ctx,p,w,h,t);
       for(const p of placed) {
-        if((p.anchor.layer==='far'?'shelf':p.anchor.layer)!==layer)continue;
+        if(plateOf(p)!==layer)continue;
         const spot=lamps[p.id];
         if(!spot && p.id!=='c8-vent')continue;
         const {x,y,width,height}=fittingRect(p,w,h);
-        if(spot)lightPoint(ctx,x+width*spot[0],y+height*spot[1],width*spot[2],spot[3],t+p.anchor.x*13,light);
+        if(spot)lightPoint(ctx,x+width*(p.anchor.flip?1-spot[0]:spot[0]),y+height*spot[1],width*spot[2],spot[3],t+p.anchor.x*13,light);
         if(p.id==='c8-vent'){
           ctx.save();ctx.fillStyle='#bdfcff';
           for(let i=0;i<9;i++){
             const u=(t*.34+i*.131)%1;
             ctx.globalAlpha=(1-u)*.84;
-            ctx.fillRect(Math.round(x+width*(.42+.09*Math.sin(i+t*2))),Math.round(y+height*(.20-u*.86)),2,2);
+            ctx.fillRect(Math.round(x+width*((p.anchor.flip?.58:.42)+.09*Math.sin(i+t*2))),Math.round(y+height*(.20-u*.86)),2,2);
           }
           ctx.restore();
         }

@@ -1,3 +1,5 @@
+import voyageRouteStyles from './voyage-route.css';
+import annualStyle from './year-at-sea.css';
 import backupStyles from './backup.css';
 import updateStyles from './update.css';
 import {bindSpriteReader} from './sheets.ts';
@@ -73,7 +75,7 @@ function install(base:Context):void{const ctx=base as ClientContext;
    return result.value;
  }),'whale-trail: local sprite reader');
  ctx.effect(()=>registerPort(ctx),'whale-trail: local session navigation');
- const css=document.createElement('style');css.textContent=[style,habitatStyle,guideStyle,seasons,journal,partnerStyles,backupStyles,updateStyles].join('\n');css.dataset.whaleTrail='';document.head.append(css);ctx.effect(()=>()=>css.remove(),'whale-trail: stylesheet');
+ const css=document.createElement('style');css.textContent=[style,habitatStyle,guideStyle,seasons,journal,partnerStyles,backupStyles,updateStyles,voyageRouteStyles,annualStyle].join('\n');css.dataset.whaleTrail='';document.head.append(css);ctx.effect(()=>()=>css.remove(),'whale-trail: stylesheet');
  const api=createClientApi(request=>ctx.remote.whaleTrail.request(request),data=>publishPreferences(displayPreferences(data)));
  ctx.effect(()=>()=>api.disposeBackups?.(),'whale-trail: local observation mirror');
  const preferencesStore=createPreferencesStore(async()=>displayPreferences(await api.snapshot()));

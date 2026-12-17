@@ -20,6 +20,7 @@ const colors:Record<Suit,readonly string[]>={
   spring:     ['#50183b','#931b39','#cc2739','#f24f41','#ffd170','#63173c','#ff9f48'],
   surf:       ['#064365','#087f8d','#10b1b5','#70e9df','#fff7ce','#f9575a','#ffcc52'],
   pearl:      ['#68447e','#9981bb','#d8c1ee','#fff3fa','#fff6c5','#834c82','#8df8ef'],
+  navigator:  ['#103048','#155165','#22788b','#6ec8ca','#ffda76','#632d49','#ffe698'],
   sakura:     ['#6d204b','#a03164','#d95778','#ff8c96','#fff1ca','#306877','#7fe4d3']
 };
 function gem(p:Brush,x:number,y:number,r:number,c:string){
@@ -267,7 +268,7 @@ export function tailor(p:Brush,s:Suit,r:number,f:number,carry:boolean,neck:Pair)
   box(trim,waist-17,wy-belt/2,35,2);disk(dark,waist+4,wy-belt*.5,5);disk(jewel,waist+4,wy-belt*.5,3);
   if(scarf)bow(p,waist-21,wy-7,14,dark,contrast,trim);
   if(s==='beach'||s==='pearl')bow(p,waist+4,wy-3,16,dark,contrast,jewel);
-  const cape=s==='astro'||s==='star'||s==='pearl'||s==='polar';
+  const cape=s==='navigator'||s==='astro'||s==='star'||s==='pearl'||s==='polar';
   const w=cape?8:2;
   for(const dir of [-1,1]){
     const edge=dir<0?back-w:front;
@@ -434,6 +435,17 @@ export function headwear(p:Brush,s:NewSuit,x:number,y:number){
     }
     seam(brass,4,x-19,y+3,x,y+12,x+19,y+2);seam(gold,2,x-19,y+2,x,y+11,x+19,y+1);
     gem(p,x,y+15,9,lemon);
+  }else if(s==='navigator'){
+    fill(ink,x-49,y+22,x-55,y+2,x-34,y-22,x+22,y-27,x+43,y-21,x+55,y+3,x+41,y+13);
+    fill(dark,x-47,y+19,x-52,y+2,x-33,y-19,x+21,y-23,x+41,y-18,x+52,y+2,x+40,y+10);
+    fill(cloth,x-49,y+5,x-35,y-15,x+22,y-20,x+40,y-17,x+49,y,x+13,y-6,x-17,y+1);
+    seam(trim,4,x-45,y+13,x-16,y+5,x+17,y-1,x+47,y+5);
+    fill(ink,x-15,y+7,x+14,y+1,x+48,y+4,x+62,y+9,x+51,y+15,x+19,y+13);
+    seam(gold,3,x-11,y+10,x+18,y+9,x+51,y+13);
+    disk(ink,x+3,y-6,15);disk(gold,x+3,y-6,13);disk(shade,x+3,y-6,10);
+    fill(ivory,x+3,y-22,x+7,y-9,x+17,y-6,x+7,y-2,x+3,y+8,x-1,y-2,x-11,y-6,x-1,y-9);
+    fill(rose,x+3,y-20,x+6,y-6,x,y-6);
+    gem(p,x-34,y+10,6,ice);
   }else if(s==='surf'){
     // A split coral sun visor and a hibiscus, with a white UV jacket below.
     fill(ink,x-46,y+16,x-31,y,x-8,y-6,x+22,y-7,x+40,y+1,x+62,y+6,x+61,y+12,x+46,y+18,x+22,y+11,x-16,y+17,x-42,y+29);

@@ -7,6 +7,7 @@
 .wt-pier>canvas:first-child{width:100%;height:100%;image-rendering:pixelated;position:absolute;inset:0}
 .wt-pier-caption{position:absolute;left:12px;top:11px;color:#d9f6f0;font-size:11px;font-weight:570;letter-spacing:.06em}
 .wt-panel .wt-partners .wt-pier [data-whale-companion]{padding:0;border:none;color:transparent;outline:none}
+.wt-panel .wt-partners .wt-pier [data-whale-companion]:focus-visible{outline:2px solid #b0f9ed;outline-offset:2px}
 .wt-pier [data-whale-companion] canvas{image-rendering:pixelated}
 .wt-partner-summary{display:grid;gap:5px}
 .wt-companion-state{display:flex;align-items:center;gap:6px;color:var(--wt-link);font:600 11px/1.5 system-ui;letter-spacing:.04em}
@@ -66,24 +67,45 @@
 .wt-daybook b{min-width:55px;color:var(--wt-link);font:bold 19px/1.3 ui-monospace,monospace;text-align:center;border-right:1px solid var(--wt-line);padding-right:10px}
 .wt-daybook b small{display:block}
 .wt-daybook strong{font-size:13px}
-.wt-panel .wt-port-page .wt-pocket-check{font-weight:600;margin:14px 0}
-.wt-port-demo{display:grid;grid-template-columns:216px 1fr;align-items:center;gap:22px;margin:14px 0}
-.wt-port-demo>div>div{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
-.wt-panel .wt-partners .wt-port-demo .wt-harbour{display:grid;background:linear-gradient(#142849,#36688b 70%,#214763);padding:12px 0 8px;border:0;align-items:center;justify-items:center;border-radius:9px;gap:4px}
-.wt-harbour canvas{width:160px;height:72px;display:block;image-rendering:pixelated}
-.wt-harbour span{color:#f3faff;font:600 11px/1.6 system-ui}
-.wt-harbour-scene{display:grid;justify-items:center;position:absolute;left:2.2%;bottom:9%;margin:0;border:0;background:transparent;padding:0;z-index:4;filter:drop-shadow(0 2px 3px #05162e55)}
-button.wt-harbour-scene{pointer-events:auto;cursor:pointer}
-.wt-harbour-scene span{padding:2px 9px;border-radius:8px;background:#102848c9}
-.wt-harbour-scene canvas{width:clamp(95px,14vw,176px);height:auto}
-.wt-port-page p+p{margin-top:5px!important}
+.wt-signal-line{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap;min-height:32px;margin-bottom:4px}
+.wt-signal-line .wt-pocket-check{font-weight:600;margin-right:auto}
+.wt-panel .wt-partners p.wt-signal-hint{color:var(--wt-link);margin:3px 0}
+.wt-signal-line input{margin:0;accent-color:#24846e}
+.wt-signal-line span{font-size:12px;color:var(--wt-sub);font-variant-numeric:tabular-nums}
+.wt-panel .wt-partners .wt-signal-line button{padding:4px 7px;font-size:12px;color:var(--wt-link);background:var(--wt-shallow);border-color:transparent}
+.wt-panel .wt-partners .wt-signal-line button:hover{border-color:var(--wt-link)}
+.wt-port-demo{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:15px 0 9px}
+.wt-panel .wt-partners .wt-port-demo button{display:grid;justify-items:center;gap:3px;padding:9px 3px;font-size:13px;font-weight:570}
+.wt-port-demo small{font-size:11px;color:var(--wt-sub);font-weight:400}
+.wt-port-demo [aria-pressed=true],.wt-port-demo [aria-pressed=true] small{color:var(--wt-link)}
+@container partner (max-width:590px){
+ .wt-port-demo{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .wt-signal-line .wt-pocket-check{width:100%}
+}
+@container partner (max-width:310px){
+ .wt-port-demo{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 .wt-sky-lights{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .wt-sky-lights i{position:absolute;top:70%;width:4px;height:5px;box-shadow:0 0 5px #ffc563;background:#ffe49d;animation:wt-light-rise 9s linear infinite}
 @keyframes wt-light-rise{0%{opacity:0}20%,75%{opacity:1}100%{transform:translate(14px,-115px);opacity:0}}
 @media(prefers-reduced-motion:reduce){.wt-sky-lights i{animation:none;top:20%}}
 @container partner (max-width:590px){
- .wt-panel .wt-partners .wt-daybook,.wt-port-demo{grid-template-columns:1fr}
+ .wt-panel .wt-partners .wt-daybook{grid-template-columns:1fr}
  .wt-panel .wt-partner-nav{gap:10px}
  .wt-panel .wt-partners .wt-partner-nav button{font-size:12px}
  .wt-pier{height:153px}
+}
+
+/* Persona outfits follow the four rows of the annual portrait atlas. */
+.wt-closet-picker{display:inline-flex;align-items:center;max-width:100%;padding:3px;gap:2px;border-radius:9px;background:var(--wt-shallow);margin-bottom:9px}
+.wt-panel .wt-partners .wt-closet-picker button{border:0;background:none;padding:5px 12px;font-size:12px;line-height:1.4;color:var(--wt-sub);border-radius:7px;white-space:normal}
+.wt-panel .wt-partners .wt-closet-picker button[aria-pressed=true]{color:var(--wt-link);background:var(--wt-surface);box-shadow:0 1px 4px #12263918;font-weight:660}
+.wt-closet-picker small{font:600 11px ui-monospace,monospace;margin-left:3px}
+.wt-persona-suits{grid-template-columns:repeat(4,minmax(0,1fr))}
+.wt-panel .wt-partners .wt-persona-suits button{align-content:start;padding:8px 4px;white-space:normal;line-height:1.4;overflow-wrap:anywhere}
+.wt-suit-code{font:700 11px/1.25 ui-monospace,monospace;letter-spacing:.11em;color:var(--wt-link)}
+.wt-persona-suits .wt-suit-thumb{height:64px;width:96px}
+@container partner (max-width:465px){
+ .wt-persona-suits{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .wt-panel .wt-partners .wt-closet-picker button{padding:5px 8px}
 }

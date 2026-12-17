@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 import {wearGift} from '../src/pixel/keeper-gifts.ts';
 import {outfits} from '../src/partner.ts';
+import {personaOutfits} from '../src/partner-catalog.ts';
 import {christmasCoat,dressKitten,suitIds} from '../src/pixel/wardrobe-art.ts';
 
 const suits=suitIds;
@@ -28,7 +29,7 @@ function surface(width,height){
 }
 
 test('every selectable suit has independent tailoring beyond its headpiece',()=>{
-  assert.deepEqual([...suits].sort(),outfits.filter(o=>o!=='base'&&o!=='auto').sort());
+  assert.deepEqual([...suits,...personaOutfits].sort(),outfits.filter(o=>o!=='base'&&o!=='auto').sort());
   assert.ok(suits.length+1>=10,'do not count automatic weather as an outfit');
   const palettes=new Set();
   for(const suit of suits){

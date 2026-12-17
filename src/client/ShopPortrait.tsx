@@ -42,7 +42,7 @@ export function ShopPortrait({id}:{id:string}) {
 }
 
 /** Use the renderer's own crop and footing, including on unusually shallow panes. */
-export function TrialMarker({id,items,still}:{id:string;items:readonly string[];still:boolean}) {
+export function TrialMarker({id,items,still,layout}:{layout?:Preferences['aquarium']['layout'];id:string;items:readonly string[];still:boolean}) {
   const marker=useRef<HTMLDivElement>(null);
   useLayoutEffect(()=>{
     const dot=marker.current, root=dot?.parentElement;
@@ -54,7 +54,7 @@ export function TrialMarker({id,items,still}:{id:string;items:readonly string[];
         Object.assign(dot.style,{left:'50%',top:'50%',width:'calc(100% - 12px)',height:'calc(100% - 12px)'});
         return;
       }
-      const prop=placedShopItems(items,w/h).find(p=>p.id===id);
+      const prop=placedShopItems(items,w/h,layout).find(p=>p.id===id);
       if(!prop)return;
       const {x,y,width,height}=fittingRect(prop,w,h);
       Object.assign(dot.style,{left:x+width/2+'px',top:y+height/2+'px',
@@ -67,7 +67,7 @@ export function TrialMarker({id,items,still}:{id:string;items:readonly string[];
     const water=root.querySelector('[data-ocean-frame]');
     if(water)observer.observe(water);
     return ()=>observer.disconnect();
-  },[id,items]);
+  },[id,items,layout]);
   return <div className="wt-focus-prop" data-still={still} data-focus-item={id} ref={marker} aria-hidden="true"/>;
 }
 
@@ -96,7 +96,7 @@ export function ShopTrial({id,name,preferences,equipped,trial,english,placed,onC
       </header>
       <div className="wt-trial-scene" data-trial-items={fittings.join(' ')}>
         <Aquarium preferences={{...preferences,enabled:true}} mode="preview" variant="pixel" equipped={fittings}/>
-        {fittings.includes(id)&&!waterCards.includes(id)&&!frameOf([id])&&<TrialMarker key={spot} id={id} items={fittings} still={preferences.reducedMotion}/>}
+        {fittings.includes(id)&&!waterCards.includes(id)&&!frameOf([id])&&<TrialMarker key={spot} id={id} items={fittings} layout={preferences.layout} still={preferences.reducedMotion}/>}
       </div>
       <div className="wt-trial-tools">
         <div role="group" aria-label={english?'Compare':'对比布景'}>

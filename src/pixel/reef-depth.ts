@@ -54,3 +54,20 @@ export function drawWaterLayer(ctx:CanvasRenderingContext2D,image:HTMLImageEleme
   ctx.drawImage(image,crop.left,crop.top,crop.width,crop.height,0,0,w,h);
   ctx.restore();
 }
+
+// Intersect a vertical ray through the visible crop with the front rock silhouette.
+// Editors keep the foot just above this edge for ornaments placed behind the rock.
+export function frontEdge(theme:string,aspect:number,x:number) {
+  const crop=waterCrop(1664,936,aspect,1);
+  const column=(x*crop.width+crop.left)*1000/1664;
+  let limit=1;
+  for(const outline of (shores[theme]??shores.base).near) {
+    for(let i=0;i<outline.length;i++){
+      const [a,ya]=outline[i],[b,yb]=outline[(i+1)%outline.length];
+      if(a===b||column<Math.min(a,b)||column>Math.max(a,b))continue;
+      const line=ya+(yb-ya)*(column-a)/(b-a);
+      limit=Math.min(limit,(line*.936-crop.top)/crop.height);
+    }
+  }
+  return limit;
+}

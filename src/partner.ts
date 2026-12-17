@@ -1,14 +1,15 @@
 import type {DailyOptions,Motion} from './daily.ts';
 import type {PortSignal} from './port.ts';
-import {partnerProduct} from './partner-catalog.ts';
+import {partnerProduct,personaOutfits,isPersonaOutfit,type PersonaOutfit} from './partner-catalog.ts';
 import type {FestivalKind} from './pixel/festivals.ts';
 
 /** Both windows render the same wardrobe. The ledger is the only source of purchases. */
-export const outfits=['auto','base','rain','researcher','captain','coffee','beach','polar','astro','spring','winter','star','surf','sakura','pearl'] as const;
+export const dailyOutfits=['auto','base','rain','researcher','captain','coffee','beach','polar','astro','spring','winter','star','surf','sakura','pearl','navigator'] as const;
+export const outfits=[...dailyOutfits,...personaOutfits] as const;
 export type Outfit=typeof outfits[number];
 export type Accessory=Exclude<Outfit,'auto'|'base'>|FestivalKind|'snow';
 export interface Progress { days:number; chapters:number; dates:readonly string[] }
-export interface Closet extends Partial<Record<Exclude<Outfit,'auto'|'base'|'rain'>,boolean>> {
+export interface Closet extends Partial<Record<Exclude<Outfit,'auto'|'base'|'rain'|PersonaOutfit>,boolean>> {
  days?:number;owned?:readonly string[];
 }
 export function wardrobe(earned:readonly {id:string}[],owned:readonly string[]=[],progress?:Progress):Closet{
@@ -19,13 +20,15 @@ export function wardrobe(earned:readonly {id:string}[],owned:readonly string[]=[
   const has=(id:string)=>earned.some(b=>b.id===id);
   const active=(months:string[])=>progress?.dates.some(d=>months.includes(d.slice(5,7)))??false;
   return {...old,owned,days:progress?.days??0,
-    researcher:(progress?.chapters??0)>=3,captain:has('dialogues.100'),pearl:(progress?.days??0)>=100,
+    researcher:(progress?.chapters??0)>=3,captain:has('dialogues.100'),pearl:(progress?.days??0)>=100,navigator:(progress?.days??0)>=270,
     beach:active(['06','07','08']),polar:active(['12','01','02']),
     spring:earned.some(b=>b.id.startsWith('festival.spring.')),
     coffee:owned.includes(partnerProduct('coffee')),surf:owned.includes(partnerProduct('surf')),sakura:owned.includes(partnerProduct('sakura')),
   };
 }
 export function canWear(style:Outfit,closet:Closet,rare=false){
+  // A reveal permits one purchase, never a free outfit. Only a paid receipt unlocks wear.
+  if(isPersonaOutfit(style))return !!closet.owned?.includes(partnerProduct(style));
   return style==='auto'||style==='base'||style==='rain'||(style==='astro'?rare:!!closet[style]);
 }
 export const isWonder=(id:string)=>['weather:aurora','weather:meteor','weather:plankton','weather:bloom','weather:whales'].includes(id);

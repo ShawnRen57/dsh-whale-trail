@@ -1,3 +1,4 @@
+import {themes} from './year-story.ts';
 import {useState} from 'react';
 import pkg from '../../package.json' with {type:'json'};
 import type {Snapshot} from './BadgeDialog.tsx';
@@ -20,25 +21,32 @@ export function useGuide(profile?:string){
 type Lang={english:boolean};
 export function ReleaseHint({english:en,show}:Lang&{show:(next:boolean)=>void}){
  return <aside className="wt-guide-note">
-   <button onClick={()=>show(true)}><b>v{pkg.version}</b><strong>{en?'What’s new':'轻装出航'}</strong>
-   <span>{en?'Frame limits, privacy and snapshots':'帧率调节、会议模式和自动备份'}</span><i aria-hidden="true">→</i></button>
+   <button onClick={()=>show(true)}><b>v{pkg.version}</b><strong>{en?'What’s new':'星海回游'}</strong>
+   <span>{en?'Year at sea, new forms and scene design':'年度航海回顾、特殊形态与自由布景'}</span><i aria-hidden="true">→</i></button>
    <button aria-label={en?'Dismiss update':'收起新版提示'} onClick={()=>show(false)}>×</button>
  </aside>;
 }
-export type Destination='settings'|'collection'|'shop'|'backup'|'aquarium';
+export type Destination='routes'|'forms'|'signals'|'scenes'|'annual'|'settings'|'collection'|'shop'|'backup'|'aquarium';
 export function ReleaseGuide({english:en,data,go,back}:Lang&{data:Snapshot;go:(dest:Destination)=>void;back:()=>void}){
  const t=(zh:string,eng:string)=>en?eng:zh;
+ const active=data.years?.some(y=>y.days||y.dialogues||y.tokens||y.badges);
  const notes:[Destination,string,string,string][]=[
-  ['settings',t('流畅与省电','Playback'),t('选 30、60 帧或低功耗。鱼群密集时自动减负，窗口隐藏后暂停绘制。','Choose 30 FPS, 60 FPS or low power. Busy scenes adapt and hidden aquariums pause.'),t('调整画质','Playback settings')],
-  ['settings',t('会议模式','Meeting mode'),t('共享屏幕前，点显示屏或弹窗顶部的眼睛，隐藏薪资和个人统计。','Click the eye in the display or dialog to hide activity and pay while sharing your screen.'),t('显示屏','Display')],
-  ['backup',t('留住第一次相遇','Keep your discoveries'),t('备份可带走共栖和奇观记录。导入前可以先看差异，也可以查看本机自动备份。','Back up sightings and wonders. Compare changes before merging or open a local backup.'),t('查看备份','View backups')],
-  ['collection',t('快速找鱼','Find a fish'),t('按中英文名称找生物，在鱼缸里快速切换保存的布景。','Search in English or Chinese, then switch saved scenes from your tank.'),t('打开收藏册','Voyage')],
-  ['shop',t('海洋商店','Ocean shop'),t('为喜欢的物品设定攒币目标，看看新景框，找到已布置的陈设。','Set savings goals, browse aquarium frames and locate placed decorations.'),t('逛商店','Visit shop')]
+  ['routes',t('回游航线','Return voyages'),t('回看重访旧会话、多个 Agent 协作的瞬间。','Replay the stories of your return visits and agent teamwork.'),t('去回游','View log')],
+  ['forms',t('特殊形态','Rare forms'),t('发现 12 款新形态，试试让小丑鱼披上珊瑚花纹。','Discover 12 new looks, including a coral pattern for your clownfish.'),t('看形态','View forms')],
+  ['scenes',t('自由布景','Arrange your scene'),t('拖动灯塔，摆好珊瑚，用布景码分享这片海。','Arrange the reef and share a scene code with friends.'),t('去布景','Arrange')],
+  ['signals',t('鲸鱼娘的船队','The keeper’s fleet'),t('蓝帆代表工作中，等待你确认时她会举起黄旗。','Blue sails mean work is underway. A yellow flag asks for your attention.'),t('演示信号','See signals')],
+  ['aquarium',t('给海洋留影','Capture the aquarium'),t('在新对话页进入沉浸观赏，保存高清壁纸或 12 秒短片。','Use immersive view on a new chat to save a wallpaper or a 12-second clip.'),t('我的鱼缸','My tank')]
  ];
  return <section className="wt-guide-page">
   <button className="wt-back-link" type="button" onClick={back}>‹ {t('返回','Back')}</button>
-  <h2>{t('轻装出航','Smooth sailing')} <small>v{pkg.version}</small></h2>
-  {notes.map(([dest,title,desc,cta])=><div className="wt-guide-row" key={title}>
+  <div className="wt-guide-cover" style={{backgroundImage:'linear-gradient(90deg,#061832f7 0%,#071a36c9 32%,#061c3522 91%),url("'+themes[1]!.url+'")'}}>
+   <small>WHALE TRAIL　/　v{pkg.version}</small>
+   <h2>{t('星海回游','Starbound')}</h2>
+   <p>{active?t('翻开年度护照，遇见你的鲸鱼娘。','Find your keeper in this year’s voyage passport.'):t('完成第一轮对话，开启你的年度航海回顾。','Complete your first round to start a year at sea.')}</p>
+   {active?<button type="button" onClick={()=>go('annual')}>{t('翻开护照','My passport')} <span aria-hidden="true"> →</span></button>:null}
+  </div>
+  {notes.map(([dest,title,desc,cta],i)=><div className="wt-guide-row" key={dest}>
+    <small aria-hidden="true">0{i+1}</small>
     <div><strong>{title}</strong><p>{desc}</p></div>
     <button type="button" onClick={()=>go(dest)}>{cta}<span aria-hidden="true"> ›</span></button>
   </div>)}

@@ -8,7 +8,9 @@ import { dirname, join } from 'node:path';
 import {z} from 'zod';
 import {joinSightings,sightingCounts,verifiedSightings,type Sightings} from './observations.ts';
 import {OceanLedger, oceanBackupSchema} from './ocean-ledger.ts';
+import {returnVoyage,type ReturnVoyage} from './return-voyage.ts';
 import {voyageYears,type VoyageYear} from './voyage-year.ts';
+import {makeInsight} from './year-insights.ts';
 import {collectionView,settledFish,defaultPreferences,preferencesSchema,storedPreferencesSchema,validatePreferences} from './collection.ts';
 import type {CollectionView,Preferences} from './collection.ts';
 const catalog = JSON.parse(readFileSync(new URL('../assets/catalog.json', import.meta.url),'utf8')) as Badge[];
@@ -20,12 +22,12 @@ export interface MergePreview {balanceBefore:number;balanceAfter:number;ownedBef
  addedBadges:string[];addedItems:string[];addedSpecies:string[];addedObservations:string[];
  retainedLayout:boolean;stamp:string;
 }
-export interface LedgerView { years:VoyageYear[]; collection:CollectionView; earned:BadgeView[]; unearned:BadgeView[]; activeDates:string[]; metrics:{days:number;streak:number;bestStreak:number;tokens:number;dialogues:number;missingUsage:number}; timezone:string; warnings:string[]; }
+export interface LedgerView { voyage?:ReturnVoyage; years:VoyageYear[]; collection:CollectionView; earned:BadgeView[]; unearned:BadgeView[]; activeDates:string[]; metrics:{days:number;streak:number;bestStreak:number;tokens:number;dialogues:number;missingUsage:number}; timezone:string; warnings:string[]; }
 export interface InputEvent {seq:number;time:number;type:string;data:unknown;}
 interface Meta {origin?:string;inheritedEventCount?:number;parentSession?:string;createdAt?:number;}
 interface Feature {webImport?:true;human?:boolean;visible?:boolean;usage?:number;missing?:boolean;success?:boolean;tools?:number;name?:string;compactionId?:string;turn?:number;completed?:boolean;callId?:string;step?:number;verifiedSuccess?:boolean;owner?:string;}
 interface Fact {id:string;session:string;seq:number;time:number;type:string;feature:Feature;}
-interface Round {id:string;session:string;startSeq:number;turn:number;endSeq:number;time:number;inputs:Fact[];tools?:string[];}
+interface Round {id:string;session:string;startSeq:number;turn:number;endSeq:number;time:number;inputs:Fact[];tools?:string[];toolIds?:string[];}
 interface Options {profileId:string;timezone:string;now?:()=>number;}
 function obj(x:unknown):Record<string,unknown>{return x!==null&&typeof x==='object'&&!Array.isArray(x)?x as Record<string,unknown>:{};}
 function nonempty(content:unknown):boolean {return typeof content==='string'?content.trim().length>0:Array.isArray(content)&&content.some(v=>{const b=obj(v);return b.type==='text'?typeof b.text==='string'&&b.text.trim().length>0:['image','audio','file','video'].includes(String(b.type));});}
@@ -43,7 +45,7 @@ function feature(e:InputEvent):Feature|undefined {const d=obj(e.data);switch(e.t
  }
  case 'user/message':return {human:obj(d.source).kind==='user'&&nonempty(d.content)};
  case 'assistant/message':{
-  const n=usage(d.usage),source=obj(obj(d.message).source);
+  const n=usage(d.usage)??streamUsage(d.stream),source=obj(obj(d.message).source);
   // DSH's web-conversation importer uses ordinary user events. Only the synthetic
   // model source identifies the imported turns. Do not infer from message contents.
   const webImport=source.kind==='model' && source.provider==='deepseek-chat-export';
@@ -99,14 +101,24 @@ const calendarSchema=z.union([
  z.strictObject({version:z.literal('CN-2026-v1'),dates:z.record(z.string(),z.string())}),
  z.strictObject({version:z.enum(['CN-GLOBAL-2026-v2','CN-GLOBAL-2026-2027-v3']),timezone:z.literal('Asia/Shanghai'),dates:z.record(z.string(),z.string().regex(/^\d{4}-\d{2}-\d{2}$/)),names:z.record(z.string(),z.string())})
 ]);
-const backupFields={rulesVersion:z.union([z.literal(1),z.literal(2),z.literal(3),z.literal(4),z.literal(5)]),calendar:calendarSchema,artworkCatalogHash:z.string().regex(/^[a-f0-9]{64}$/),profile:idSchema,timezone:z.string().min(1).max(100),facts:z.array(z.strictObject({id:idSchema,session:idSchema,seq:integer,time:integer,type:z.enum(factTypes),feature:featureSchema})).max(200000),sessions:z.array(z.strictObject({id:idSchema,meta:z.string().max(2048)})).max(50000),operations:z.array(z.strictObject({id:idSchema,session:idSchema,done:z.boolean(),time:integer,clock:integer,device:idSchema,refs:z.array(idSchema).max(10000)})).max(100000),awards:z.array(z.strictObject({id:idSchema,time:integer})).max(1000),ocean:oceanBackupSchema.optional()};
+// A receipt references exact completed rounds and successful tools. Store stable
+// fact IDs locally and compact, file-local indices in a portable backup.
+const passportSchema=z.strictObject({
+ id:idSchema,time:integer.max(253402300799999),year:integer.min(1970).max(9999),
+ refs:z.array(integer).min(3).max(200000)
+});
+type Passport=z.infer<typeof passportSchema>;
+type StoredPassport=Omit<Passport,'refs'>&{refs:string};
+const backupFields={rulesVersion:z.union([z.literal(1),z.literal(2),z.literal(3),z.literal(4),z.literal(5),z.literal(6)]),calendar:calendarSchema,artworkCatalogHash:z.string().regex(/^[a-f0-9]{64}$/),profile:idSchema,timezone:z.string().min(1).max(100),facts:z.array(z.strictObject({id:idSchema,session:idSchema,seq:integer,time:integer,type:z.enum(factTypes),feature:featureSchema})).max(200000),sessions:z.array(z.strictObject({id:idSchema,meta:z.string().max(2048)})).max(50000),operations:z.array(z.strictObject({id:idSchema,session:idSchema,done:z.boolean(),time:integer,clock:integer,device:idSchema,refs:z.array(idSchema).max(10000)})).max(100000),awards:z.array(z.strictObject({id:idSchema,time:integer})).max(1000),ocean:oceanBackupSchema.optional()};
 const backupSchema=z.discriminatedUnion('schema',[
+ z.strictObject({...backupFields,schema:z.literal(8),preferences:preferencesSchema,ocean:oceanBackupSchema,observations:z.unknown(),personas:z.array(passportSchema).min(1).max(16)}),
  z.strictObject({...backupFields,schema:z.literal(7),preferences:preferencesSchema,ocean:oceanBackupSchema,observations:z.unknown()}),
  z.strictObject({...backupFields,schema:z.union([z.literal(1),z.literal(2),z.literal(3),z.literal(4)]),preferences:storedPreferencesSchema.optional()}),
  z.strictObject({...backupFields,schema:z.union([z.literal(5),z.literal(6)]),preferences:preferencesSchema,ocean:oceanBackupSchema}),
 ]);
+type PassportBackup=Extract<z.infer<typeof backupSchema>,{schema:8}>;
 const identity=(badges:Badge[])=>hash(JSON.stringify(badges.map(({id,family,threshold})=>({id,family,threshold}))));
-const catalogHash=identity(catalog);
+const v5Catalog=catalog.filter(b=>b.family!=='mbti');
 const v1Catalog=legacyCatalog.map(b=>({...b,id:b.family==='dialogues'?b.id.replace('dialogues.','tasks.'):b.id,family:b.family==='dialogues'?'tasks':b.family}));
 const initialCalendar={version:'CN-2026-v1',dates:legacyFestivalDates};
 const backupRevisions={
@@ -114,7 +126,8 @@ const backupRevisions={
  2:{catalog:legacyCatalog,hash:identity(legacyCatalog),calendar:initialCalendar},
  3:{catalog:v3Catalog,hash:identity(v3Catalog),calendar:calendar2026},
  4:{catalog:v4Catalog,hash:identity(v4Catalog),calendar:calendar2026},
- 5:{catalog,hash:catalogHash,calendar:currentCalendar}
+ 5:{catalog:v5Catalog,hash:identity(v5Catalog),calendar:currentCalendar},
+ 6:{catalog,hash:identity(catalog),calendar:currentCalendar}
 };
 const equalMetadata=(a:unknown,b:unknown):boolean=>{
  if(a===b)return true;
@@ -124,6 +137,12 @@ const equalMetadata=(a:unknown,b:unknown):boolean=>{
 };
 /** New normalized coordinates may enrich older facts, while existing evidence stays immutable. */
 function mergeFeature(type:string,a:Feature,b:Feature):Feature {
+ // A replay from a newer host may recover a missing stream counter. A known
+ // total stays authoritative and two different known totals still conflict.
+ if(type==='assistant/message'){
+   if(a.missing===true&&a.usage===undefined&&b.usage!==undefined&&!b.missing){a={...a,usage:b.usage};delete a.missing;}
+   if(b.missing===true&&b.usage===undefined&&a.usage!==undefined&&!a.missing){b={...b,usage:a.usage};delete b.missing;}
+ }
  const enrichable: (keyof Feature)[]=['completed','callId','step','verifiedSuccess'];
  if(type==='assistant/message'||type==='turn/end')enrichable.push('webImport');
  else if(a.webImport||b.webImport)throw new Error('unexpected source marker');
@@ -162,6 +181,29 @@ function withoutImportedTurns(facts:Fact[]):Fact[] {
 
 /** The SQLite file owns normalized evidence; every achievement is derived automatically. */
 export class Engine {
+ /** Host-only, on demand. Use exactly the same eligibility as the annual totals.
+  * A subagent belongs to its parent task, but an independent fork does not. */
+ annualUsage(year:number):import('./year-spend.ts').UsageLine[]{
+  const metas=new Map((this.db.prepare('SELECT * FROM sessions').all() as unknown as {id:string;meta:string}[]).map(s=>[s.id,JSON.parse(s.meta) as Meta]));
+  const rootOf=(id:string)=>{
+   const seen=new Set<string>();
+   let current=id;
+   while(!seen.has(current)){
+    seen.add(current);
+    const m=metas.get(current);
+    if(m?.origin!=='subagent'||!m.parentSession)return current;
+    current=m.parentSession;
+   }
+   return id;
+  };
+  const roots=new Map<string,string>(),end=this.now()+300000;
+  const rows=withoutImportedTurns(this.facts().filter(f=>f.seq>=(metas.get(f.session)?.inheritedEventCount??0)));
+  return rows.flatMap(({session,seq,time,type,feature})=>{
+   if(!feature.usage||time>end||Number(this.date(time).slice(0,4))!==year)return [];
+   const root=roots.get(session)??rootOf(session);roots.set(session,root);
+   return [{session,root,seq,time,type,tokens:feature.usage}];
+  });
+ }
  readonly db:DatabaseSync;readonly deviceId:string;private readonly ocean:OceanLedger;private readonly now:()=>number;
  readonly file:string;readonly options:Options;
  private cache?: {revision:string; view:LedgerView};
@@ -193,6 +235,7 @@ export class Engine {
   this.db.prepare("UPDATE config SET value=json_remove(value,'$.card') WHERE key='preferences' AND json_type(value,'$.card') IS NOT NULL").run();
   this.findFact=this.db.prepare('SELECT * FROM facts WHERE id=?');
   this.saveFact=this.db.prepare('INSERT INTO facts VALUES (?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET feature=excluded.feature');
+  this.db.exec('CREATE TABLE IF NOT EXISTS persona_receipts(id TEXT PRIMARY KEY, time INTEGER NOT NULL, year INTEGER NOT NULL, refs TEXT NOT NULL)');
   this.ocean=new OceanLedger(this.db,time=>this.date(time),this.now);
   if(this.config('oceanCatalogCutoff')===undefined) {
    // A fresh install never inherits the previous chapter-to-decoration awards.
@@ -242,14 +285,17 @@ export class Engine {
   if(!view.warnings.includes('clock'))this.cache={revision:this.revision(),view};
   return view;
  }
- // The old projection exists only to validate historic, already paid receipts.
- // Never use it to authorize a new unlock, a new purchase, or a new stock choice.
- private project(historical:boolean):LedgerView {
+ // When checking an incoming receipt, reconstruct the source's own rounds.
+ // An incomplete file cannot borrow missing evidence from the destination.
+ private evidence(historical:boolean,capture=false,source?:PassportBackup){
   // Repeated historical scans share civil-date conversions within one immutable evidence view.
   const dateCache=new Map<number,string>();const localDate=(time:number):string=>{let value=dateCache.get(time);if(value===undefined){value=this.date(time);dateCache.set(time,value);}return value;};
   const now=this.now();const todayDate=localDate(now);
-  const metas=new Map((this.db.prepare('SELECT * FROM sessions').all() as unknown as {id:string;meta:string}[]).map(s=>[s.id,JSON.parse(s.meta) as Meta]));
-  const original=this.facts().filter(f=>f.seq>=(metas.get(f.session)?.inheritedEventCount??0));
+  const rows=source?.sessions??(this.db.prepare('SELECT * FROM sessions').all() as unknown as {id:string;meta:string}[]);
+  const metas=new Map(rows.map(s=>[s.id,JSON.parse(s.meta) as Meta]));
+  if(source&&(metas.size!==source.sessions.length||new Set(source.facts.map(f=>f.id)).size!==source.facts.length))
+   throw Error('duplicate annual evidence');
+  const original=(source?.facts??this.facts()).filter(f=>f.seq>=(metas.get(f.session)?.inheritedEventCount??0));
   const facts=historical?original:withoutImportedTurns(original);
   const corrected=facts.length!==original.length;
   const active=new Map<string,number>();const interactions=new Set<string>();const sessions=new Map<string,Fact[]>();let tokens=0,missingUsage=0;
@@ -361,8 +407,10 @@ export class Engine {
     }
     for(const [key,call] of calls){
      const result=results.get(key);
-     if(call&&result&&result.seq>call.seq&&result.feature.step===call.feature.step&&result.feature.verifiedSuccess===true)
+     if(call&&result&&result.seq>call.seq&&result.feature.step===call.feature.step&&result.feature.verifiedSuccess===true){
       (round.tools??=[]).push(call.feature.name!);
+      if(capture)(round.toolIds??=[]).push(call.id);
+     }
     }
    }
   }
@@ -376,6 +424,17 @@ export class Engine {
    for(const n of [3,10])if(exploredSessions.size>=n)award('exploration.sessions.'+n,round.time);
    for(const n of [3,7])if(dates.size>=n)award('exploration.revisit.'+n,round.time);
   }
+  return {rounds,localDate,metas,sessions,facts,active,corrected,qualified,now,todayDate,
+    dates,dayProofTimes,streak,bestStreak,tokens,missingUsage,warnings};
+ }
+ // The old projection exists only to validate historic, already paid receipts.
+ // Never use it to authorize a new unlock, a new purchase, or a new stock choice.
+ private project(historical:boolean):LedgerView {
+  const {rounds,localDate,metas,sessions,facts,active,corrected,qualified,now,todayDate,
+   dates,dayProofTimes,streak,bestStreak,tokens,missingUsage,warnings}=this.evidence(historical);
+  // The first actual reveal survives new activity. Never promote the cached
+  // awards row on its own, even for a replay of older shop receipts.
+  for(const p of this.db.prepare('SELECT id,time FROM persona_receipts').all())qualified.set(String(p.id),Number(p.time));
   const previousAwards=new Map(this.db.prepare('SELECT id,time FROM awards').all().map(row=>[String(row.id),Number(row.time)]));
   const saveAward=this.db.prepare('INSERT OR REPLACE INTO awards VALUES (?,?)');
   const earned:BadgeView[]=[],unearned:BadgeView[]=[];
@@ -383,21 +442,105 @@ export class Engine {
    if(at!==undefined){
     // A former web-import grant may have an earlier cached date than the first
     // genuine round. Recalculate corrected awards from evidence in this case.
-    const first=historical||corrected?at:Math.min(at,previousAwards.get(id)??Infinity);
+    const first=historical||corrected||family==='mbti'?at:Math.min(at,previousAwards.get(id)??Infinity);
     if(!historical&&previousAwards.get(id)!==first)saveAward.run(id,first);
     earned.push({...a,achievedAt:first,...family==='hidden'?{}:{how:this.how(badge)}});
    }else{
-    if(corrected && previousAwards.has(id))this.db.prepare('DELETE FROM awards WHERE id=?').run(id);
+    if((corrected||family==='mbti')&&previousAwards.has(id))this.db.prepare('DELETE FROM awards WHERE id=?').run(id);
     unearned.push({...a,asset:family==='hidden'?'hidden-placeholder.svg':asset,...family==='hidden'?{}:{how:this.how(badge)}});
    }
   }
   earned.sort((a,b)=>(b.achievedAt??0)-(a.achievedAt??0)||a.id.localeCompare(b.id));
   const collection=collectionView(dayProofTimes,rounds.map(r=>r.time));
   if(corrected)collection.unlockedDecor=[...new Set([...collection.unlockedDecor,...this.ocean.historicalResidents()])];
-  const years=voyageYears(todayDate,localDate,dates,facts,rounds,earned,collection);
-  return {collection,years,earned,unearned,activeDates:dates,metrics:{days:dates.length,streak,bestStreak,tokens,dialogues:rounds.length,missingUsage},timezone:this.options.timezone,warnings};
+  const years=voyageYears(todayDate,localDate,dates,facts,rounds,earned,collection,this.options.timezone,now);
+  const voyage=returnVoyage({localDate,dates,sessions,rounds,metas,earned,now,active});
+  return {collection,years,voyage,earned,unearned,activeDates:dates,metrics:{days:dates.length,streak,bestStreak,tokens,dialogues:rounds.length,missingUsage},timezone:this.options.timezone,warnings};
  }
- private how(a:Badge):string {switch(a.family){case 'exploration':{const kind=a.id.split('.')[1];if(kind==='tools')return `在正常完成的顶层人类对话中成功使用 ${a.threshold} 种不同工具（不含鲸迹自身）。`;if(kind==='sessions')return `在 ${a.threshold} 个不同会话中完成由你发起的正常对话。`;if(kind==='revisit')return `在同一个会话的 ${a.threshold} 个不同自然日完成正常对话。`;return '成功完成一次上下文压缩后，再次发起并完成正常对话。';}case 'days':return `累计在 ${a.threshold} 个自然日有效使用 DeepSeek Harness。`;case 'streak':return `连续 ${a.threshold} 个自然日有效使用 DeepSeek Harness。`;case 'tokens':return `累计获得完整用量记录的 Token 达到 ${a.threshold.toLocaleString('en-US')}。`;case 'dialogues':return `累计完成 ${a.threshold} 轮有效对话：你发起一次输入，Agent 完成对应回复，自动计 1 轮。`;default:return `在 ${currentCalendar.dates[a.id]} ${currentCalendar.names[a.id]}有效使用一次。`;}}
+ private how(a:Badge):string {switch(a.family){case 'mbti':return `在同一年完成至少 3 轮对话，打开该年的航海回顾时，开发者人格为 ${a.value} · ${a.name}。`;case 'exploration':{const kind=a.id.split('.')[1];if(kind==='tools')return `在正常完成的顶层人类对话中成功使用 ${a.threshold} 种不同工具（不含鲸迹自身）。`;if(kind==='sessions')return `在 ${a.threshold} 个不同会话中完成由你发起的正常对话。`;if(kind==='revisit')return `在同一个会话的 ${a.threshold} 个不同自然日完成正常对话。`;return '成功完成一次上下文压缩后，再次发起并完成正常对话。';}case 'days':return `累计在 ${a.threshold} 个自然日有效使用 DeepSeek Harness。`;case 'streak':return `连续 ${a.threshold} 个自然日有效使用 DeepSeek Harness。`;case 'tokens':return `累计获得完整用量记录的 Token 达到 ${a.threshold.toLocaleString('en-US')}。`;case 'dialogues':return `累计完成 ${a.threshold} 轮有效对话：你发起一次输入，Agent 完成对应回复，自动计 1 轮。`;default:return `在 ${currentCalendar.dates[a.id]} ${currentCalendar.names[a.id]}有效使用一次。`;}}
+ /** Only an actual visit to the selected year's review can mint a stamp.
+  * A character code from a UI, preview or previous year is never accepted. */
+ revealPersona(year:number):boolean {
+  if(!Number.isInteger(year)||year<1970||year>Number(this.date(this.now()).slice(0,4)))return false;
+  return this.atomic(()=>{
+   const recent=this.cache?.revision===this.revision()?this.cache.view:undefined;
+   if(recent){
+    const y=recent.years.find(y=>y.year===year);
+    if(!y||y.dialogues<3)return false;
+    const code=makeInsight(y).code;
+    if(recent.earned.some(b=>b.family==='mbti'&&b.value===code))return false;
+   }
+   const {rounds,localDate,now:time}=this.evidence(false,true);
+   const selected=rounds.filter(r=>Number(localDate(r.time).slice(0,4))===year);
+   if(selected.length<3||selected.some(r=>r.time>time))return false;
+   const id=this.personaId(year,time,selected);
+   if(!id||this.db.prepare('SELECT 1 FROM persona_receipts WHERE id=?').get(id))return false;
+   const refs:string[]=[];
+   for(const r of selected){
+    refs.push(r.session+':'+r.endSeq);
+    for(const id of r.toolIds??[])refs.push(id);
+   }
+   this.keepPersona(id,time,year,refs);
+   return true;
+  });
+ }
+ private personaId(year:number,time:number,rounds:Round[]):string|undefined{
+  const [annual]=voyageYears(year+'-01-01',at=>this.date(at),[],[],rounds,[],collectionView([],[]),this.options.timezone,time);
+  const code=makeInsight(annual).code;
+  return code==='00'?undefined:catalog.find(b=>b.family==='mbti'&&b.value===code)?.id;
+ }
+ private keepPersona(id:string,time:number,year:number,refs:string[]):void {
+  this.db.prepare(`INSERT INTO persona_receipts(id,time,year,refs) VALUES (?,?,?,?)
+   ON CONFLICT(id) DO UPDATE SET time=excluded.time,year=excluded.year,refs=excluded.refs
+   WHERE (excluded.time,excluded.year,excluded.refs)<(time,year,refs)`).run(id,time,year,JSON.stringify(refs.sort()));
+  this.cache=undefined;
+ }
+ private exportPersonas(facts:Fact[]):Passport[]{
+  const rows=this.db.prepare('SELECT id,time,year,refs FROM persona_receipts ORDER BY id').all() as unknown as StoredPassport[];
+  if(!rows.length)return [];
+  const index=new Map(facts.map((f,i)=>[f.id,i]));
+  return rows.map(row=>{
+   const refs=(JSON.parse(row.refs) as string[]).map(id=>{
+    const i=index.get(id);
+    if(i===undefined)throw Error('missing annual receipt evidence');
+    return i;
+   });
+   return {...row,refs};
+  });
+ }
+ private importPersonas(backup:PassportBackup):void {
+  const {personas,facts,awards}=backup;
+  const cached=awards.filter(a=>a.id.startsWith('mbti.'));
+  const seen=new Set<string>(),now=this.now();
+  if(cached.length!==personas.length)throw Error('inconsistent annual awards');
+  // A second device can have additional, even earlier, rounds. Replay each
+  // stamp against the precise set known when it was first revealed. Derive all
+  // hours and tool groups from verified events, never from the supplied code.
+  const {rounds,localDate,metas}=this.evidence(false,true,backup);
+  for(const p of personas){
+   if(seen.has(p.id)||!cached.some(a=>a.id===p.id&&a.time===p.time)||p.time>now||
+     p.year>Number(this.date(p.time).slice(0,4)))throw Error('invalid annual receipt');
+   seen.add(p.id);
+   const refs=new Set<string>();
+   for(const i of p.refs){
+    const f=facts[i];
+    if(!f||!metas.has(f.session)||refs.has(f.id)||!(f.type==='turn/end'||f.type==='tool/call'))throw Error('invalid annual evidence');
+    refs.add(f.id);
+   }
+   const selected:Round[]=[];
+   let verified=0;
+   for(const r of rounds){
+    if(!refs.has(r.session+':'+r.endSeq))continue;
+    if(r.time>p.time||Number(localDate(r.time).slice(0,4))!==p.year)throw Error('invalid annual round date');
+    const tools=r.tools?.filter((_,i)=>refs.has(r.toolIds![i]!));
+    verified+=1+(tools?.length??0);
+    selected.push({...r,tools});
+   }
+   if(verified!==refs.size||selected.length<3)throw Error('unverified annual evidence');
+   if(this.personaId(p.year,p.time,selected)!==p.id)throw Error('annual type does not match evidence');
+   this.keepPersona(p.id,p.time,p.year,[...refs]);
+  }
+ }
  /** Mirror the journal in the profile without letting an observation create an award. */
  observations():Sightings {
   // A local clock rollback must not make existing observations unreadable or cause a snapshot failure.
@@ -477,9 +620,11 @@ export class Engine {
  export():string {
   return this.atomic(()=>{const view=this.view();this.initializeTank(view);
    const observations=this.observations();
-   // Keep exports without journal data readable by v3.3.0.
-   const extra=Object.keys(observations).length?{schema:7,observations}:{schema:6};
-   const payload=JSON.stringify({...extra,rulesVersion:5,preferences:this.preferences(view),calendar:currentCalendar,artworkCatalogHash:catalogHash,profile:this.options.profileId,timezone:this.options.timezone,facts:this.facts(),sessions:this.backupSessions(),operations:[],awards:this.db.prepare('SELECT * FROM awards').all(),ocean:this.ocean.export()});
+   // Retain the previous reader and 91-stamp identity until the first reveal.
+   const facts=this.facts(),personas=this.exportPersonas(facts);
+   const extra=personas.length?{schema:8,observations,personas}:Object.keys(observations).length?{schema:7,observations}:{schema:6};
+   const rulesVersion=personas.length?6:5;
+   const payload=JSON.stringify({...extra,rulesVersion,preferences:this.preferences(view),calendar:currentCalendar,artworkCatalogHash:backupRevisions[rulesVersion].hash,profile:this.options.profileId,timezone:this.options.timezone,facts,sessions:this.backupSessions(),operations:[],awards:this.db.prepare('SELECT * FROM awards').all(),ocean:this.ocean.export()});
    return JSON.stringify({format:'dshbadge',checksum:hash(payload),payload});
   });
  }
@@ -490,7 +635,7 @@ export class Engine {
   if(box.format!=='dshbadge'||typeof box.payload!=='string'||hash(box.payload)!==box.checksum)throw new Error('backup checksum mismatch');
   const data=backupSchema.parse(JSON.parse(box.payload));const legacy=data.rulesVersion===1;
   const revision=backupRevisions[data.rulesVersion];
-  const expectedRules=data.schema===7?5:data.schema>=5?data.schema-1:data.schema;
+  const expectedRules=data.schema===8?6:data.schema===7?5:data.schema>=5?data.schema-1:data.schema;
   if(expectedRules!==data.rulesVersion||data.profile!==this.options.profileId||data.timezone!==this.options.timezone||!equalMetadata(data.calendar,revision.calendar)||data.artworkCatalogHash!==revision.hash)throw new Error('backup profile, timezone or rules mismatch');
   if((data.rulesVersion>=4)!==(data.preferences!==undefined))throw new Error('backup preferences version mismatch');
   if(!legacy&&data.operations.length)throw new Error('manual operations are not supported');
@@ -507,15 +652,16 @@ export class Engine {
    } finally {source?.close();rmSync(folder,{recursive:true,force:true});}
   }
   this.db.exec('BEGIN IMMEDIATE');try{
-   if(data.schema===7)this.mergeSightings(data.observations);
+   if(data.schema===8||data.schema===7)this.mergeSightings(data.observations);
    for(const s of data.sessions){const m=metaSchema.parse(JSON.parse(s.meta));const existing=this.db.prepare('SELECT meta FROM sessions WHERE id=?').get(s.id) as {meta:string}|undefined;if(existing){const old=minimalMeta(JSON.parse(existing.meta));for(const key of Object.keys(m) as (keyof typeof m)[])if(old[key]!==undefined&&old[key]!==m[key])throw new Error('session metadata conflict');this.db.prepare('UPDATE sessions SET meta=? WHERE id=?').run(JSON.stringify({...old,...m}),s.id);}else this.db.prepare('INSERT INTO sessions VALUES (?,?)').run(s.id,JSON.stringify(m));}
    for(const f of data.facts)this.admitFact(f);
    for(const a of data.awards){const entry=sourceCatalog.find(c=>c.id===a.id)!;
     // V1 confirmations and cached dialogue/hidden awards never substitute for completed-round proof.
-    if(['tasks','hidden','dialogues','exploration','festival'].includes(entry.family))continue;
+    if(['tasks','hidden','dialogues','exploration','festival','mbti'].includes(entry.family))continue;
     if(removedBadgeIds.has(a.id))continue;
     this.db.prepare('INSERT INTO awards VALUES (?,?) ON CONFLICT(id) DO UPDATE SET time=MIN(time,excluded.time)').run(a.id,a.time);
    }
+   if(data.schema===8)this.importPersonas(data);
    let view=this.view();
    this.initializeTank(view);
    if(data.rulesVersion>=4 && data.ocean){
@@ -554,8 +700,8 @@ export class Engine {
  }
  private atomic<T>(fn:()=>T):T {
   this.db.exec('BEGIN IMMEDIATE');
-  // This wrapper only covers preference and wallet activity, never importing or
-  // ingesting evidence. Retain a warm projection across these unrelated writes.
+  // Preference and wallet changes retain a warm projection. A new persona
+  // receipt invalidates it explicitly, including inside this transaction.
   const prior=this.cache;
   const fresh=prior && prior.revision===this.revision();
   try {

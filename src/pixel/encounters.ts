@@ -6,7 +6,11 @@ import {turnToCourse} from './motion.ts';
 import {anchorFor,type Anchor} from './reef-layout.ts';
 import type {TimeOfDay} from '../collection.ts';
 
+import type {Layout} from '../placements.ts';
 export interface PixelTankOptions {
+  rarities?:ReadonlySet<string>;
+  abyss?:number;
+  layout?:Layout;
   onPass?:(x:number)=>void;
   weather?:WeatherMode;
   onWeather?:(id:WeatherKind)=>void;
@@ -52,7 +56,7 @@ export function createEncounters(source:Inhabitant[],selected:readonly string[],
     moments.push({id:rule.id,lead,guest,item,slot,start,length:options.replay?12:22+rules.length*2.3,blend:0,seen:false});
   }
   const residents=linked.size?source.map(r=>linked.get(r)?.view??r):source;
-  let aspect=0;
+  let aspect=0, layout:Layout|undefined;
   const shot=options.replay?moments[0]:undefined;
   const zoom:Record<string,number>={
     home:3.55, cleaning:4, return:1.92, calf:1.88, silver:2.05, moon:2.46,
@@ -77,7 +81,8 @@ export function createEncounters(source:Inhabitant[],selected:readonly string[],
   }
   function update(t:number,dt:number,screen:number,ratio:number,foodAge:number) {
     if(!moments.length)return;
-    const resized=ratio!==aspect;
+    const resized=ratio!==aspect||options.layout!==layout;
+    layout=options.layout;
     aspect=ratio;
     for(const link of linked.values()) {
       const {view,source:s}=link;
@@ -86,7 +91,7 @@ export function createEncounters(source:Inhabitant[],selected:readonly string[],
       view.z=s.z;view.width=s.width;view.exposed=s.exposed;
     }
     for(const m of moments){
-      if(resized && m.item&&m.slot)m.site=anchorFor(m.item,m.slot,theme,aspect/.93);
+      if(resized && m.item&&m.slot)m.site=anchorFor(m.item,m.slot,theme,aspect/.93,layout?.find(p=>p.id===m.item));
       const elapsed=t-m.start;
       const age=options.reducedMotion?5.6:elapsed%m.length;
       const curious=m.id==='silver'||m.id==='home'||m.id==='mast'||m.id==='garden';

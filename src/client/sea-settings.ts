@@ -1,6 +1,7 @@
 import {useEffect,useState,useSyncExternalStore} from 'react';
 import {readSea,encodeSea,festivalToday,type SeaSettings} from './seasons.ts';
 const signal='whale-trail:seasons';
+const seaKey=(profile:string)=>'whale-trail.seasons.v1.'+encodeURIComponent(profile);
 const memory=new Map<string,string>();
 function subscribe(fn:()=>void){
   window.addEventListener(signal,fn);window.addEventListener('storage',fn);
@@ -12,15 +13,16 @@ function read(key:string){
   try{return window.localStorage.getItem(key)??'';}catch{return '';}
 }
 export function updateSea(profile:string,patch:Partial<SeaSettings>,initial=false){
-  const key='whale-trail.seasons.v1.'+encodeURIComponent(profile);
+  const key=seaKey(profile);
   if(initial&&read(key))return;
   const raw=encodeSea({...readSea(read(key)),...patch});
   if(raw===read(key))return;
   try{window.localStorage.setItem(key,raw);memory.delete(key);}catch{memory.set(key,raw);}
   window.dispatchEvent(new window.Event(signal));
 }
+export function getSea(profile:string){return readSea(read(seaKey(profile)));}
 export function useSeaSettings(profile='personal'){
-  const key='whale-trail.seasons.v1.'+encodeURIComponent(profile);
+  const key=seaKey(profile);
   const settings=readSea(useSyncExternalStore(subscribe,()=>read(key),()=>''));
   const patch=(next:Partial<SeaSettings>)=>updateSea(profile,next);
   return [settings,patch] as const;

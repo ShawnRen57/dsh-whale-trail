@@ -1,14 +1,20 @@
+import {drawFleet,fleetSide,steer} from './port-art.ts';
+import type {PortSignal} from '../port.ts';
 import {contact,spill} from './light-ink.ts';
 import {catAdornment,kittenCoat} from './cat-coat.ts';
 import {behindKeeper,beforeKeeper,keeperPose} from './keeper-scenes.ts';
 import {wearGift} from './keeper-gifts.ts';
+import type {Accessory} from '../partner.ts';
+import {isPersonaOutfit} from '../partner-catalog.ts';
+import {paintPersona} from './persona-art.ts';
+import personaSheet from '../client/art/keepers.webp';
 import sheet from './art/gallery-companion.webp';
 import kittenSheet from './art/keeper-kitten.webp';
 import {embraceFrame} from '../panorama/kitten.ts';
 import {kittenPainter} from './kitten-art.ts';
 import type {CompanionState} from '../panorama/companion.ts';
 
-export {sheet as pixelCompanionSheet, kittenSheet as pixelKittenSheet};
+export {sheet as pixelCompanionSheet, kittenSheet as pixelKittenSheet, personaSheet as pixelPersonaSheet};
 
 const rows = {idle:0,walk:1,run:2,react:3} as const;
 /** The sheet has four rows of registered poses. The idle blink is brief enough to read as a blink. */
@@ -39,15 +45,16 @@ const shadowGround = 121;
 
 /** The pane and the keeper both use nearest-neighbour sampling on the physical pixel lattice.
  * Moving her button only translates the previous bitmap; only a changed pose redraws it. */
-export function pixelCompanionPainter(button: HTMLButtonElement, getSheet: () => HTMLImageElement | undefined, getKitten:()=>HTMLImageElement|undefined=()=>undefined) {
+export function pixelCompanionPainter(button: HTMLButtonElement, getSheet: () => HTMLImageElement | undefined, getKitten:()=>HTMLImageElement|undefined=()=>undefined, getPersona:()=>HTMLImageElement|undefined=()=>undefined) {
   const paintCat=kittenPainter(button,getKitten);
   const visual = button.firstElementChild as HTMLCanvasElement;
   const ctx = visual.getContext('2d');
   const view = button.ownerDocument.defaultView;
   let lastSize = -1, lastDpr = -1, lastTile = -1, lastFacing = 0, lastTransform = '';
   let lastSheet: HTMLImageElement | undefined;
-  let lastGift:string|undefined,lastDaily='';
-  return (s: CompanionState,gift?:Parameters<typeof wearGift>[1],period?:string) => {
+  let lastGift:string|undefined,lastDaily='',lastHold:number|undefined;
+  let lastVoyage='',embarked=0;
+  return (s: CompanionState,gift?:Accessory,period?:string,signal?:PortSignal,still=false) => {
     const dpr = Math.max(1,view?.devicePixelRatio || 1);
     const size = Math.max(1, Math.round(s.height * tileSize / standingHeight * dpr));
     const hitWidth = Math.round(s.height * .55 * dpr), hitHeight = Math.round(s.height * dpr);
@@ -63,21 +70,42 @@ export function pixelCompanionPainter(button: HTMLButtonElement, getSheet: () =>
       lastDpr = dpr;
     }
     const companionArt=getKitten();
-    const d=s.daily;
+    const sailing=signal&&signal.state!=='idle';
+    const side=sailing?fleetSide(s.x,s.width,s.height,(s.action==='walk'||s.action==='run')&&s.facing<0):undefined;
+    const voyage=sailing?signal.state+':'+signal.since:'';
+    if(voyage!==lastVoyage){
+      lastVoyage=voyage;
+      embarked=s.clock-(signal?.since?Math.max(0,Date.now()-signal.since):0);
+    }
+    // Reuse the stage clock. Idle and reduced motion incur no animation work.
+    const elapsed=sailing&&!still?Math.max(0,Math.floor((s.clock-embarked)/100))*100:0;
+    const waiting=signal?.state==='approval';
+    const held=!waiting && s.kitten && companionArt && (s.action==='idle'||s.action==='react') ? embraceFrame(s.kitten) : undefined;
+    let d=s.daily;
+    if(sailing&&d&&s.action==='idle'&&held===undefined){
+      // Hold the flag continuously between two eight-second pose cycles.
+      if(waiting)d={...d,motion:'signal',length:8000,elapsed,still};
+      else if(!d.motion&&signal.state==='done'&&(still||elapsed<2350)){
+        d={...d,motion:'welcome',length:2350,elapsed,still,side:side==='right'?-1:1};
+      }
+    }
+    const helm=signal?.state==='working'&&!d?.motion&&s.action==='idle'&&held===undefined;
     const daily=d&&s.action==='idle'?keeperPose(d,frameOf(s)):undefined;
-    const held=s.kitten && companionArt && (s.action==='idle'||s.action==='react') ? embraceFrame(s.kitten) : undefined;
     if(daily&&held!==undefined&&d?.motion==='snuggle'&&gift==='winter'){
       daily.seated=true;
       daily.offset=daily.show*36;
     }
     const hold=held??(companionArt?daily?.open:undefined);
     const frame=hold??daily?.frame??frameOf(s), row=hold===undefined?(daily?.row??rows[s.action]):0, tile=row*4+frame;
-    const facing = held!==undefined && s.kitten ? s.kitten.side : s.action === 'walk' || s.action === 'run' ? s.facing : daily?.side??1;
-    const sheet = hold===undefined?getSheet():companionArt;
+    const facing = waiting&&daily ? (side==='right'?-1:1) : held!==undefined && s.kitten ? s.kitten.side : s.action === 'walk' || s.action === 'run' ? s.facing : daily?.side??1;
+    const persona=gift&&isPersonaOutfit(gift)?gift:undefined;
+    const atlas=persona?getPersona():undefined;
+    const sheet=atlas??(hold===undefined?getSheet():companionArt);
     const catSolo=d?.motion&&['sleep','groom','catstretch','light','paw','chase'].includes(d.motion);
     const beat=catSolo?0:daily?.step;
-    const key=d?[period,d.coat,d.collar,d.motion,beat,d.days>=180,d.days>=365].join('.'):(period??'');
-    if (changedSize || tile !== lastTile || facing !== lastFacing || lastSheet !== sheet || lastGift!==gift || lastDaily!==key) {
+    const baseKey=d?[period,d.coat,d.collar,d.motion,beat,d.days>=180,d.days>=365].join('.'):(period??'');
+    const key=sailing?[baseKey,voyage,signal.count,side,elapsed,still].join(':'):baseKey;
+    if (changedSize || tile !== lastTile || facing !== lastFacing || lastSheet !== sheet || lastHold!==hold || lastGift!==gift || lastDaily!==key) {
       if (ctx && sheet) {
         ctx.clearRect(0, 0, size, size);
         // Shadow stays on the dry floor, even when the airborne running pose lifts both boots.
@@ -102,19 +130,30 @@ export function pixelCompanionPainter(button: HTMLButtonElement, getSheet: () =>
           }
         }
         const dressed=hold===1||hold===2;
-        const source=dressed?kittenCoat(sheet,d?.coat,button.ownerDocument):sheet;
-        ctx.drawImage(source, sourceX, sourceY, sourceSize, sourceSize, 0, 0, size, size);
-        if(gift)wearGift(ctx,gift,size,row,frame,hold!==undefined,!d||d.collar==='none');
-        if(dressed&&d)catAdornment(ctx,d.collar,size,frame,true);
+        if(persona&&atlas){
+          const gesture=hold===undefined?getSheet():dressed&&companionArt?kittenCoat(companionArt,d?.coat,button.ownerDocument):companionArt;
+          paintPersona(ctx,size,atlas,persona,row,frame,hold,gesture,d,daily,helm);
+        }else{
+          const source=dressed?kittenCoat(sheet,d?.coat,button.ownerDocument):sheet;
+          ctx.drawImage(source, sourceX, sourceY, sourceSize, sourceSize, 0, 0, size, size);
+          if(gift&&!isPersonaOutfit(gift))wearGift(ctx,gift,size,row,frame,hold!==undefined,!d||d.collar==='none');
+          if(dressed&&d)catAdornment(ctx,d.collar,size,frame,true);
+        }
+        if(helm)steer(ctx,size,elapsed,!!atlas);
         if(daily&&d){
           ctx.globalAlpha=daily.show;
-          beforeKeeper(ctx,d,size,daily,gift);
+          beforeKeeper(ctx,d,size,daily,gift,!!atlas);
         }
         ctx.restore();
         spill(ctx,size,size,period);
+        if(sailing&&side)drawFleet(ctx,size,signal,side,elapsed,still);
+      }
+      if(side!==button.dataset.signalSide){
+        if(side)button.dataset.signalSide=side;
+        else delete button.dataset.signalSide;
       }
       button.dataset.action = s.action;
-      button.dataset.keeperPose = hold===undefined?s.action:(['invite','cradle','stroke','release'][hold]??s.action);
+      button.dataset.keeperPose = helm?'helm':hold===undefined?s.action:(['invite','cradle','stroke','release'][hold]??s.action);
       button.dataset.frame = String(frame);
       if(daily&&d?.motion){
         button.dataset.keeperPose=d.motion;
@@ -123,7 +162,7 @@ export function pixelCompanionPainter(button: HTMLButtonElement, getSheet: () =>
       lastDaily=key;
       lastTile = tile;
       lastFacing = facing;
-      lastSheet = sheet;lastGift=gift;
+      lastSheet = sheet;lastGift=gift;lastHold=hold;
     }
     const x = (Math.round(s.x*dpr) - Math.round(hitWidth*.5)) / dpr;
     const y = (Math.round(s.footY*dpr) - hitHeight) / dpr;

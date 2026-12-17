@@ -1,11 +1,12 @@
-import {waterCrop} from './reef-depth.ts';
+import type {Placement} from '../placements.ts';
+import {waterCrop,frontEdge} from './reef-depth.ts';
 
 export type WaterLayer = 'far'|'mid'|'near';
 export interface Anchor {
   /** x and foot are in the visible pane, size in units of water height. */
   x:number; foot:number; size:number; layer:WaterLayer;
   /** A ledge extends the painted bank under a prop on cropped or very narrow panes. */
-  ledge:boolean;
+  ledge:boolean; flip?:boolean;
 }
 type Bank = 'west' | 'east';
 type Site = readonly [x:number, foot:number, size:number, layer:WaterLayer, bank?:Bank];
@@ -83,7 +84,7 @@ function shelfY(profile:Shoreline,x:number) {
 }
 
 /** The same projection is used by the painter, swimming routes and observation replays. */
-export function anchorFor(id:string,slot:string,theme='base',aspect=16/9):Anchor | undefined {
+export function anchorFor(id:string,slot:string,theme='base',aspect=16/9,custom?:Placement):Anchor | undefined {
   if(!Object.hasOwn(sites,slot)) return;
   const [x,baseFoot,span,layer,bank]=sites[slot];
   const crop=waterCrop(1664,936,aspect,1);
@@ -99,6 +100,29 @@ export function anchorFor(id:string,slot:string,theme='base',aspect=16/9):Anchor
   }
   // A near rock painted over an object hides the whole purchase on e.g. the ice plate.
   // Small objects at its foot belong to that rock's plane. Arches can stand behind it.
+  if(custom?.id===id){
+    const depth={far:.79,mid:1,near:1.135}[custom.layer];
+    const span=Math.min(.385,size*custom.scale*depth);
+    const pad=cap(.012+span*.5/aspect,.025,.4);
+    const at=cap(custom.x,pad,1-pad);
+    const floor=ground(at,theme,aspect);
+    const floating=['mini-sub','blue-survey-buoy-2027','dragon-boat','paper-boat-lantern-2027'].includes(id);
+    // Low, wide bases need sand. Other props can perch on a painted rock shelf.
+    const sand=['west-sand','star-bed','sanddollar-bed','east-pot','cowrie-bed','clam-bed','east-cache','trophy'].includes(slot);
+    const end=custom.layer==='near'?.978:Math.min(custom.layer==='far'?.835:.914,frontEdge(theme,aspect,at)-.006);
+    const low=(at<.276||at>.724)&&!sand?.49:sand?.867:.786;
+    const min= Math.max(span+.06,Math.min(end,floating?.30:Math.min(floor+.028,low)));
+    const atY=cap(custom.foot,min,Math.max(end,min));
+    return {x:at,foot:atY,size:span,layer:custom.layer,flip:custom.flip,
+      ledge:!floating&&atY<floor-.009};
+  }
   const inFront=slot==='east-pot'||slot==='worm-bed'||slot==='east-cache';
   return {x,foot,size,layer:inFront?'near':layer,ledge};
+}
+
+function ground(x:number,theme:string,aspect:number){
+  const crop=waterCrop(1664,936,aspect,1);
+  const source=(x*crop.width+crop.left)/1664;
+  const shore=(profiles[theme]??profiles.base)[source<.5?'west':'east'];
+  return cap((shelfY(shore,source)*936-crop.top)/crop.height,.40,.873);
 }

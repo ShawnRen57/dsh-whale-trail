@@ -1,3 +1,4 @@
+import {initVoyage} from './voyage-store.ts';
 import {useMeeting,warnMeeting,meetingActive} from './meeting.ts';
 import {coats,collars,toys,type Motion} from '../daily.ts';
 import {partnerProduct} from '../partner-catalog.ts';
@@ -47,6 +48,10 @@ function set(profile:string,next:State){
   }
   states.set(profile,next);for(const fn of updates)fn();
 }
+/** Read the same outfit as the aquarium, including local-only changes since the last snapshot. */
+export function currentOutfit(profile:string,fallback?:PartnerPreferences['outfit']){
+  return states.get(profile)?.prefs.outfit??fallback??get(profile).prefs.outfit;
+}
 export function usePartner(profile='personal'){
   const current=useSyncExternalStore(subscribe,()=>get(profile),()=>get(profile));
   const state=current.status?.state;
@@ -65,6 +70,7 @@ function accept(profile:string,status:PartnerStatus){
   set(profile,{prefs:status.settings??old.prefs,status});
 }
 export function initPartner(data:Snapshot){
+  initVoyage(data);
   const profile=data.profileId;
   if(!profile||typeof window==='undefined')return;
   if(data.newReef)updateSea(profile,{pure:true},true);

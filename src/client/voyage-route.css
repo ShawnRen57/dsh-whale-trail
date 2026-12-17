@@ -1,0 +1,37 @@
+.wt-navbook{container:navbook / inline-size}
+.wt-navbook nav{display:flex;gap:4px;padding:4px;background:color-mix(in srgb,currentColor 6%,transparent);border-radius:10px;margin-bottom:18px}
+.wt-panel .wt-navbook nav button{flex:1;text-align:center;font-weight:550;font-size:13px;border:0;background:transparent}
+.wt-panel .wt-navbook :is(nav,.wt-returns) button[aria-pressed=true]{background:#196e70;color:#fff;border-color:#196e70}
+.wt-route-card{border-radius:15px;overflow:hidden;background:#121a3c;color:#fff6dd;margin-bottom:18px;color-scheme:dark}
+.wt-route-card canvas{width:100%;display:block;height:auto;image-rendering:pixelated}
+.wt-route-copy{padding:10px 18px 17px;display:flex;align-items:center;gap:14px;justify-content:space-between}
+.wt-route-copy small{color:#8cdedd;letter-spacing:.09em;font:11px monospace}
+.wt-route-copy h3{margin:4px 0;font-size:18px;color:#ffdd99}
+.wt-route-copy p{font-size:13px;margin:2px 0;line-height:1.65;color:#dbecff}
+.wt-panel .wt-route-copy button{color:#fff5d5;background:#25335c;white-space:nowrap;border:1px solid #6272a1}
+.wt-returns h3{font-size:15px;margin:14px 0 8px}
+.wt-returns .wt-route-copy h3{margin:2px 0;font-size:18px}
+.wt-panel .wt-returns-grid{display:grid;gap:8px;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:21px}
+.wt-panel .wt-returns-grid button{position:relative;display:flex;flex-flow:column;align-items:flex-start;gap:4px;padding:10px;text-align:left;white-space:normal;line-height:1.4;border-radius:10px}
+.wt-returns-grid button small,.wt-horizons small{font-size:11px;opacity:.79}
+.wt-returns-grid button[data-achieved=true] b:before{content:'✦ ';color:#e3aa3c}
+.wt-returns-grid button[aria-pressed=true] b:before{color:#ffde77}
+.wt-returns-grid button b{font-size:13px}
+.wt-panel .wt-forms-grid button{align-items:center}
+.wt-panel .wt-forms-grid button span{font-size:11px}
+.wt-forms-grid button[data-achieved=false] i{filter:grayscale(.92);opacity:.7}
+.wt-forms-grid .wt-decor-portrait{width:88%;height:67px;margin:auto}
+.wt-horizons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wt-horizons section{display:flex;align-items:center;gap:12px;padding:11px;border:1px solid color-mix(in srgb,currentColor 15%,transparent);border-radius:9px}
+.wt-horizons section:before{content:attr(data-days);font:600 15px monospace;color:#ad7a2c}
+.wt-horizons section[data-earned=true]:before{color:#2eaa91}
+.wt-horizons b,.wt-horizons small{display:block;line-height:1.5}
+.wt-horizons b{font-size:13px}
+.wt-panel .wt-horizons button{margin-left:auto;white-space:nowrap;font-size:12px;padding:6px 9px}
+.wt-returns-note{font-size:12px;line-height:1.55;opacity:.8}
+@container navbook (max-width:575px){
+.wt-panel .wt-returns-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.wt-panel .wt-navbook nav button{padding-inline:3px;font-size:12px;white-space:normal}
+.wt-horizons{grid-template-columns:1fr}
+.wt-route-copy{flex-flow:column;gap:8px;align-items:start;padding:10px 13px}
+}

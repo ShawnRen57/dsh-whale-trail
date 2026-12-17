@@ -325,3 +325,15 @@ test('settling a hidden newcomer elicits a single greeting even if later display
   await update(['whale','clownfish'],['whale','clownfish']);
   assert.equal(greetings(),1);
 });
+
+test('desktop RPC validates the persona outfit receipt even if a badge exists or rare is asserted',async t=>{
+  const {closet,rpc,children}=setup(t);
+  const configure=outfit=>rpc({...invite,action:'configure',options:{...options,outfit,rare:true}});
+  Object.assign(closet,wardrobe([{id:'mbti.intj'}]));
+  await assert.rejects(configure('mbti-intj'),/not available/);
+  await assert.rejects(configure('mbti-xxxx'));
+  Object.assign(closet,wardrobe([{id:'mbti.intj'}],['partner-mbti-intj']));
+  assert.equal((await configure('mbti-intj')).state,'home');
+  await assert.rejects(configure('mbti-intp'),/not available/);
+  assert.equal(children.length,0);
+});

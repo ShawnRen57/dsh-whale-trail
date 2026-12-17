@@ -19,7 +19,7 @@ for(const b of overviewOnly?[]:catalog){
  }
  checks.push({id:b.id,width:m.width,height:m.height,alpha:m.hasAlpha});
 }
-const names={days:'累计使用 · 从初潜到环球航海',streak:'连续使用 · 从信标到灯塔群',tokens:'Token 回响 · 从深海到鲸宇',dialogues:'累计对话 · 从初声到千轮鲸鸣',festival:'节日限定',exploration:'探索航迹 · 多样工具与长期协作',hidden:'隐藏典藏'};
+const names={days:'累计使用 · 从初潜到环球航海',streak:'连续使用 · 从信标到灯塔群',tokens:'Token 回响 · 从深海到鲸宇',dialogues:'累计对话 · 从初声到千轮鲸鸣',festival:'节日限定',exploration:'探索航迹 · 多样工具与长期协作',mbti:'年度航海回顾 · MBTI 开发者人格',hidden:'隐藏典藏'};
 const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 async function sheet(path,title,groups){
  const columns=6,tile=280,width=1800,overlays=[];let y=154;

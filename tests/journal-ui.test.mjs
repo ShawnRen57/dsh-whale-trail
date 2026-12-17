@@ -127,3 +127,53 @@ test('a launcher without a shell overlay still completes desktop handoff, hide, 
  assert.equal(calls.filter(a=>a==='invite').length,1);
  assert.deepEqual(writes,[]);
 });
+
+test('persona fittings distinguish a missing badge, sufficient funds and a confirmed purchase in the wardrobe',async t=>{
+ const purchases=[];
+ const {document,window,click}=await setup(t,'partners',(api,d)=>{
+   d.profileId='persona-qa';
+   d.earned.unshift({id:'mbti.intj',name:'深海建筑师',family:'mbti',achievedAt:Date.parse('2026-12-31T09:00:00Z')});
+   d.economy={balance:5310,asOf:Date.now(),remainder:0,coinsPerHour:0,nextCoinAt:null,owned:[],equipped:[]};
+   api.buyItem=async(id,equipped)=>{
+     purchases.push([id,equipped]);
+     return {...d,economy:{...d.economy,balance:110,owned:[id]}};
+   };
+ });
+ const buy=()=>document.querySelector('.wt-wear button');
+ const current=()=>document.querySelector('.wt-suits [aria-pressed=true]').dataset.suit;
+ await click('.wt-closet-picker',/人格限定/);
+ assert.equal(document.querySelectorAll('.wt-persona-suits button').length,16);
+ assert.equal(current(),'mbti-intj');
+ assert.equal(buy().disabled,false);
+ await click('.wt-suits',/星图学者/);
+ assert.equal(current(),'mbti-intp');
+ assert.match(document.querySelector('.wt-wear').textContent,/先在年度航海回顾获得 INTP 徽章/);
+ assert.equal(buy().disabled,true);
+ assert.deepEqual(purchases,[]);
+ await click('.wt-suits',/深海建筑师/);
+ await click('.wt-wear',/购买/);
+ assert.deepEqual(purchases,[]);
+ assert.match(document.querySelector('.wt-wear').textContent,/购买后剩余 110/);
+ await click('.wt-wear',/确认购买并使用/);
+ assert.deepEqual(purchases,[['partner-mbti-intj',false]]);
+ assert.equal(JSON.parse(window.localStorage.getItem('whale-trail.partner.v1.persona-qa')).outfit,'mbti-intj');
+ assert.equal(document.querySelectorAll(".wt-partners").length,1);
+ assert.ok(!buy());
+ await click('.wt-closet-picker',/日常装扮/);
+ await click('.wt-wear',/穿上这套/);
+ await click('.wt-closet-picker',/人格限定/);
+ assert.match(document.querySelector('.wt-suits [aria-pressed=true]').textContent,/已拥有/);
+ await click('.wt-wear',/穿上这套/);
+ assert.equal(purchases.length,1);
+});
+
+test('insufficient funds cannot purchase a persona outfit even after its badge is earned',async t=>{
+ const {document,click}=await setup(t,'partners',(api,d)=>{
+   d.profileId='persona-limited';
+   d.earned.unshift({id:'mbti.intj',name:'深海建筑师',family:'mbti',achievedAt:Date.parse('2026-12-31T09:00:00Z')});
+   d.economy={balance:5199,asOf:Date.now(),remainder:0,coinsPerHour:0,nextCoinAt:null,owned:[],equipped:[]};
+ });
+ await click('.wt-closet-picker',/人格限定/);
+ assert.equal(document.querySelector('.wt-wear button').disabled,true);
+ assert.match(document.querySelector('.wt-suits [aria-pressed=true]').textContent,/还差 1 金币/);
+});

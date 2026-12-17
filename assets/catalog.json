@@ -912,5 +912,165 @@
     "label": "EXPLORATION",
     "scene": "Original whale explorer with nautical compass, matching the existing hand-carved postage-stamp style",
     "asset": "exploration.compaction.1.png"
+  },
+  {
+    "id": "mbti.intj",
+    "name": "深海建筑师",
+    "family": "mbti",
+    "threshold": 3,
+    "value": "INTJ",
+    "label": "DEVELOPER TYPE",
+    "scene": "Abyss Architect · Whale Trail annual keeper",
+    "asset": "mbti.intj.png"
+  },
+  {
+    "id": "mbti.intp",
+    "name": "星图学者",
+    "family": "mbti",
+    "threshold": 3,
+    "value": "INTP",
+    "label": "DEVELOPER TYPE",
+    "scene": "Star Mapper · Whale Trail annual keeper",
+    "asset": "mbti.intp.png"
+  },
+  {
+    "id": "mbti.entj",
+    "name": "舰队指挥官",
+    "family": "mbti",
+    "threshold": 3,
+    "value": "ENTJ",
+    "label": "DEVELOPER TYPE",
+    "scene": "Fleet Captain · Whale Trail annual keeper",
+    "asset": "mbti.entj.png"
+  },
+  {
+    "id": "mbti.entp",
+    "name": "奇想发明家",
+    "family": "mbti",
+    "threshold": 3,
+    "value": "ENTP",
+    "label": "DEVELOPER TYPE",
+    "scene": "Tide Inventor · Whale Trail annual keeper",
+    "asset": "mbti.entp.png"
+  },
+  {
+    "id": "mbti.infj",
+    "name": "灯塔引路人",
+    "family": "mbti",
+    "threshold": 3,
+    "value": "INFJ",
+    "label": "DEVELOPER TYPE",
+    "scene": "Beacon Guide · Whale Trail annual keeper",
+    "asset": "mbti.infj.png"
+  },
+  {
+    "id": "mbti.infp",
+    "name": "鲸歌诗人",
+    "family": "mbti",
+    "threshold": 3,
+    "value": "INFP",
+    "label": "DEVELOPER TYPE",
+    "scene": "Whale Poet · Whale Trail annual keeper",
+    "asset": "mbti.infp.png"
+  },
+  {
+    "id": "mbti.enfj",
+    "name": "潮汐领航员",
+    "family": "mbti",
+    "threshold": 3,
+    "value": "ENFJ",
+    "label": "DEVELOPER TYPE",
+    "scene": "Tide Pilot · Whale Trail annual keeper",
+    "asset": "mbti.enfj.png"
+  },
+  {
+    "id": "mbti.enfp",
+    "name": "珊瑚探险家",
+    "family": "mbti",
+    "threshold": 3,
+    "value": "ENFP",
+    "label": "DEVELOPER TYPE",
+    "scene": "Reef Explorer · Whale Trail annual keeper",
+    "asset": "mbti.enfp.png"
+  },
+  {
+    "id": "mbti.istj",
+    "name": "航海记录官",
+    "family": "mbti",
+    "threshold": 3,
+    "value": "ISTJ",
+    "label": "DEVELOPER TYPE",
+    "scene": "Log Keeper · Whale Trail annual keeper",
+    "asset": "mbti.istj.png"
+  },
+  {
+    "id": "mbti.isfj",
+    "name": "珍珠守护者",
+    "family": "mbti",
+    "threshold": 3,
+    "value": "ISFJ",
+    "label": "DEVELOPER TYPE",
+    "scene": "Pearl Keeper · Whale Trail annual keeper",
+    "asset": "mbti.isfj.png"
+  },
+  {
+    "id": "mbti.estj",
+    "name": "港湾总督",
+    "family": "mbti",
+    "threshold": 3,
+    "value": "ESTJ",
+    "label": "DEVELOPER TYPE",
+    "scene": "Harbour Master · Whale Trail annual keeper",
+    "asset": "mbti.estj.png"
+  },
+  {
+    "id": "mbti.esfj",
+    "name": "海湾招待官",
+    "family": "mbti",
+    "threshold": 3,
+    "value": "ESFJ",
+    "label": "DEVELOPER TYPE",
+    "scene": "Bay Host · Whale Trail annual keeper",
+    "asset": "mbti.esfj.png"
+  },
+  {
+    "id": "mbti.istp",
+    "name": "潜航技师",
+    "family": "mbti",
+    "threshold": 3,
+    "value": "ISTP",
+    "label": "DEVELOPER TYPE",
+    "scene": "Dive Mechanic · Whale Trail annual keeper",
+    "asset": "mbti.istp.png"
+  },
+  {
+    "id": "mbti.isfp",
+    "name": "浪花画师",
+    "family": "mbti",
+    "threshold": 3,
+    "value": "ISFP",
+    "label": "DEVELOPER TYPE",
+    "scene": "Wave Painter · Whale Trail annual keeper",
+    "asset": "mbti.isfp.png"
+  },
+  {
+    "id": "mbti.estp",
+    "name": "急流舵手",
+    "family": "mbti",
+    "threshold": 3,
+    "value": "ESTP",
+    "label": "DEVELOPER TYPE",
+    "scene": "Rapid Rider · Whale Trail annual keeper",
+    "asset": "mbti.estp.png"
+  },
+  {
+    "id": "mbti.esfp",
+    "name": "海星乐手",
+    "family": "mbti",
+    "threshold": 3,
+    "value": "ESFP",
+    "label": "DEVELOPER TYPE",
+    "scene": "Starfish Bard · Whale Trail annual keeper",
+    "asset": "mbti.esfp.png"
   }
 ]

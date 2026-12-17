@@ -2,7 +2,8 @@ import {useRenderSettings} from './render-settings.ts';
 import {createFrameClock} from '../pixel/frame-clock.ts';
 import {ReefFrame} from './ReefFrame.tsx';
 import {useMeeting} from './meeting.ts';
-import {Harbour,useLivePort} from './PortSignal.tsx';
+import {positionSignal,signalDestination,useLivePort} from './PortSignal.tsx';
+import {portLabel} from '../port.ts';
 import {setDaily,cueDaily} from '../panorama/companion.ts';
 import {createPortal} from 'react-dom';
 import {spriteSource} from './sheets.ts';
@@ -16,7 +17,8 @@ import {createScenePainter, type SceneImages} from '../panorama/renderer.ts';
 import {MARINE_ATLASES, PET_ATLASES, HABITAT_ART} from './panorama-art.ts';
 import lagoonPoster from '../vivarium/lagoon.webp';
 import {waterPoster} from '../pixel/shop-setting.ts';
-import {pixelCompanionPainter, pixelCompanionSheet, pixelKittenSheet} from '../pixel/companion-art.ts';
+import {isPersonaOutfit} from '../partner-catalog.ts';
+import {pixelCompanionPainter, pixelCompanionSheet, pixelKittenSheet, pixelPersonaSheet} from '../pixel/companion-art.ts';
 import type {AquariumPlayback as Vivarium} from '../pixel/scene.ts';
 import {usePartner} from './partner-store.ts';
 import {accessory} from '../partner.ts';
@@ -33,6 +35,8 @@ import {rememberObservation} from './encounters.ts';
 import type {WeatherKind,WeatherMode} from '../pixel/weather.ts';
 import type {FestivalKind} from '../pixel/festivals.ts';
 
+import {startViewing} from './year-watch.ts';
+import {useVoyageLook} from './voyage-store.ts';
 export interface AquariumProps {
   profile?:string;
   timezone?:string;
@@ -94,6 +98,8 @@ function companionPainter(button: HTMLButtonElement) {
 }
 
 export function Aquarium({profile,timezone,memory,weather:override,festival:feature,festivalPreview,pure:bare,frozen,preferences, revisit, replay, onEncounter, mode, className, region, backgroundHost, study = false, variant = study ? 'spatial' : 'illustration', equipped = []}: AquariumProps) {
+  const look=useVoyageLook(profile);
+  const lookRef=useRef(look);lookRef.current=look;
   const [local]=useSeaSettings(profile);
   const [rate]=useRenderSettings(profile);
   const pacing=useRef(rate);pacing.current=rate;
@@ -106,8 +112,6 @@ export function Aquarium({profile,timezone,memory,weather:override,festival:feat
   const settings=useRef({coat,collar,toy,days});
   settings.current={coat,collar,toy,days};
   const event=partner.status?.event;
-  const live=useLivePort(port?partner.status?.port:undefined,port&&recording);
-  const signal=port&&recording?live.state:'idle';
   const style=useRef(partner.prefs.outfit);
   style.current=partner.prefs.outfit;
   const season=useSeason(timezone,recording&&local.seasonal&&!feature);
@@ -115,11 +119,24 @@ export function Aquarium({profile,timezone,memory,weather:override,festival:feat
   const weather:WeatherMode=type==='weather'?id as WeatherKind:override??(recording?local.weather:'off');
   const festival=type==='festival'?id as FestivalKind:feature==='none'?undefined:feature??season;
   const pure=variant==='pixel'&&!memory&&!replay&&(partner.active||(bare??(recording&&local.pure)));
+  // Only the live gallery carries work signals. The full-screen viewer used
+  // to export wallpapers, collection previews and replays are always clean.
+  const linked=port&&recording&&!pure;
+  const live=useLivePort(partner.status?.port,linked);
+  const signal=linked?live.state:'idle';
+  const task=linked&&signal!=='idle'?live:undefined;
+  const taskRef=useRef(task);taskRef.current=task;
+  const target=useRef<HTMLButtonElement>(null);
+  const destination=task&&signalDestination(task);
+  const english=!(document.documentElement.lang||navigator.language).startsWith('zh');
+  const status=task&&portLabel(task,english);
   const mural=useRef<HTMLCanvasElement>(null);
   const pause=useRef(frozen);
   pause.current=frozen;
   const sync=useRef<()=>void>();
-  useEffect(()=>{sync.current?.();},[frozen,partner.prefs.outfit,rate.fps,rate.lowPower]);
+  const liveTank=useRef(preferences);
+  liveTank.current=preferences;
+  useEffect(()=>{sync.current?.();},[frozen,partner.prefs.outfit,rate.fps,rate.lowPower,look,preferences.layout]);
   const sample = variant !== 'illustration';
   const backdrop = variant === 'pixel' ? waterPoster(equipped) : sample ? lagoonPoster : HABITAT_ART;
   const observe=useRef(onEncounter);
@@ -130,7 +147,7 @@ export function Aquarium({profile,timezone,memory,weather:override,festival:feat
   const heldFrame = useRef<HTMLCanvasElement>();
   const pet = useRef<HTMLButtonElement>(null);
   const petState = useRef<CompanionState>();
-  const signalRef=useRef(signal);signalRef.current=signal;
+
   const lastEvent=useRef(0);
   const latestEvent=useRef(event);
   latestEvent.current=meeting?undefined:event;
@@ -153,7 +170,7 @@ export function Aquarium({profile,timezone,memory,weather:override,festival:feat
       lastEvent.current=event.at;cueDaily(s,event.kind);
     }
     sync.current?.();
-  },[coat,collar,toy,days,event?.at,signal,pure,recording,meeting]);
+  },[coat,collar,toy,days,event?.at,signal,task?.count,task?.since,pure,recording,meeting]);
   const latestRegion = useRef(region);
   latestRegion.current = region;
 
@@ -165,7 +182,7 @@ export function Aquarium({profile,timezone,memory,weather:override,festival:feat
     function returnVisit(){
       if(doc.hidden){leftAt=Date.now();return;}
       const s=petState.current;
-      if(leftAt&&Date.now()-leftAt>45000&&s?.daily&&recording&&!pure&&signalRef.current!=='approval'){
+      if(leftAt&&Date.now()-leftAt>45000&&s?.daily&&recording&&!pure&&taskRef.current?.state!=='approval'){
         if(s.daily.days>=7)cueDaily(s,'welcome');else reactCompanion(s);
       }
       leftAt=0;
@@ -185,7 +202,24 @@ export function Aquarium({profile,timezone,memory,weather:override,festival:feat
     let startFrame = 0;
 
     const pets = new Map<string, HTMLImageElement>();
-    const updatePet = variant === 'pixel' ? pixelCompanionPainter(button, () => pets.get('pixel'), () => pets.get('kitten')) : companionPainter(button);
+    let requestedPersona=false;
+    function personaImage(){
+      // Users without an equipped annual look pay no additional atlas decode cost.
+      if(!requestedPersona&&isPersonaOutfit(style.current)){
+        requestedPersona=true;
+        void load(pixelPersonaSheet).then(img=>{
+          if(disposed)return;
+          pets.set('persona',img);
+          if(petState.current&&loaded&&!paused())updatePet(petState.current);
+        }).catch(()=>{if(!disposed)console.warn('[whale-trail] keeper outfit unavailable');});
+      }
+      return pets.get('persona');
+    }
+    const paint=variant==='pixel'?pixelCompanionPainter(button,()=>pets.get('pixel'),()=>pets.get('kitten'),personaImage):companionPainter(button);
+    function updatePet(s:CompanionState){
+      paint(s,outfit(),tankCanvas?.dataset.tankLight,taskRef.current,reduced());
+      if(target.current&&taskRef.current)positionSignal(target.current,button!,taskRef.current,s.height);
+    }
     const festive=festival&&mural.current?seasonPainter(mural.current,festival,timezone,!!memory||!!festivalPreview):undefined;
     const festivalId=festival&&recording&&!feature?'festival:'+festival+':'+wallClock(timezone).getFullYear():undefined;
     const outfit=()=>accessory(style.current,tankCanvas?.dataset.tankWeather,festival);
@@ -205,6 +239,9 @@ export function Aquarium({profile,timezone,memory,weather:override,festival:feat
     let displayRatio = 0;
     const paused = () => disposed || doc.hidden || suspended || collapsed || occluded || outsideView || width < 2 || height < 2;
 
+    const viewer=recording&&mode==='full'&&profile&&timezone ? startViewing(doc,profile,timezone,{
+      ...preferences,get layout(){return liveTank.current.layout;},get presets(){return liveTank.current.presets;},
+    },equipped,weather,()=>loaded&&!paused()&&!pause.current) : undefined;
     function render() {
       if (!loaded || paused()) return;
       if(element!.dataset.renderFps!==String(clock.fps))element!.dataset.renderFps=String(clock.fps);
@@ -220,7 +257,7 @@ export function Aquarium({profile,timezone,memory,weather:override,festival:feat
       } else if(ocean) painter?.draw(width, height, ocean, reduced());
       if(festive){festive(width,height,shownSeconds,reduced());note(festivalId);}
       if (petState.current&&!pure) {
-        updatePet(petState.current,outfit(),tankCanvas?.dataset.tankLight);
+        updatePet(petState.current);
         if(pets.has('kitten'))note(lifeObservation(petState.current));
       }
     }
@@ -235,11 +272,11 @@ export function Aquarium({profile,timezone,memory,weather:override,festival:feat
       else if(ocean) advanceOcean(ocean, elapsed * preferences.speed);
       if (petState.current&&!pure){
         const s=petState.current;
-        if(s.daily&&signalRef.current==='approval'&&s.daily.motion!=='signal')cueDaily(s,'signal');
+        if(s.daily&&taskRef.current?.state==='approval'&&s.daily.motion!=='signal')cueDaily(s,'signal');
         // Let a meteor shower draw her attention without interrupting an existing
         // interaction, Agent signal or a saved memory being replayed.
         if(s.daily&&tankCanvas?.dataset.tankWeather==='meteor'&&shownSeconds>=nextGaze&&
-            !s.daily.motion&&s.action==='idle'&&!festival&&signalRef.current!=='approval'){
+            !s.daily.motion&&s.action==='idle'&&!festival&&taskRef.current?.state!=='approval'){
           cueDaily(s,'watch');nextGaze=shownSeconds+93;
         }
         advanceCompanion(s, elapsed, width, height);
@@ -254,6 +291,7 @@ export function Aquarium({profile,timezone,memory,weather:override,festival:feat
       clock.reset();
     }
     function syncPlayback() {
+      viewer?.update();
       stop();
       clock.set(pacing.current);
       if(paused()||pause.current)vivarium?.suspend?.();
@@ -294,15 +332,15 @@ export function Aquarium({profile,timezone,memory,weather:override,festival:feat
           const s=petState.current;
           setDaily(s,settings.current);
           const recent=latestEvent.current;
-          if(signalRef.current==='approval')cueDaily(s,'signal');
+          if(taskRef.current?.state==='approval')cueDaily(s,'signal');
           else if(recent&&recent.at>lastEvent.current&&Date.now()-recent.at<20000){
             lastEvent.current=recent.at;cueDaily(s,recent.kind);
           }
         }
         if(!triggered&&(type==='life'||festival==='winter-solstice')){
-          if(festival==='winter-solstice'&&!reduced()&&petState.current.daily&&signalRef.current!=='approval')
+          if(festival==='winter-solstice'&&!reduced()&&petState.current.daily&&taskRef.current?.state!=='approval')
             cueDaily(petState.current,'snuggle');
-          else if(signalRef.current!=='approval')cueMemory(petState.current,type==='life'?memory!:festival!,reduced());
+          else if(taskRef.current?.state!=='approval')cueMemory(petState.current,type==='life'?memory!:festival!,reduced());
           triggered=true;
         }
       }
@@ -407,7 +445,7 @@ export function Aquarium({profile,timezone,memory,weather:override,festival:feat
       const img = await load(a.src);
       if (!disposed) {
         pets.set(id, img);
-        if (variant === 'pixel' && petState.current && loaded && !paused()) updatePet(petState.current,outfit(),tankCanvas?.dataset.tankLight);
+        if (variant === 'pixel' && petState.current && loaded && !paused()) updatePet(petState.current);
       }
     })).catch(error => { if (!disposed) console.warn('[whale-trail] companion unavailable', error); });
     async function startIllustration() {
@@ -452,7 +490,8 @@ export function Aquarium({profile,timezone,memory,weather:override,festival:feat
           tankCanvas.style.cssText = 'position:absolute;inset:0;display:block;width:100%;height:100%;visibility:hidden';
           pane.prepend(tankCanvas);
           vivarium = createTank(tankCanvas, preferences.selected, preferences.density, render, equipped, {
-            lighting:preferences.timeOfDay ?? 'auto', get reducedMotion(){return reduced();}, revisit, replay:replay?.split(':')[0],
+            get rarities(){return lookRef.current.rarities;},get abyss(){return memory||replay?0:lookRef.current.abyss;},
+            lighting:preferences.timeOfDay ?? 'auto',get layout(){return liveTank.current.layout;}, get reducedMotion(){return reduced();}, revisit, replay:replay?.split(':')[0],
             get economical(){return clock.economical;},newYear:festival==='new-year',weather,isVisible:()=>!paused()&&!pause.current,
             onPass:recording&&!pure?(x:number)=>{
               const s=petState.current;
@@ -480,6 +519,7 @@ export function Aquarium({profile,timezone,memory,weather:override,festival:feat
     const clockTimer=variant==='pixel'&&(!preferences.timeOfDay||preferences.timeOfDay==='auto'||weather==='auto'||festival==='countdown')
       ? view.setInterval(()=>{if(reduced()&&!pause.current)render();},festival==='countdown'?1000:60000) : undefined;
     return () => {
+      viewer?.stop();
       if(clockTimer!==undefined)view.clearInterval(clockTimer);
       sync.current=undefined;
       doc.removeEventListener('visibilitychange',returnVisit);
@@ -524,11 +564,20 @@ export function Aquarium({profile,timezone,memory,weather:override,festival:feat
         {background}
       </div>, backgroundHost) : background}
     {variant==='pixel'&&<ReefFrame equipped={equipped}/>}
-    {port&&recording&&<Harbour scene signal={partner.status?.port} still={!!frozen||preferences.reducedMotion} english={!(document.documentElement.lang||navigator.language).startsWith('zh')}/>}
-    <Companion english={!(document.documentElement.lang||navigator.language).startsWith('zh')} ref={pet} pixel={variant === 'pixel'} onReact={() => { if (petState.current&&!pause.current) {
+    <Companion english={english} status={status} ref={pet} pixel={variant === 'pixel'} onReact={() => { if (petState.current&&!pause.current) {
       reactCompanion(petState.current);
+      // In still mode there is no next tick to restore a pending approval.
+      if(taskRef.current?.state==='approval')cueDaily(petState.current,'signal');
       if(recording)rememberObservation('life:react',profile);
       sync.current?.();
     } }}/>
+    {task&&<button ref={target} type="button" data-agent-port={signal}
+      title={destination?status+(english?' · Open conversation':' · 打开对应会话'):status}
+      aria-label={destination?status+(english?' · Open conversation':' · 打开对应会话'):status}
+      aria-live="polite" aria-disabled={!destination} tabIndex={destination?0:-1}
+      onPointerDown={e=>e.preventDefault()} onMouseDown={e=>e.preventDefault()}
+      onClick={()=>destination?.()}
+      style={{position:'absolute',background:'transparent',padding:0,margin:0,border:0,borderRadius:'30%',
+        boxShadow:'none',width:0,height:0,pointerEvents:'auto',cursor:destination?'pointer':'default'}}/>}
   </div>;
 }

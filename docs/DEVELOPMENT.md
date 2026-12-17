@@ -1,6 +1,6 @@
 # Whale Trail 开发与实现说明
 
-本文对应 **v3.4.0**，记录成就证据、宿主接入与旧档迁移。安装和使用方法见 [README](../README.md)。
+本文对应 **v4.0.0**，记录成就证据、宿主接入与旧档迁移。安装和使用方法见 [README](../README.md)。
 
 ## 环境与构建
 
@@ -33,7 +33,9 @@ Host 构建为 ESM，Client 为宿主支持的 lazy-CJS factory；Client 的外�
 | Host 订阅、历史只读扫描、RPC | `src/index.ts`、`src/remote.ts` |
 | 五个标签页与菜单入口 | `src/client/BadgeDialog.tsx`、`src/client/index.tsx` |
 | 可选宿主能力、页面矩形、本地 modal 与偏好事件 | `src/client/platform.tsx` |
-| 年度航海回顾与本地海报 | `src/voyage-year.ts`、`src/client/YearAtSea.tsx` |
+| [年度航海护照](changes/2026-12-17-whale-trail-v4.md) | `src/voyage-year.ts`、`src/year-insights.ts`、`src/client/YearAtSea.tsx`、`src/client/year-poster.ts`、`src/client/year-watch.ts` |
+| 回游、里程与特殊形态 | `src/return-voyage.ts`、`src/rare-tide.ts`、`src/client/VoyageLog.tsx`、`src/pixel/rare-art.ts` |
+| 自由布景与分享 | `src/placements.ts`、`src/client/SceneDesk.tsx`、`src/client/scene-code.ts`、`src/client/ocean-capture.ts` |
 | 共栖组合、昼夜和分层陈设 | `src/symbiosis.ts`、`src/pixel/tides.ts`、`src/pixel/reef-layout.ts` |
 | 二维像素水族馆与场景绘制 | `src/pixel/`、`src/client/Aquarium.tsx` |
 | 商店、产币与交易 | `src/shop-catalog.ts`、`src/economy.ts`、`src/ocean-ledger.ts` |
@@ -125,7 +127,7 @@ Host 配置示例：
 
 SQLite 保存最小事实、来源身份、规则版本、档案与时区、设备身份、最早授予时间和外观偏好。事实不保留提示词、回复正文、工具参数、附件或凭据。目录与文件使用收紧的权限。
 
-v3.4.0 有观察记录时使用 **`schema: 7`**，无记录时使用 **`schema: 6`**。两者均为 `rulesVersion: 5`。建议在两台设备上都安装 v3.4.0，旧版不识别新的景框和观察记录。备份包含年度日历、目录哈希、最小事实、授予缓存、鱼缸偏好和海洋经济账本。外层为带 SHA-256 完整性校验的明文逻辑快照，校验和不构成加密或防作弊认证。
+v4.0.0 沿用旧账本结构，有观察记录时使用 **`schema: 7`**，无记录时使用 **`schema: 6`**。两者均为 `rulesVersion: 5`。需要迁移自由布景时，请在两端使用 v4.0.0，旧版不识别布局和天气字段。本机外观选择与前台时长计数不进入备份。备份包含年度日历、目录哈希、最小事实、授予缓存、鱼缸偏好和海洋经济账本。外层为带 SHA-256 完整性校验的明文逻辑快照，校验和不构成加密或防作弊认证。
 
 导入在暂存数据库先预演，用户确认后保存本地恢复快照，并在事务内合并和重算。损坏校验、无效结构、档案/时区/规则或已知事实冲突，不部分提交。重复导入保持幂等。
 
@@ -168,7 +170,7 @@ ASCII 研究参考 [dsh-ascii-whales](https://github.com/Chael-Chael/dsh-ascii-w
 
 ## 本机桌面伙伴
 
-跨应用浮窗需要 macOS 12 或以上系统、已安装的 DeepSeek Harness、Xcode 命令行工具和 Node.js 24 或更高版本。从 v3.4.0 源码目录依次运行以下命令。仅使用馆内伙伴可以跳过本节。
+跨应用浮窗需要 macOS 12 或以上系统、已安装的 DeepSeek Harness、Xcode 命令行工具和 Node.js 24 或更高版本。从 v4.0.0 源码目录依次运行以下命令。仅使用馆内伙伴可以跳过本节。
 
 ```sh
 npm ci --legacy-peer-deps --ignore-scripts
@@ -178,7 +180,7 @@ npm run install:companion
 npm run typecheck
 npm test
 npm pack --ignore-scripts
-dsh plugin --profile desktop add "file:$PWD/dsh-whale-trail-3.4.0.tgz" --ignore-scripts
+dsh plugin --profile desktop add "file:$PWD/dsh-whale-trail-4.0.0.tgz" --ignore-scripts
 ```
 
 安装依赖后，构建脚本测试窗口几何与消息格式，并编译通用二进制。安装脚本打包离线页面、校验本机临时签名，显式安装到 `~/.dsh-whale-trail/companion/<版本摘要>/` 并生成 `lib/desktop-manifest.json`。开发构建仅供本机验证，未经 Developer ID 签名和公证。修改桌宠后重新走完以上步骤，再用 Harness 安装匹配的插件包。
@@ -189,6 +191,6 @@ dsh plugin --profile desktop add "file:$PWD/dsh-whale-trail-3.4.0.tgz" --ignore-
 
 ### 伙伴页验收
 
-从「我的徽章 → 伙伴」进入，依次检查衣橱、小猫、日常、陪伴日记、港口信号、桌面设置和提醒。试穿不写钱包。伙伴商品和海洋商店共用账本，购买记录通过 `.dshbadge` 合并，不能当作海景陈设装备。猫名与当前穿戴保留在本机。新鱼入住按安家列表增量判断，重新勾选已安家的鱼不会重复触发。
+从「我的徽章 → 伙伴」进入，依次检查衣橱、小猫、日常、陪伴日记、任务信号、桌面设置和提醒。试穿不写钱包。伙伴商品和海洋商店共用账本，购买记录通过 `.dshbadge` 合并，不能当作海景陈设装备。猫名与当前穿戴保留在本机。新鱼入住按安家列表增量判断，重新勾选已安家的鱼不会重复触发。
 
-港口信号与通知独立，默认关闭。用模拟事件验证端到端状态时，需覆盖并行中单个等待确认、已处理、失败、过期和恢复空闲。演示按钮只预览，不改真实任务。完成只指单轮回复完成。桌面仅接收信号类型、数量和时间，跳转依赖馆内客户端能唯一匹配到会话并支持打开。不要用真实任务或真实余额做破坏性测试。
+任务信号与通知独立，默认关闭。沿用本地 port 偏好，馆内、伙伴页与 macOS 桌宠共用鲸鱼娘的像素画布。船、旗和人物共享坐标，单击道具仅在定位到唯一目标时跳转，单击人物仍打招呼。检查靠墙换边、纯水景、减少动态、会议模式、桌面隐藏、气泡遮挡及壁纸导出。用模拟事件验证端到端状态时，需覆盖并行中单个等待确认、已处理、失败、过期和恢复空闲。演示按钮只预览，不改真实任务。完成只指单轮回复完成。桌面仅接收信号类型、数量和时间，跳转依赖馆内客户端能唯一匹配到会话并支持打开。不要用真实任务或真实余额做破坏性测试。

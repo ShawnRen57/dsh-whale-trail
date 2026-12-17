@@ -34,12 +34,13 @@ const sorted = (items:Iterable<string>) => [...new Set(items)].sort();
 const sameIds = (a:readonly string[],b:readonly string[]) => a.length===b.length && a.every((x,i)=>x===b[i]);
 interface Wallet {
   units:bigint; at:number; order:number; rate:number; legacyRate:number; legacyThrough:number;
-  fish:string[]; owned:Set<string>; display:Map<string,string>
+  fish:string[]; owned:Set<string>; display:Map<string,string>;
+  decorByYear:EconomyView['decorByYear'];
 }
 const coin = BigInt(COIN_HOUR * RATE_SCALE);
 function initial(legacyThrough:number):Wallet {
   return {units:BigInt(WELCOME_COINS)*coin,at:0,order:-1,rate:0,legacyRate:0,legacyThrough,
-    fish:[],owned:new Set(),display:new Map()};
+    fish:[],owned:new Set(),display:new Map(),decorByYear:{}};
 }
 function advance(w:Wallet,to:number) {
   if(to<=w.at)return;
@@ -105,7 +106,11 @@ export class OceanLedger {
     if(action.type==='legacy') {
       for(const id of action.items) {
         const item=itemFor(id);
-        if(item.legacyChapterId)w.owned.add(id);
+        if(item.legacyChapterId){
+          // A migrated chapter gift predates this receipt. Do not date it to the upgrade.
+          w.decorByYear=undefined;
+          w.owned.add(id);
+        }
       }
       for(const id of action.equipped) {
         const item=itemFor(id);
@@ -120,6 +125,11 @@ export class OceanLedger {
       const cost=BigInt(price)*coin;
       if(w.units<cost)throw new Error('金币不足，鱼缸持续产币后即可购买');
       w.units-=cost; w.owned.add(item.id);
+      if(w.decorByYear && item.slot!=='partner'){
+        const year=at>0?this.date(at).slice(0,4):'';
+        if(/^\d{4}$/.test(year))w.decorByYear[year]=(w.decorByYear[year]??0)+1;
+        else w.decorByYear=undefined;
+      }
     } else {
       if(item.slot==='partner')throw new Error('伙伴用品不能作为水族馆陈设');
       if(!w.owned.has(item.id))throw new Error('请先购买这件装饰');
@@ -166,7 +176,8 @@ export class OceanLedger {
     const remainder=Number(w.units%coin)/RATE_SCALE;
     return {balance:Number(w.units/coin),remainder,coinsPerHour:w.rate,asOf,
       nextCoinAt:w.rate?asOf+Math.ceil((COIN_HOUR-remainder)/w.rate):null,
-      owned:sorted(w.owned),equipped:sorted(w.display.values())};
+      owned:sorted(w.owned),equipped:sorted(w.display.values()),
+      ...(w.decorByYear&&Object.keys(w.decorByYear).length?{decorByYear:{...w.decorByYear}}:{})};
   }
   private add(w:Wallet,action:Action) {
     const at=Math.max(this.creditedThrough(),w.at,Math.floor(this.now()));

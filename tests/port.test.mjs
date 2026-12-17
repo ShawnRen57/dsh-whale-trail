@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createPort,currentPort,idlePort,portDestination,portLabel} from '../src/port.ts';
-import {drawPort} from '../src/pixel/port-art.ts';
+import {drawFleet,fleetSide,steer} from '../src/pixel/port-art.ts';
 
 const start=Date.parse('2026-12-15T06:00:00Z');
 const session=(id='secret')=>({id,header:{id},inheritedEventCount:4,firstLiveSeq:6});
@@ -129,29 +129,44 @@ test('missing and loading DSH capabilities preserve the event signal and never t
   assert.match(portLabel({...signal,state:'approval'},true),/Approval/);
 });
 
-test('port uses crisp in-bounds pixel art at both scales, five signals and still mode',()=>{
-  function sample(state,count,t,compact,still){
-    const w=compact?76:160,h=compact?36:72;
+test('keeper props use crisp, bounded, mirrored art and keep the active count legible',()=>{
+  function sample(state,count,t,size,still=false,side='left'){
     const output=[];
-    const ctx={canvas:{width:w,height:h},setTransform(){},save(){},restore(){},clearRect(){},
+    let shift=0,direction=1;
+    const ctx={save(){},restore(){},translate(x){shift+=x*direction;},scale(x){direction*=x;},
       fillRect(x,y,a,b){
         assert.ok([x,y,a,b].every(Number.isInteger));
-        assert.ok(x>=0&&y>=0&&x+a<=w&&y+b<=h,[state,x,y,a,b].join(','));
+        x=shift+direction*x-(direction===1?0:a);
+        assert.ok(x>=0&&y>=0&&x+a<=size&&y+b<=size,[state,x,y,a,b,size].join(','));
         output.push([this.fillStyle,x,y,a,b]);
       }};
-    drawPort(ctx,{state,count,since:start},start+t,compact,still);
+    drawFleet(ctx,size,{state,count,since:start},side,t,still);
     return JSON.stringify(output);
   }
-  for(const compact of [true,false]){
+  for(const size of [102,145,255,320,471,640]){
     const paints=new Set();
     for(const state of ['idle','working','approval','done','failed']){
-      const fixed=sample(state,2,320,compact,true);
-      assert.equal(fixed,sample(state,2,3100,compact,true));
+      const fixed=sample(state,2,320,size,true);
+      assert.equal(fixed,sample(state,2,3100,size,true));
       paints.add(fixed);
+      for(const t of [0,800,1500,2200,3900,7900]){
+        sample(state,3,t,size,false,'right');
+      }
     }
     assert.equal(paints.size,5);
-    assert.notEqual(sample('working',1,0,compact),sample('working',1,2200,compact));
-    assert.notEqual(sample('done',0,0,compact),sample('done',0,3600,compact));
-    assert.notEqual(sample('working',1,0,compact),sample('working',3,0,compact));
+    assert.equal(sample('idle',0,0,size),'[]');
+    // A single pending action is represented by the flag in her hand alone.
+    assert.equal(sample('approval',1,0,size),'[]');
+    assert.notEqual(sample('working',1,0,size),sample('working',1,2200,size));
+    assert.notEqual(sample('done',0,0,size),sample('done',0,3600,size));
+    assert.equal(new Set([1,2,3,6,12,128].map(n=>sample('working',n,500,size))).size,6);
+    const wheel=ms=>{const runs=[];steer({fillRect(...args){runs.push(args)}},size,ms,false);return runs;};
+    assert.notDeepEqual(wheel(0),wheel(500));
   }
+});
+test('fleet trails the direction of travel but stays on the inside at either wall',()=>{
+  assert.equal(fleetSide(50,850,182,false),'right');
+  assert.equal(fleetSide(785,850,182,true),'left');
+  assert.equal(fleetSide(400,850,182,true),'right');
+  assert.equal(fleetSide(400,850,182,false),'left');
 });

@@ -10,7 +10,15 @@
 .wt-guide-note span{margin:0}
 .wt-guide-note i{margin-left:auto;font:16px/1 sans-serif}
 .wt-guide-note button:last-child{color:var(--muted);font-size:18px;line-height:1}
-.wt-guide-page h2{font-size:21px;letter-spacing:.02em;margin:12px 0 5px}
+.wt-guide-cover{margin:10px 0 5px;position:relative;isolation:isolate;background:#0c1c3c center 46%/cover no-repeat;border-radius:14px;padding:19px 4%;color:#fff9ee}
+.wt-guide-cover:after{content:"";pointer-events:none;position:absolute;inset:6px;border:1px solid #ffdd9847;border-radius:9px}
+.wt-guide-page .wt-guide-cover small{font-size:11px;letter-spacing:.1em;color:#ffde9b}
+.wt-guide-page .wt-guide-cover h2{color:inherit;font-size:25px;letter-spacing:.04em;line-height:1.32;margin:6px 0}
+.wt-guide-cover p{font-size:13px;line-height:1.55;margin:0;max-width:35ch;text-shadow:0 1px 4px #051332}
+.wt-panel .wt-guide-cover button{margin:12px 0 0;background:#ffe2a0;color:#10213e;border:0;font-size:12px;font-weight:650;border-radius:6px;padding:6px 13px}
+.wt-panel .wt-guide-cover button:hover{background:#fff2cb}
+.wt-guide-row>div{flex:1;min-width:0}
+.wt-guide-row small{letter-spacing:.04em}
 .wt-guide-page small{color:var(--sea);font:600 12px ui-monospace,monospace}
 .wt-guide-row{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--rule);padding:14px 0}
 .wt-guide-row button{min-width:86px;color:var(--sea);flex:none;font-size:12px;font-weight:600}
@@ -39,8 +47,17 @@
 @media(max-width:650px){
 .wt-guide-note span,.wt-panel footer .wt-local-note{display:none}
 .wt-header-actions{gap:2px}
-.wt-guide-row{flex-wrap:wrap;gap:8px}
+.wt-guide-row{gap:8px}
+.wt-guide-row small{display:none}
+.wt-guide-row button{min-width:0;max-width:32%;white-space:normal}
+.wt-guide-cover p{max-width:78%}
+.wt-guide-cover{padding:17px 18px}
 .wt-panel header{gap:6px}
 .wt-panel h1{font-size:17px}
 .wt-playback .wt-rate button{padding:5px 8px}
+}
+.wt-guide-cover p,.wt-guide-row p{text-wrap:balance}
+@media(min-width:651px){
+ .wt-guide-page .wt-guide-row{padding-block:12px}
+ .wt-guide-page .wt-support{padding-top:13px}
 }

@@ -85,3 +85,12 @@ test('festival cards show the newer season first and its exact date on keyboard 
   dom.window.close();
  }
 });
+
+test('reserved hidden designs are identified without revealing their artwork or rules',()=>{
+ for(const id of ['hidden.cross-host','hidden.nesting-dolls']){
+  const badge={id,name:'test',family:'hidden',how:'SPOILER',asset:'hidden-placeholder.svg'};
+  const html=renderToStaticMarkup(React.createElement(BadgeCard,{badge,art:{[id]:'SECRET-ART'},copy:zh,zone:'Asia/Shanghai'}));
+  assert.match(html,/预留/);
+  assert.doesNotMatch(html,/SECRET-ART|SPOILER|role="tooltip"/);
+ }
+});

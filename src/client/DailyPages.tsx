@@ -1,10 +1,10 @@
-import {useState} from 'react';
+import {useState,type ReactNode} from 'react';
 import {daytimeActivities} from '../panorama/daily-motion.ts';
 import {coats,collars,toys,type DailyOptions,type Motion} from '../daily.ts';
 import {goods,partnerProduct} from '../partner-catalog.ts';
 import {PetThumbnail} from './PartnerPicture.tsx';
-import {Harbour} from './PortSignal.tsx';
-import type {PortSignal,PortState} from '../port.ts';
+import {signalDestination} from './PortSignal.tsx';
+import {portLabel,type PortSignal,type PortState} from '../port.ts';
 
 export const daybook:[number,Motion,string,string,string,string][]=[
   [1,'watch','初次相遇','初次见面。她在窗边给你留了一个位置。','First meeting','A spot by the glass is yours.'],
@@ -76,18 +76,34 @@ export function CatPage({en,current,name,rename,preview,owned,settings}:{
      </button>)}</div></div>)}
  </>;
 }
-const demoStates:[PortState,number,string,string][]=[['working',1,'执行中','Running'],['approval',1,'待确认','Approval'],['done',0,'完成','Done'],['failed',0,'失败','Failed'],['working',3,'多任务','Multiple'],['idle',0,'空闲','Idle']];
-export function SignalPage({en,live,enabled,change,play}:{en:boolean;live?:PortSignal;enabled:boolean;change:(b:boolean)=>void;play:(kind:Motion|undefined,demo:boolean)=>void}){
- const [sample,select]=useState<PortSignal>();
+const demoStates:[PortState,number,string,string,string,string][]=[
+  ['working',1,'执行中','Running','蓝帆启航','Blue sail'],
+  ['working',3,'多任务','Multiple','船队随行','Flotilla'],
+  ['approval',1,'待确认','Approval','举起黄旗','Yellow flag'],
+  ['done',0,'完成','Done','绿色对勾','Green tick'],
+  ['failed',0,'失败','Failed','橙色叹号','Orange alert'],
+  ['idle',0,'空闲','Idle','收起道具','Off duty'],
+];
+export function SignalPage({en,signal,demo,play,hint,children}:{
+  en:boolean;signal?:PortSignal;demo:boolean;play:(sample?:PortSignal)=>void;hint?:string;children:ReactNode;
+}){
+ const destination=signal&&!demo?signalDestination(signal):undefined;
+ const status=signal?portLabel(signal,en):(en?'Link off':'联动已关闭');
  return <div className="wt-port-page">
-   <label className="wt-pocket-check"><input type="checkbox" checked={enabled} onChange={e=>change(e.target.checked)}/>{en?'Link port to Agent activity':'港口信号灯 · 联动 Agent 工作状态'}</label>
-   <div className="wt-port-demo"><Harbour preview={!!sample||!enabled} signal={sample??(enabled?live:undefined)} english={en}/>
-     <div><strong>{sample?(en?'Preview only':'效果演示'):(enabled?(en?'Live signal':'实时状态'):(en?'Signal off':'信号灯已关闭'))}</strong>
-       <div>{demoStates.map(([state,count,cn,eng])=><button type="button" key={cn} aria-pressed={sample?.state===state&&sample.count===count}
-        onClick={()=>{select({state,count,since:Date.now()});play(state==='approval'?'signal':undefined,true);}}>{en?eng:cn}</button>)}
-       {sample&&<button type="button" onClick={()=>{select(undefined);play(undefined,false);}}>{en?'End preview':'结束演示'}</button>}</div>
-     </div></div>
-   <p>{en?'A moving beam marks a running turn. Yellow means approval, green means a reply and orange means failure. The tank links to a session only if it can identify a single target.':'灯塔转动表示正在执行，多项工作并行时会出现船队。等待确认时举黄旗，本轮完成亮绿灯，失败亮橙灯。能明确定位时，点击水族馆里的信号即可打开对应会话。'}</p>
-   <p>{en?'Independent of pop-up reminders. No chat titles or messages are displayed.':'独立于气泡提醒，不显示会话标题或内容。演示只在当前页播放。'}</p>
+   <div className="wt-signal-line">
+     {children}
+     <span role="status" aria-atomic="true">{demo?(en?'Preview · ':'效果演示 · '):signal?(en?'Live · ':'实时状态 · '):''}{status}</span>
+     {destination&&<button type="button" onClick={()=>destination()}>{en?'Open conversation':'打开对应会话'}</button>}
+     {demo&&<button type="button" onClick={()=>play()}>{en?'End preview':'结束演示'}</button>}
+   </div>
+   {hint&&<p className="wt-signal-hint">{hint}</p>}
+   <p>{en?'Ships follow the keeper. The number on the sail shows active conversations. In the aquarium, click a ship or flag to open a conversation when there’s one clear match.':'小船跟着鲸鱼娘，帆上的数字表示进行中的会话数。能定位到唯一会话时，点馆内的小船或黄旗即可返回。'}</p>
+   <div className="wt-port-demo" role="group" aria-label={en?'Preview Agent signals':'演示任务信号'}>
+     {demoStates.map(([state,count,cn,eng,detail,desc])=><button type="button" key={cn}
+       aria-label={en?eng:cn} aria-description={en?desc:detail}
+       aria-pressed={demo&&signal?.state===state&&signal.count===count}
+       onClick={()=>play({state,count,since:Date.now()})}>{en?eng:cn}<small>{en?desc:detail}</small></button>)}
+   </div>
+   <p>{en?'Try a signal above. Only the preview changes. Chat details stay private. Bubble reminders are separate.':'点选状态，只在上方预览。任务信号不显示会话标题和内容，气泡提醒可单独设置。'}</p>
  </div>;
 }

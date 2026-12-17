@@ -12,7 +12,7 @@ export function PrivateView({english:en,close}:{english:boolean;close:()=>void})
  const warning=useMeetingWarning();
  return <section className="wt-private">
   <PrivacyMark/><h2>{en?'Meeting mode is on':'会议模式已开启'}</h2>
-  <p>{en?'Your pay, activity, progress and Agent signals are hidden on this device. The aquarium keeps running.':'已隐藏本机鲸迹的薪资、使用统计、收藏进度和港口信号。鱼缸会继续运转。'}</p>
+  <p>{en?'Your pay, activity, progress and Agent signals are hidden on this device. The aquarium keeps running.':'已隐藏本机鲸迹的薪资、使用统计、收藏进度和任务信号。鱼缸会继续运转。'}</p>
   {warning&&<p role="alert">{en?'Check the desktop companion before screen sharing. It may still be visible.':'暂时无法确认桌面伙伴已隐藏，分享屏幕前请检查桌面。'}</p>}
   <button type="button" onClick={close}>{en?'Keep hidden and close':'保持隐藏并关闭'}</button>
   <button type="button" onClick={()=>setMeeting(false)}>{en?'End meeting mode and show my data':'退出会议模式并显示个人数据'}</button>

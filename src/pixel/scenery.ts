@@ -94,8 +94,8 @@ function galleryWindow(ctx: Context, w: number, h: number, water: number) {
   }
 }
 
-export function createScenery(doc: Document,equipped:readonly string[] = [],mode:TimeOfDay='auto') {
-  const setting=createShopSetting(doc,equipped);
+export function createScenery(doc: Document,equipped:readonly string[] = [],mode:TimeOfDay='auto',options:{layout?:import('../placements.ts').Layout}={}) {
+  const setting=createShopSetting(doc,equipped,options);
   let rim:HTMLCanvasElement|undefined;
   let water=1;
   let minute=0, light=tankLight(mode);

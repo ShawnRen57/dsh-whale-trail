@@ -18,7 +18,7 @@ export function keeperPose(d:DailyState,base:number):DailyPose|undefined{
   const m=d.motion;
   if(!m)return;
   const t=poseTime(d),end=d.length-t,phase=t/d.length;
-  const show=Math.min(ease(t/400),ease(end/430));
+  const show=m==='signal'?1:Math.min(ease(t/400),ease(end/430));
   const pose:DailyPose={frame:base,row:0,step:t,side:1,offset:0,seated:false,show};
   if(cuddle(m)||show<.04)return pose;
   const wave=(waveTime:number)=>{
@@ -26,7 +26,7 @@ export function keeperPose(d:DailyState,base:number):DailyPose|undefined{
     pose.frame=show<.52?1:Math.sin(t/waveTime)>.2?2:1;
   };
   switch(m){
-    case 'signal':pose.row=3;pose.frame=show<.45?1:2;break;
+    case 'signal':pose.row=3;pose.frame=2;break;
     case 'whale':case 'welcome':wave(158);break;
     case 'celebrate':
       if(d.days>=365&&phase<.33)pose.open=0;
@@ -212,11 +212,11 @@ function dressFront(p:Brush,suit?:string){
   for(const x of [161,177,192])line(shade,3,x,174,x-3,193);
   p.ray(176,167,6);
 }
-export function beforeKeeper(c:CanvasRenderingContext2D,d:DailyState,size:number,v:DailyPose,suit?:string){
+export function beforeKeeper(c:CanvasRenderingContext2D,d:DailyState,size:number,v:DailyPose,suit?:string,wearingPersona=false){
   const p=pen(c,size),{line,oval,box,heart,ray}=p,t=v.step,m=d.motion;
   const phase=t/d.length,a=Math.sin(t/202),b=Math.cos(t/370);
   if(v.show<.13)return;
-  if(m==='tea'||m==='badge'&&phase>.44||m==='watch'||m==='paint'||m==='stretch'||m==='hair'||m==='yawn')
+  if(!wearingPersona&&(m==='tea'||m==='badge'&&phase>.44||m==='watch'||m==='paint'||m==='stretch'||m==='hair'||m==='yawn'))
     dressFront(p,suit);
   switch(m){
     case 'stretch':case 'hair':case 'yawn':{
@@ -302,12 +302,25 @@ export function beforeKeeper(c:CanvasRenderingContext2D,d:DailyState,size:number
       heart(261,139+6*b,15);break;
     case 'signal':
       if(v.frame===2){
-        line(ink,8,100,104,68,26);line(gold,4,100,104,68,26);
-        for(let j=0;j<15;j++){
-          const x=71-j*4,y=32+j*.53+Math.sin(j*.29+t/192)*4;
-          box(ink,x-1,y,9,40);if(j>0&&j<14)box(j<7?gold:'#ffe976',x,y+4,8,32);
+        // Signal pennant tied to her raised hand, including the taller passport outfits.
+        const dx=wearingPersona?-8:0,dy=wearingPersona?22:0;
+        line(ink,9,101+dx,104+dy,69,23);line(gold,4,101+dx,104+dy,69,23);
+        oval(ink,69,22,7);oval(gold,69,22,4);box(pearl,66,18,4,4);
+        for(let j=0;j<17;j++){
+          const x=70-j*4,y=31+j*.48+Math.sin((j-6)*.32+t/260)*4;
+          const notch=Math.max(0,j-12)*4;
+          const fill=j<5?'#efa22b':j>12?gold:'#ffe56b';
+          if(notch){
+            box(ink,x,y,7,26-notch);box(ink,x,y+22+notch,7,26-notch);
+            box(fill,x+2,y+4,5,18-notch);box(fill,x+2,y+26+notch,5,18-notch);
+          }else{
+            box(ink,x,y,7,48);box(fill,x+2,y+4,5,40);
+          }
+          if(j<16)box(pearl,x+2,y+4,5,4);
         }
-        box(ink,44,46+4*a,5,12);box(ink,44,61+4*a,5,4);
+        const lift=Math.sin(t/260)*4;
+        line(ink,8,47,46+lift,47,58+lift);oval(ink,47,68+lift,4);
+        ray(26,23+lift,8);
       }
       break;
   }

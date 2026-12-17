@@ -38,3 +38,29 @@ button.wt-watch-home svg,.wt-watch-open svg{color:#92f0d2}
 @media(max-width:510px){button.wt-watch-home{left:9px;top:9px;padding:8px}button.wt-watch-home span,.wt-watch-bar button span{display:none}.wt-watch-bar button{padding:8px 10px}}
 @media(prefers-reduced-motion:reduce){.wt-wake{transition:none}}
 @container (max-width:450px){button.wt-watch-home{left:9px;top:9px;padding:8px}button.wt-watch-home span{display:none}}
+.wt-watch .wt-watch-bar.wt-film{padding-left:15px;gap:11px}
+.wt-film>i{display:block;width:9px;height:9px;background:#ff987c;border-radius:50%;box-shadow:0 0 0 3px #ff987c26}
+.wt-film>div{display:grid;gap:5px}
+.wt-film strong{font:600 12px/1.2 system-ui;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wt-film progress{height:4px;width:100%;appearance:none;background:#638198;border:0;border-radius:2px;overflow:hidden}
+.wt-film progress::-webkit-progress-bar{background:#638198}
+.wt-film progress::-webkit-progress-value{background:#83f0d4}
+.wt-watch .wt-film button{background:#225262}
+.wt-watch .wt-film button:hover{background:#356876}
+.wt-watch output{max-width:90vw;box-sizing:border-box;white-space:normal;text-align:center}
+.wt-watch button:disabled{opacity:.55;cursor:wait}
+@media(max-width:550px){.wt-watch .wt-watch-bar button span{display:none}.wt-watch .wt-watch-bar button{padding:8px 10px}.wt-watch .wt-film strong{font-size:11px}}
+
+/* Keep the submarine's two balances and the local pay estimate on intact lines. */
+.wt-submarine .wt-instrument-assets button:nth-child(-n+2){white-space:nowrap;gap:4px}
+.wt-submarine .wt-instrument-assets .wt-stock-title{display:block;font:10px/1.15 system-ui;text-align:left;color:#a6cec3}
+.wt-submarine .wt-instrument-assets button strong{display:block;font-size:12px;text-align:left}
+.wt-submarine .wt-readouts.wt-paid-shift{grid-template-columns:minmax(0,1fr);font:11px/1.4 system-ui;font-variant-numeric:tabular-nums}
+.wt-submarine .wt-paid-shift dl>div{flex-wrap:wrap;gap:0 4px}
+.wt-submarine .wt-paid-shift dd{margin-left:auto}
+@media(max-width:560px){
+ .wt-submarine .wt-instrument-assets{gap:4px}
+ .wt-submarine .wt-instrument-assets button:nth-child(-n+2){gap:3px}
+ .wt-submarine .wt-instrument-assets button strong{font:bold 11px/1.35 system-ui;font-variant-numeric:tabular-nums}
+ .wt-submarine .wt-readouts.wt-paid-shift{font-size:10px}
+}

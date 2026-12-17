@@ -7,6 +7,8 @@ export interface EconomyView {
   coinsPerHour: number;
   owned: string[];
   equipped: string[];
+  /** First purchases of tank decor by local year, only when the history is complete. */
+  decorByYear?: Record<string,number>;
   asOf: number;
   nextCoinAt: number | null;
 }

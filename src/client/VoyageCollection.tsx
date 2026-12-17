@@ -1,3 +1,5 @@
+import {VoyageLog} from './VoyageLog.tsx';
+import type {ReturnVoyage} from '../return-voyage.ts';
 import {useState} from 'react';
 import {albumStyle, DecorPortrait} from './DecorPortrait.tsx';
 import {fieldGuide} from './field-guide.ts';
@@ -7,9 +9,22 @@ import {species,changeTank,settle,showFish,type SaveHabitat} from './habitat.ts'
 import {DECOR} from '../aquarium.ts';
 
 const names = new Map(DECOR.map(item => [item.id, item.name]));
-interface Props {preferences?:Preferences; onSave?:SaveHabitat; collection: CollectionView; localPreview?: boolean; english?: boolean; onAquarium: () => void}
+interface Props {initialPage?:0|1|2;voyage?:ReturnVoyage; profile?:string;preferences?:Preferences; onSave?:SaveHabitat; collection: CollectionView; localPreview?: boolean; english?: boolean; onAquarium: () => void}
 
-export function VoyageCollection({preferences,onSave,collection, localPreview = false, english = false, onAquarium}: Props) {
+export function VoyageCollection(props:Props){
+  const [page,show]=useState<number>(props.initialPage??0);
+  const en=!!props.english,route=props.voyage;
+  if(!route)return <SpeciesAlbum {...props}/>;
+  return <div className="wt-navbook" style={albumStyle}>
+    <nav aria-label={en?'Voyage pages':'收藏册栏目'}>
+      {(en?['Field guide','Return routes','Rare forms']:['生物图鉴','回游航线','特殊形态']).map((title,i)=>
+        <button type="button" key={i} aria-pressed={i===page} onClick={()=>show(i)}>{title}</button>)}
+    </nav>
+    {page===0?<SpeciesAlbum {...props}/>:<VoyageLog page={page} show={show} en={en} route={route} collection={props.collection} profile={props.profile} still={props.preferences?.aquarium.reducedMotion} displayed={props.preferences?.aquarium.selected} onAquarium={props.onAquarium}/>}
+  </div>;
+}
+
+function SpeciesAlbum({preferences,onSave,collection, localPreview = false, english = false, onAquarium}: Props) {
   const [filter, setFilter] = useState('');
   const [query,setQuery]=useState('');
   const [specimen, setSpecimen] = useState('');

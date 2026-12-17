@@ -50,14 +50,19 @@ function Readouts({starter,economy,badges,profile,english=false,onOpen}:Instrume
   const shift=work ? (work.remaining!==undefined?timeLeft(work.remaining):work.state==='before'?t('未上班','Before shift'):work.state==='finished'?t('已下班','Off duty'):t('休息日','Day off')):'—';
   const balance=economy ? projectedBalance(economy,now.getTime()) : undefined;
   const remainingDays=daysLeftInYear(now);
+  const earning=!!(work&&schedule&&schedule.annual>0&&!schedule.hidePay);
+  const compact=useMemo(()=>new Intl.NumberFormat(english?'en-US':'zh-CN',{notation:'compact',maximumSignificantDigits:3,roundingMode:'trunc'}),[english]);
+  const coinText=balance?.toLocaleString(english?'en-US':'zh-CN')??'—';
+  const shortCoins=balance!==undefined&&balance>=10000;
+  const coinAction=t('打开海洋商店','Open Ocean Shop')+(shortCoins?' · '+coinText+' '+t('金币','coins'):'');
   return <aside className="wt-instrument wt-submarine" aria-label={t('水族馆显示屏','Aquarium instrument')} data-whale-instrument="">
     <div className="wt-pressure-rim" aria-hidden="true"><i/><i/><i/><i/></div>
     <div className="wt-sonar-screen">
-    <div className="wt-instrument-assets"><button type="button" onClick={()=>onOpen('shop')} title={t('打开海洋商店','Open Ocean Shop')}><PixelIcon kind="coin"/><span>{t('金币','Coins')} <strong>{balance?.toLocaleString()??'—'}</strong></span></button>
-      <button type="button" onClick={()=>onOpen('badges')} title={t('打开我的徽章','Open badges')}><PixelIcon kind="badge"/><span>{t('徽章','Badges')} <strong>{badges?.toLocaleString()??'—'}</strong></span></button><ShieldButton english={english} small/><button type="button" className="wt-gear" onClick={()=>onOpen('settings')} aria-label={t('显示屏设置','Instrument settings')} title={t('显示屏设置','Instrument settings')}><PixelIcon kind="gear"/></button></div>
-    <div className="wt-readouts"><span className="wt-sonar-scope" aria-hidden="true"><i/></span><dl>{work&&<div><dt>{t('距离下班','Shift ends in')}</dt><dd title={work?.state==='before'?t('今日尚未上班','Before today’s shift'):undefined}>{shift}</dd></div>}
-      {work&&schedule&&schedule.annual>0&&!schedule.hidePay&&<><div><dt>{t('今天已赚工资','Earned today')}</dt><dd>{work?format.format(work.today):'—'}</dd></div>
-      <div><dt>{t('今年已赚工资','Earned this year')}</dt><dd>{work?format.format(work.year):'—'}</dd></div></>}
+    <div className="wt-instrument-assets"><button type="button" onClick={()=>onOpen('shop')} title={coinAction} aria-label={t('打开海洋商店，金币 ','Open Ocean Shop, coins ')+coinText}><PixelIcon kind="coin"/><span><span className="wt-stock-title">{t('金币','Coins')} </span><strong>{shortCoins?compact.format(balance):coinText}</strong></span></button>
+      <button type="button" onClick={()=>onOpen('badges')} title={t('打开我的徽章','Open badges')} aria-label={t('打开我的徽章','Open badges')+' ('+(badges??'—')+')'}><PixelIcon kind="badge"/><span><span className="wt-stock-title">{t('徽章','Badges')} </span><strong>{badges?.toLocaleString()??'—'}</strong></span></button><ShieldButton english={english} small/><button type="button" className="wt-gear" onClick={()=>onOpen('settings')} aria-label={t('显示屏设置','Instrument settings')} title={t('显示屏设置','Instrument settings')}><PixelIcon kind="gear"/></button></div>
+    <div className={earning?'wt-readouts wt-paid-shift':'wt-readouts'}>{!earning&&<span className="wt-sonar-scope" aria-hidden="true"><i/></span>}<dl>{work&&<div><dt>{t('距离下班','Shift ends in')}</dt><dd title={work?.state==='before'?t('今日尚未上班','Before today’s shift'):undefined}>{shift}</dd></div>}
+      {earning&&<><div><dt>{t('今天已赚工资','Earned today')}</dt><dd>{work?format.format(work.today):'—'}</dd></div>
+      <div><dt>{t('今年已赚工资','Year to date')}</dt><dd>{work?format.format(work.year):'—'}</dd></div></>}
       <div title={t('按本地日期计算，不含今天','Calendar days after today, in local time')}><dt>{t('距本年结束','Year ends in')}</dt><dd>{remainingDays}{t(' 天',remainingDays===1?' day':' days')}</dd></div></dl></div>
     {showStarter?<div className="wt-first-beacon">
       <button type="button" onClick={()=>onOpen('badges')}>{t('小蓝鲸和小丑鱼等你安家','Meet your first fish')}　›</button>

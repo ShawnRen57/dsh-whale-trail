@@ -1,11 +1,11 @@
 import {setDaily,cueDaily} from '../src/panorama/companion.ts';
-import {drawPort} from '../src/pixel/port-art.ts';
 import {portLabel,type PortSignal} from '../src/port.ts';
 import {motions,dailyDefault} from '../src/daily.ts';
-import {pixelCompanionPainter,pixelCompanionSheet,pixelKittenSheet} from '../src/pixel/companion-art.ts';
+import {pixelCompanionPainter,pixelCompanionSheet,pixelKittenSheet,pixelPersonaSheet} from '../src/pixel/companion-art.ts';
 import {createCompanion,advanceCompanion,reactCompanion,sendCompanion} from '../src/panorama/companion.ts';
 import {visitKeeper,leaveArms} from '../src/panorama/kitten.ts';
 import type {Accessory} from '../src/partner.ts';
+import {isPersonaOutfit} from '../src/partner-catalog.ts';
 
 const element=<T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
 const keeper=element<HTMLButtonElement>('keeper'), cat=element<HTMLCanvasElement>('cat');
@@ -18,28 +18,23 @@ function record(kind:string){
   if(already.has(kind)||hidden)return;
   already.add(kind);post('life',kind);
 }
-const sprite=new Image(),kitten=new Image();
-const paint=pixelCompanionPainter(keeper,()=>sprite,()=>kitten);
+const sprite=new Image(),kitten=new Image(),persona=new Image();
+const paint=pixelCompanionPainter(keeper,()=>sprite,()=>kitten,()=>persona.naturalWidth?persona:undefined);
 let outfit:Accessory|undefined;
 let hidden=false,reduced=false,english=false,ready=false,pass=false;
 let lastHit='',raf=0,previous=0,expiry=0,started=0;
 const s=createCompanion(innerWidth,innerHeight*2,Date.now()>>>0,true),k=s.kitten!;
 setDaily(s,dailyDefault);
-const signalBox=element('signal'),portCanvas=element<HTMLCanvasElement>('port');
-const portBrush=portCanvas.getContext('2d');
-let signal:PortSignal|undefined,nextSignal=0;
-function displaySignal(){
-  if(!signal||!portBrush||hidden||!bubble.hidden){signalBox.hidden=true;return;}
-  if(signalBox.hidden||performance.now()>nextSignal){
-    signalBox.hidden=false;
-    element('status').textContent=portLabel(signal,english);
-    drawPort(portBrush,signal,Date.now(),true,reduced);
-    nextSignal=performance.now()+(signal.state==='idle'?1200:100);
-  }
-}
+let signal:PortSignal|undefined;
 const media=matchMedia('(prefers-reduced-motion: reduce)');
 let preferStill=false;
 const text=(zh:string,en:string)=>english?en:zh;
+function describeKeeper(){
+  const name=text('鲸鱼娘','Whale companion');
+  const status=signal&&!hidden?portLabel(signal,english):'';
+  keeper.title=status;
+  keeper.setAttribute('aria-label',status?name+' · '+status:name);
+}
 const alerts:Record<string,[string,string]>={
   test:['听得到吗？这是一条试提醒。','Your reminders are ready.'],
   focus:['专注时间到，歇一会儿吧。','Time for a short break.'],
@@ -49,17 +44,24 @@ const alerts:Record<string,[string,string]>={
 };
 const hello=[['今天也一起出航吧！','Ready to set sail?'],['我在，慢慢来。','I’m here. Take your time.'],['小家伙又想玩了。','Someone wants to play.']];
 let line=0;
-function talk(label:string,notice=false){
-  signalBox.hidden=true;words.textContent=label;buttons.hidden=!notice||pass;bubble.hidden=false;
+let reminder:string|undefined;
+function dismiss(){
+  clearTimeout(expiry);reminder=undefined;bubble.hidden=true;hits();
+}
+function talk(label:string,notice?:string){
+  // A greeting or a tap on the kitten must not displace an actionable reminder.
+  if(!notice&&reminder)return;
+  reminder=notice;
+  words.textContent=label;buttons.hidden=!notice||pass;bubble.hidden=false;
   element('later').textContent=text('5 分钟后','In 5 min');
   element('mute').textContent=text('今日静音','Mute today');
   element('dismiss').textContent=text('知道了','Got it');
   clearTimeout(expiry);
-  expiry=window.setTimeout(()=>{bubble.hidden=true;hits();displaySignal();},notice?9400:2900);
+  expiry=window.setTimeout(dismiss,notice?9400:2900);
   hits();
 }
 for(const [id,kind] of [['later','snooze'],['mute','mute'],['dismiss','']]){
-  element(id).onclick=()=>{if(kind)post('command',kind);bubble.hidden=true;hits();displaySignal();};
+  element(id).onclick=()=>{if(kind)post('command',kind);dismiss();};
 }
 function act(kind:string){
   cueDaily(s,undefined);
@@ -104,7 +106,8 @@ function silhouette(canvas:HTMLCanvasElement,key:string,rows:number){
 }
 function hits(){
   if(!native||!ready||hidden||pass)return;
-  const rects=[...silhouette(figure,[outfit,keeper.dataset.keeperPose,keeper.dataset.frame,s.facing,k.side,s.daily?.motion,s.daily?.coat,s.daily?.collar].join(':'),20),
+  const rects=[...silhouette(figure,[outfit,keeper.dataset.keeperPose,keeper.dataset.frame,s.facing,k.side,s.daily?.motion,s.daily?.coat,s.daily?.collar,
+    signal?.state,keeper.dataset.signalSide,Math.min(3,signal?.count??0)].join(':'),20),
     ...silhouette(cat,'cat:'+outfit+k.phase+k.facing+cat.dataset.kittenPose+cat.dataset.frame+s.daily?.motion+s.daily?.toy,8)];
   if(!bubble.hidden&&!buttons.hidden){const r=bubble.getBoundingClientRect();rects.push([r.left,r.top,r.width,r.height]);}
   const key=JSON.stringify(rects);
@@ -113,10 +116,9 @@ function hits(){
 function draw(dt:number){
   if(!ready||hidden)return;
   if(signal?.state==='approval'&&s.daily?.motion!=='signal')cueDaily(s,'signal');
-  displaySignal();
   advanceCompanion(s,dt,innerWidth,innerHeight*1.94,reduced);
   s.footY=innerHeight-9;
-  paint(s,outfit);
+  paint(s,outfit,undefined,signal,reduced);
   if(['held','play','follow'].includes(k.phase))record(k.phase);
   bubble.style.setProperty('--pointer',Math.min(innerWidth*.79,Math.max(innerWidth*.21,s.x))-innerWidth/2+'px');
   hits();
@@ -130,7 +132,13 @@ function frame(now:number){
 }
 function sync(){
   cancelAnimationFrame(raf);lastHit='';previous=performance.now();
-  reduced=preferStill||media.matches;draw(0);
+  reduced=preferStill||media.matches;
+  // In still mode the introductory wave would otherwise hide a keeper's
+  // signature prop forever. Explicit wave and cuddle commands still work.
+  if(reduced&&outfit&&isPersonaOutfit(outfit)&&!s.daily?.motion){
+    s.action='idle';s.actionMs=0;s.targetX=s.x;s.vx=0;
+  }
+  draw(0);
   if(ready&&!hidden&&!reduced)raf=requestAnimationFrame(frame);
 }
 window.addEventListener('resize',sync);media.addEventListener('change',sync);
@@ -140,24 +148,28 @@ window.addEventListener('resize',sync);media.addEventListener('change',sync);
     if(hidden&&!p.hidden&&s.daily&&s.daily.days>=7)cueDaily(s,'welcome');
     english=!!p.english;pass=!!p.passthrough;hidden=!!p.hidden;
     preferStill=!!p.reduced;outfit=p.outfit==='base'?undefined:p.outfit;
-    if(hidden)bubble.hidden=true;
-    sync();
+    if(hidden)dismiss();
+    else if(reminder)buttons.hidden=pass;
+    describeKeeper();sync();
   }else if(p.type==='daily'&&motions.includes(p.kind)&&ready&&!hidden){
     cueDaily(s,p.kind);draw(0);
   }else if(p.type==='port'){
-    signal=p.port??undefined;nextSignal=0;
+    if(reminder==='approval'&&signal?.state==='approval'&&p.port&&p.port.state!=='approval')dismiss();
+    signal=p.port??undefined;
+    describeKeeper();
     if(signal?.state!=='approval'&&s.daily?.motion==='signal')cueDaily(s,undefined);
     draw(0);
   }else if(p.type==='act'&&ready&&!hidden)act(p.kind);
   else if(p.type==='notice'&&alerts[p.kind]&&ready&&!hidden){
-    if(p.kind!=='approval'||!signal)reactCompanion(s);talk(text(...alerts[p.kind]),p.kind!=='test');draw(0);
+    if(p.kind!=='approval'||!signal)reactCompanion(s);
+    talk(text(...alerts[p.kind]),p.kind==='test'?undefined:p.kind);draw(0);
   }
 };
-sprite.src=pixelCompanionSheet;kitten.src=pixelKittenSheet;
-Promise.all([sprite.decode(),kitten.decode()]).then(()=>{
+sprite.src=pixelCompanionSheet;kitten.src=pixelKittenSheet;persona.src=pixelPersonaSheet;
+Promise.all([sprite.decode(),kitten.decode(),persona.decode().catch(()=>undefined)]).then(()=>{
   s.x=s.targetX=innerWidth*.63;k.x=.41;
   s.action='react';s.actionMs=290;
   ready=true;sync();post('ready');
   // Let the native host finish showing the panel before the first local observation.
-  if(!started){started=1;setTimeout(()=>talk(text('我和小猫来啦。','We’re here!')),280);}
+  if(!started){started=1;window.setTimeout(()=>{if(!hidden)talk(text('我和小猫来啦。','We’re here!'));},280);}
 });

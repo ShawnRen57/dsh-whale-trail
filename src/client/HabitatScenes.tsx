@@ -1,3 +1,4 @@
+import type {WeatherMode} from '../pixel/weather.ts';
 import {useState} from 'react';
 import {SHOP_ITEMS} from '../shop-catalog.ts';
 import {type Settings, saveScene,loadScene,sceneMatches} from './habitat.ts';
@@ -7,7 +8,8 @@ import {artUrl} from './art-url.ts';
 
 const backgrounds=SHOP_ITEMS.filter(item=>item.slot==='waters');
 
-export function HabitatScenes({tank,equipped,english,save}:{
+export function HabitatScenes({tank,equipped,english,save,weather,onWeather}:{
+  weather?:WeatherMode;onWeather?:(sky:WeatherMode)=>void;
   tank:Settings; equipped:readonly string[]; english:boolean;
   save:(patch:Partial<Settings>,equipped?:string[])=>Promise<boolean>;
 }) {
@@ -19,19 +21,19 @@ export function HabitatScenes({tank,equipped,english,save}:{
   const scenes=tank.presets??[];
   const limit=5;
   const duplicate=scenes.some(s=>s.name===name.trim());
-  async function commit(changes:Partial<Settings>,message:string,items?:string[]) {
+  async function commit(changes:Partial<Settings>,message:string,items?:string[],sky?:WeatherMode) {
     if(busy)return;
     setBusy(true);setNotice('');
     const ok=await save(changes,items);
-    if(ok){setNotice(message);setAction(undefined);setName('');}
+    if(ok){if(sky)onWeather?.(sky);setNotice(message);setAction(undefined);setName('');}
     setBusy(false);
   }
   return <div className="wt-scenes" style={shopSheetStyle}>
-    <p>{t('保存鱼群、陈设、光照和动效。切换布景不影响安家与产币。','Save fish, furnishings, light and movement. Changing scenes preserves residents and income.')}</p>
+    <p>{t('保存鱼群、陈设位置、光照、天气和动效。切换布景不影响安家与产币。','Save fish, placement, light, weather and movement. Changing scenes preserves residents and income.')}</p>
     <form onSubmit={event=>{
       event.preventDefault();
       if(!name.trim()||duplicate||scenes.length>=limit)return;
-      const scene=saveScene(tank,equipped,name,'scene-'+Date.now().toString(36));
+      const scene=saveScene(tank,equipped,name,'scene-'+Date.now().toString(36),weather);
       void commit({presets:[...scenes,scene]},t('已存为「','Saved “')+scene.name+t('」','”'));
     }}>
       <input type="text" maxLength={32} value={name} aria-label={t('布景名称','Scene name')} disabled={scenes.length>=limit||busy}
@@ -44,7 +46,7 @@ export function HabitatScenes({tank,equipped,english,save}:{
     {scenes.map(scene=>{
       const backdrop=backgrounds.find(b=>scene.equipped.includes(b.id));
       const isActive=action?.id===scene.id;
-      const matches=sceneMatches(tank,equipped,scene);
+      const matches=sceneMatches(tank,equipped,scene,weather);
       return <div key={scene.id} className="wt-scene">
         <div className="wt-scene-thumb">{backdrop?<ShopPortrait id={backdrop.id}/>:<img alt="" src={artUrl(waterPoster([]))}/>}</div>
         <div><strong>{scene.name}</strong><small>
@@ -54,12 +56,12 @@ export function HabitatScenes({tank,equipped,english,save}:{
           {isActive?<><button type="button" disabled={busy} onClick={()=>setAction(undefined)}>{t('取消','Cancel')}</button>
             <button type="button" disabled={busy} onClick={()=>void (action.type==='delete'?
               commit({presets:scenes.filter(s=>s!==scene)},t('布景已删除','Scene deleted')):
-              commit({presets:scenes.map(s=>s===scene?saveScene(tank,equipped,s.name,s.id):s)},t('布景已更新','Scene updated')))}>
+              commit({presets:scenes.map(s=>s===scene?saveScene(tank,equipped,s.name,s.id,weather):s)},t('布景已更新','Scene updated')))}>
               {action.type==='delete'?t('确认删除','Delete scene'):t('用当前布景覆盖','Overwrite with current')}
             </button></>:<>
             <button type="button" disabled={busy} onClick={()=>setAction({id:scene.id,type:'delete'})}>{t('删除','Delete')}</button>
             <button type="button" disabled={busy} onClick={()=>setAction({id:scene.id,type:'replace'})}>{t('更新','Update')}</button>
-            <button type="button" disabled={busy||matches} className="wt-sea-action" onClick={()=>void commit(loadScene(tank,scene),t('已切换到「','Switched to “')+scene.name+t('」','”'),scene.equipped)}>{matches?t('当前','Current'):t('切换','Apply')}</button>
+            <button type="button" disabled={busy||matches} className="wt-sea-action" onClick={()=>void commit(loadScene(tank,scene),t('已切换到「','Switched to “')+scene.name+t('」','”'),scene.equipped,scene.weather)}>{matches?t('当前','Current'):t('切换','Apply')}</button>
           </>}
         </div>
       </div>;

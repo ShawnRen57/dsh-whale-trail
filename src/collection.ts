@@ -1,17 +1,18 @@
 /** Display preferences never provide evidence for chapters or badges. */
 import {z} from 'zod';
+import {placements,weatherMode,type Layout} from './placements.ts';
 import {additionalRewards} from './marine-fish.ts';
 const timeOfDay = z.enum(['auto','dawn','day','dusk','night']);
 export type TimeOfDay = z.infer<typeof timeOfDay>;
 export interface AquariumPreset {
   id:string; name:string; selected:string[]; equipped:string[];
-  density:number; speed:number; reducedMotion:boolean; timeOfDay?:TimeOfDay;
+  density:number; speed:number; reducedMotion:boolean; timeOfDay?:TimeOfDay; layout?:Layout; weather?:z.infer<typeof weatherMode>;
 }
 export interface Preferences {
   aquarium:{
     enabled:boolean; visibilityChosen?:boolean; selected:string[]; settled?:string[];
     density:number; speed:number; color:string; reducedMotion:boolean;
-    timeOfDay?:TimeOfDay; presets?:AquariumPreset[];
+    timeOfDay?:TimeOfDay; presets?:AquariumPreset[]; layout?:Layout;
   };
 }
 /** Before v3.1, display and income used one list. Never infer ownership from presets. */
@@ -50,10 +51,10 @@ export const COLLECTION_SIZE = CHAPTERS.reduce((total, c) => total + c.rewards.l
 const speciesIds = z.array(z.string().max(100)).max(COLLECTION_SIZE);
 const composition = {
   selected:speciesIds, density:z.number().int().min(1).max(100), speed:z.number().min(0.1).max(3),
-  reducedMotion:z.boolean(), timeOfDay:timeOfDay.optional(),
+  reducedMotion:z.boolean(), timeOfDay:timeOfDay.optional(),layout:placements.optional(),
 };
 const presetSchema = z.strictObject({
-  ...composition, id:z.string().min(1).max(80), name:z.string().trim().min(1).max(32),
+  ...composition, weather:weatherMode.optional(), id:z.string().min(1).max(80), name:z.string().trim().min(1).max(32),
   equipped:z.array(z.string().min(1).max(100)).max(100)
 });
 export const preferencesSchema=z.strictObject({aquarium:z.strictObject({

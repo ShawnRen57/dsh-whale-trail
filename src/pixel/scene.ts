@@ -1,3 +1,4 @@
+import {drawHorizon} from './horizons.ts';
 import type {Vivarium} from '../vivarium/scene.ts';
 import {createResidents, getResidentAspect} from './residents.ts';
 import {createScenery} from './scenery.ts';
@@ -25,7 +26,7 @@ export function createPixelTank(canvas: HTMLCanvasElement, selected: readonly st
   const encounters=createEncounters(motion.residents,selected,equipped,options);
   const {camera}=encounters;
   const weather=createWeather(doc,options,encounters.residents,motion.projectedWidth);
-  const scenery = createScenery(doc,equipped,options.lighting);
+  const scenery = createScenery(doc,equipped,options.lighting,options);
   // Reorder only the paint list. The simulation keeps stable neighbours across frames.
   const paint=encounters.residents.slice();
   let residents: ReturnType<typeof createResidents> | undefined;
@@ -66,7 +67,7 @@ export function createPixelTank(canvas: HTMLCanvasElement, selected: readonly st
       }
     }
     ctx!.globalAlpha=.56+.44*p.z;
-    residents!.draw(ctx!,p.kind,x,y-lift+height*(1-p.exposed),width,p.phase,p.facing,p.tilt + (current?.bank??0) - p.facing*liftFromBubbles*.045, camera.scale>1);
+    residents!.draw(ctx!,p.kind,x,y-lift+height*(1-p.exposed),width,p.phase,p.facing,p.tilt + (current?.bank??0) - p.facing*liftFromBubbles*.045, camera.scale>1,options.rarities?.has(p.kind)?motion.time:undefined);
     ctx!.restore();
   }
   function drawFood() {
@@ -125,6 +126,7 @@ export function createPixelTank(canvas: HTMLCanvasElement, selected: readonly st
       scenery.back(ctx, w, h, motion.time,light);
       if(canvas.dataset.tankLight!==scenery.light.period)canvas.dataset.tankLight=scenery.light.period;
       weather.back(ctx,w,h,scenery.light.period);
+      if(options.abyss)drawHorizon(ctx,w,h,motion.time,options.abyss,light);
       if(options.newYear&&weather.kind!=='whales'&&weather.kind!=='aurora'){
         ctx.save();passingPod(ctx,w,h*.93,motion.time,.87,light?2:3);ctx.restore();
       }

@@ -63,7 +63,7 @@ export function WorkSettings({profile,english=false}:{profile:string;english?:bo
     <VisibilitySwitch label={t('显示潜水艇电子屏','Show submarine display')} checked={visible} onChange={setVisible}
       help={t('在新对话页右上角查看金币、徽章和距本年结束的天数。','Show coins, badges and days left in the year in the upper-right corner of new conversations.')}/>
     <VisibilitySwitch label={t('会议模式','Meeting mode')} checked={false} onChange={setMeeting}
-      help={t('隐藏鲸迹统计、薪资与港口信号，暂时收起桌面伙伴。退出会议模式后恢复。','Hide Whale Trail activity, pay and port signals. Tuck away desktop companions until the meeting ends.')}/>
+      help={t('隐藏鲸迹统计、薪资与任务信号，暂时收起桌面伙伴。退出会议模式后恢复。','Hide Whale Trail activity, pay and port signals. Tuck away desktop companions until the meeting ends.')}/>
     <PlaybackOptions profile={profile} english={english}/>
     {displayError&&<p className="wt-warning" role="alert">{t('开关未保存，请检查本机存储后重试。','Could not save this setting. Check local storage and try again.')}</p>}
     <div className="wt-tab-intro"><h2>{t('排班与薪资','Schedule and pay')}</h2>

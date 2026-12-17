@@ -1,3 +1,4 @@
+import {formPose,paintForm} from './rare-art.ts';
 import {spriteSource} from '../client/sheets.ts';
 import {finishSheet,reefInk} from './inks.ts';
 import {ALBUM_KINDS} from './art/album-index.ts';
@@ -188,8 +189,14 @@ export function createResidents(doc: Document, selected: readonly ResidentKind[]
 
   return {
     prepare,
-    draw(ctx: CanvasRenderingContext2D, kind: ResidentKind, x: number, y: number, width: number, phase: number, facing: number, tilt: number, reducedGrid = false) {
+    draw(ctx: CanvasRenderingContext2D, kind: ResidentKind, x: number, y: number, width: number, phase: number, facing: number, tilt: number, reducedGrid = false, rarityTime?:number) {
       if (disposed || width <= 0 || !Number.isFinite(width + phase + x + y + facing + tilt)) return;
+      if(rarityTime!==undefined){
+        const [lift,pitch,beat]=formPose(exhibit(kind),rarityTime,phase);
+        y+=width*lift;
+        tilt+=pitch*facing;
+        phase+=beat;
+      }
       const [start, count, angles, sideWidth] = clips[exhibit(kind)];
       const yaw = Math.asin(Math.min(1, Math.abs(facing))) * 2 / Math.PI * (angles - 1);
       const angle = Math.round(yaw);
@@ -230,6 +237,11 @@ export function createResidents(doc: Document, selected: readonly ResidentKind[]
       // remains nearest-neighbour, so the enlarged blocks do not blur at the edges.
       ctx.imageSmoothingEnabled = reducedGrid;
       ctx.drawImage(image, sx, sy, w, h, ox, oy, w, h);
+      if(rarityTime!==undefined&&Math.abs(facing)>.38){
+        ctx.globalAlpha*=Math.min(1,(Math.abs(facing)-.38)*2.35);
+        ctx.scale(sideWidth/184,sideWidth/184);
+        paintForm(ctx,exhibit(kind),rarityTime,phase,ox*184/sideWidth,oy*184/sideWidth,w*184/sideWidth,h*184/sideWidth);
+      }
       ctx.restore();
     },
     dispose() {

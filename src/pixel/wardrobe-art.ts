@@ -5,7 +5,7 @@
  */
 import {tailor,headwear,charm,fieldGear,occlusion} from './wardrobe-tailoring.ts';
 
-export const suitIds=['rain','winter','star','researcher','captain','coffee','beach','polar','astro','spring','surf','pearl','sakura'] as const;
+export const suitIds=['rain','winter','star','researcher','captain','coffee','beach','polar','astro','spring','surf','pearl','sakura','navigator'] as const;
 export type Suit=typeof suitIds[number];
 const idSet=new Set<string>(suitIds);
 export function isSuit(value:string|undefined):value is Suit {

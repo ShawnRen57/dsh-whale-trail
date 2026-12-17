@@ -11,7 +11,8 @@ import type {FestivalKind} from '../pixel/festivals.ts';
 import {skies,festivals} from './seasons.ts';
 import {usePartner} from './partner-store.ts';
 import {PlaybackOptions} from './PlaybackOptions.tsx';
-import {oceanPhoto} from './ocean-photo.ts';
+import {oceanPhoto,oceanMovie} from './ocean-photo.ts';
+import {recordingAvailable} from './ocean-capture.ts';
 
 interface Pane {
   profile?:string;
@@ -31,6 +32,7 @@ function Sky({english,value,select}:{english?:boolean;value:WeatherMode;select:(
 const marks={
   watch:'M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5M7 12c3-5 7-5 10 0-3 5-7 5-10 0ZM12 12h.1',
   close:'M5 5l14 14M5 19 19 5',pause:'M8 5v14M16 5v14',play:'M6 4v16l13-8Z',
+  film:'M3 6h12v12H3ZM15 10l6-4v12l-6-4M8 9h2m-2 6h2',
   photo:'M3 7h4l2-3h6l2 3h4v13H3ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
   wave:'M3 8q2-3 6 0t6 0 6 0M3 13q2-3 6 0t6 0 6 0M3 18q2-3 6 0t6 0 6 0',
   tune:'M4 6h8m4 0h4M4 12h3m4 0h9M4 18h9m4 0h3M12 4v4m-5 2v4m6 2v4'
@@ -80,27 +82,61 @@ function Watching({tank,equipped,profile,data,timezone,revisit,english:en,onClos
   const [options,setOptions]=useState(false);
   const [hud,show]=useState(true);
   const [notice,announce]=useState('');
+  const recording=useRef<AbortController>();
+  const [clip,setClip]=useState<number>();
+  const [saving,setSaving]=useState(false);
+  const [supported]=useState(recordingAvailable);
+  useEffect(()=>()=>{recording.current?.abort();recording.current=undefined;},[]);
+  const filming=clip!==undefined;
   const [pulse,touch]=useState(0);
   const t=(zh:string,english:string)=>en?english:zh;
-  useModalLayer(panel,true,onClose);
+  useModalLayer(panel,true,()=>{
+    if(recording.current)recording.current.abort();
+    else if(options)setOptions(false);
+    else onClose();
+  });
   const lastShown=useRef(0);
   const wake=()=>{
     const now=Date.now();
     if(now-lastShown.current>400||!hud){lastShown.current=now;show(true);touch(x=>x+1);}
   };
   useEffect(()=>{
-    if(options||notice||held)return;
+    if(options||notice||held||filming)return;
     const id=window.setTimeout(()=>show(false),3450);
     return ()=>window.clearTimeout(id);
-  },[pulse,options,notice,held]);
+  },[pulse,options,notice,held,filming]);
   useEffect(()=>{
     if(!notice)return;
     const timer=window.setTimeout(()=>announce(''),2400);
     return ()=>window.clearTimeout(timer);
   },[notice]);
   async function photo(){
-    try{await oceanPhoto(stage.current!);announce(t('已生成水族馆 PNG','Aquarium PNG ready'));}
+    setSaving(true);
+    try{await oceanPhoto(stage.current!);announce(t('已生成高清壁纸 · PNG','HD wallpaper ready · PNG'));}
     catch{announce(t('画面准备中，请稍后再试','Please wait for the water to load'));}
+    finally{setSaving(false);}
+  }
+  async function film(){
+    if(!stage.current||recording.current)return;
+    if(!supported){announce(t('当前环境无法录制，可保存高清壁纸。','Recording unavailable. Save an HD wallpaper instead.'));return;}
+    if(held){announce(t('请先继续播放。','Resume playback first.'));return;}
+    if((scene??tank).reducedMotion||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+      announce(t('已开启减少动态，可保存高清壁纸。','Motion is reduced. Save an HD wallpaper instead.'));return;
+    }
+    const controller=new AbortController();
+    recording.current=controller;
+    setOptions(false);announce('');setClip(0);show(true);
+    try{
+      await oceanMovie(stage.current,{seconds:12,signal:controller.signal,onProgress:setClip});
+      if(!controller.signal.aborted)announce(t('已生成 12 秒纯水景短片','12-second aquarium film ready'));
+    }catch{
+      if(!controller.signal.aborted)announce(t('录制中断，请保持窗口可见或改存壁纸。','Recording interrupted. Keep the viewer visible or save a wallpaper.'));
+    }finally{
+      if(recording.current===controller){
+        if(controller.signal.aborted)announce(t('已取消录制','Recording cancelled'));
+        recording.current=undefined;setClip(undefined);
+      }
+    }
   }
   const lighting:Record<TimeOfDay,string>={auto:t('跟随时间','Automatic'),dawn:t('晨曦','Dawn'),day:t('白昼','Day'),dusk:t('黄昏','Dusk'),night:t('夜晚','Night')};
   const exit=t('退出观赏','Exit viewer');
@@ -108,9 +144,10 @@ function Watching({tank,equipped,profile,data,timezone,revisit,english:en,onClos
   const effect=festival==='today'?today:festival==='none'?undefined:festival;
   const pause=held?t('继续播放','Resume'):t('暂停画面','Pause');
   const snap=t('保存高清图片','Save PNG');
+  const movie=t('录制 12 秒纯水景短片','Record a 12-second water-only video');
   const label=t('调整布景','Scene options');
   return <div className="wt-overlay wt-watch" role="dialog" aria-label={t('沉浸观赏','View aquarium')} aria-modal="true" ref={panel}
-    data-quiet={hud||options||held?'false':'true'} onPointerMove={wake} onPointerDown={wake} onKeyDown={wake}
+    data-quiet={hud||options||held||filming||!!notice?'false':'true'} onPointerMove={wake} onPointerDown={wake} onKeyDown={wake}
     onFocusCapture={wake}>
     <div className="wt-aquarium-stage wt-watch-water" ref={stage}>
       <Aquarium variant="pixel" mode="preview" preferences={{...current,timeOfDay:light,enabled:true,color:tank.color}}
@@ -126,7 +163,7 @@ function Watching({tank,equipped,profile,data,timezone,revisit,english:en,onClos
       {options&&<div className="wt-watch-options">
         <h2>{label}<button type="button" onClick={()=>setOptions(false)} aria-label={t('收起面板','Close options')}><Icon kind="close"/></button></h2>
         <label>{t('布景','Scene')}<select value={preset} onChange={e=>{
-          const next=tank.presets?.find(p=>p.id===e.target.value);setPreset(e.target.value);setLight((next??tank).timeOfDay??'auto');
+          const next=tank.presets?.find(p=>p.id===e.target.value);setPreset(e.target.value);setLight((next??tank).timeOfDay??'auto');if(next?.weather)setWeather(next.weather);else setWeather(settings.weather);
         }}><option value="">{t('我的鱼缸','My aquarium')}</option>
           {tank.presets?.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
         </select></label>
@@ -141,12 +178,20 @@ function Watching({tank,equipped,profile,data,timezone,revisit,english:en,onClos
         </select></label>
         <p>{t('仅本次观赏生效，不改变鱼缸和收藏。','Temporary preview. Your aquarium and journal stay unchanged.')}</p>
       </div>}
-      <div className="wt-watch-bar">
+      {filming?<div className="wt-watch-bar wt-film">
+        <i aria-hidden="true"/>
+        <div>
+          <strong>{t('纯水景短片','Water only')} · {Math.floor(clip*12)} / 12 s</strong>
+          <progress aria-label={t('录制进度','Recording progress')} value={clip} max={1}/>
+        </div>
+        <button type="button" autoFocus onClick={()=>recording.current?.abort()}>{t('取消录制','Cancel recording')}</button>
+      </div>:<div className="wt-watch-bar">
         <button type="button" title={label} aria-label={label} aria-expanded={options} onClick={()=>setOptions(!options)}><Icon kind="tune"/><span>{t('布景','Scene')}</span></button>
         <button type="button" title={t('隐藏地面和伙伴','Hide the gallery floor and companions')} disabled={active} aria-pressed={pure||active} onClick={()=>setPure(!pure)}><Icon kind="wave"/>{t('纯水景','Water only')}</button>
         <button type="button" title={pause} aria-label={pause} aria-pressed={held} onClick={()=>setHeld(!held)}><Icon kind={held?'play':'pause'}/></button>
-        <button type="button" title={snap} aria-label={snap} onClick={photo}><Icon kind="photo"/><span>{t('拍照','Save')}</span></button>
-      </div>
+        <button type="button" title={snap} aria-label={snap} disabled={saving} onClick={photo}><Icon kind="photo"/><span>{t('壁纸','PNG')}</span></button>
+        <button type="button" title={movie} aria-label={movie} disabled={saving} onClick={film}><Icon kind="film"/><span>{t('短片','Clip')}</span></button>
+      </div>}
     </div>
   </div>;
 }
