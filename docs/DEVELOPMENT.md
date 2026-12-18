@@ -25,7 +25,7 @@ Host 构建为 ESM，Client 为宿主支持的 lazy-CJS factory；Client 的外�
 
 已安装列表从 `locale/*.json` 的 `meta.title`、`meta.description` 和 `package.json` 的 `icon` 取值。保留英文入口和资源导出。小图标的源文件为 `assets/whale-trail-icon.svg`，用 `sharp` 渲染成透明的 256 × 256 `icon.png`，与市场图标共用。运行 `node --test tests/plugin-card.test.mjs` 可用宿主 SDK 验证这些资源。
 
-发布时从公共包创建 `install/vX.Y.Z` 快照，用 `node scripts/market-index.mjs <安装提交的完整 SHA>` 生成 `market` 分支根目录的 `index.json`，提交前核对安装版本和时间。该索引由鲸迹独立维护，使用 Git 固定提交。Awesome DSH Plugin 的「发现」索引另行读取 npm 的版本、仓库和发布时间。
+从公共安装包创建 `install/vX.Y.Z` 快照，GitHub Release 和 npm 发布同一个 .tgz 文件。用干净的 DSH 档案验证 npm 安装成功后，运行 `node scripts/market-index.mjs <安装提交的完整 SHA> <公共安装包.tgz>`。脚本核对 npm 版本、仓库和 SHA-512，使用注册表的发布时间生成索引。省略安装包参数可生成使用 Git 固定提交的备用索引。将输出保存到 `market` 分支的 `index.json`，再从公开链接验证安装。Awesome DSH Plugin 的「发现」索引独立探测 npm，需要等待上游构建和缓存刷新。
 
 图像工具使用开发依赖 `sharp`。`node scripts/materials.mjs` 从原始 PNG 生成 WebP、256px PNG 和物料总览。
 

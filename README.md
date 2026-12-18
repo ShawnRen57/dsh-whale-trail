@@ -24,13 +24,21 @@
 
 ## 先把海装进 Harness
 
+升级前建议在「我的徽章」底部导出一份备份。首次用命令行安装，请先打开一次 Harness，完成桌面档案初始化，然后完全退出应用。
+
 **从插件市场安装**　在「插件 → 发现 → 索引源」添加下方的鲸迹索引，选中该来源，搜索 `dsh-whale-trail` 或「鲸迹」，点击安装。已有其他索引的用户可以保留原配置。
 
 ```text
 https://raw.githubusercontent.com/ShawnRen57/dsh-whale-trail/market/index.json
 ```
 
-**从 GitHub 安装**　下载 [dsh-whale-trail-4.0.1.tgz](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v4.0.1/dsh-whale-trail-4.0.1.tgz)，放在「下载」文件夹，不用解压。升级前建议在原版「我的徽章」底部导出一份备份。请先打开一次 Harness 桌面应用，完成桌面档案初始化，然后完全退出应用。首次安装和升级使用同一条命令。
+**从 npm 安装**　已配置 DSH 命令行的桌面用户，退出 Harness 后可以直接安装或升级 [鲸迹](https://www.npmjs.com/package/dsh-whale-trail)。安装后重新打开 Harness，在「插件 → 已安装」中启用「鲸迹 · Whale Trail」。
+
+```sh
+dsh plugin --profile desktop add dsh-whale-trail@4.0.1 --ignore-scripts
+```
+
+**从 GitHub 安装**　下载 [dsh-whale-trail-4.0.1.tgz](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v4.0.1/dsh-whale-trail-4.0.1.tgz)，放在「下载」文件夹，不用解压。首次安装和升级使用同一条命令。
 
 ```sh
 dsh plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-4.0.1.tgz" --ignore-scripts
