@@ -57,11 +57,9 @@
       "versions": [
         {
           "version": "4.0.1",
-          "publishTimestamp": 1797559192,
+          "publishTimestamp": 1797559559,
           "source": {
-            "type": "git",
-            "url": "https://github.com/ShawnRen57/dsh-whale-trail",
-            "commit": "a3a78af2e5255848d92e9dddf923bde9eef83f2e"
+            "type": "npm"
           },
           "engines": {}
         }
