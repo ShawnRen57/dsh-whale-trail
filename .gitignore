@@ -1,6 +1,15 @@
 node_modules/
 vendor/
-lib/
+# Git installs run without build scripts. Only publish the portable runtime.
+/lib/*
+!/lib/index.js
+!/lib/index.js.map
+!/lib/client.js
+!/lib/remote.js
+!/lib/typert.js
+!/lib/sprites/
+/lib/sprites/*
+!/lib/sprites/*.webp
 .superpowers/
 qa/*.dshbadge
 qa/test-home/

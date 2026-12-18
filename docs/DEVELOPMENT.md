@@ -1,6 +1,6 @@
 # Whale Trail 开发与实现说明
 
-本文对应 **v4.0.0**，记录成就证据、宿主接入与旧档迁移。安装和使用方法见 [README](../README.md)。
+本文对应 **v4.0.1**，记录成就证据、宿主接入与旧档迁移。安装和使用方法见 [README](../README.md)。
 
 ## 环境与构建
 
@@ -20,6 +20,12 @@ npm pack --ignore-scripts
 `npm test` 会构建生产包和测试用 UI，再运行自动测试。覆盖范围包括完整回合计数、成功工具归因、历史去重、旧版迁移、备份原子合并、章节奖励、外观约束、隐藏信息隔离、菜单注入、页面几何降级、动画清理和商店交易。自动测试不替代真实宿主的点击、布局与下载验收。
 
 Host 构建为 ESM，Client 为宿主支持的 lazy-CJS factory；Client 的外部运行依赖限于 React、React DOM 与 Zod。CSS 作为文本打包。`lib/` 是生成产物，`lib/build-info.json` 记录构建信息与 SDK 契约目标。
+
+从 GitHub 直接安装时不依赖构建脚本。发布前运行 `npm run build`，随源码同步 `lib/` 内的运行入口、索引的 source map 和 `sprites/*.webp`。在干净目录打包，禁止把本机桌面伙伴清单 `lib/desktop-manifest.json` 放入公共发行包。开发时保留已安装的本机清单即可。
+
+已安装列表从 `locale/*.json` 的 `meta.title`、`meta.description` 和 `package.json` 的 `icon` 取值。保留英文入口和资源导出。小图标的源文件为 `assets/whale-trail-icon.svg`，用 `sharp` 渲染成透明的 256 × 256 `icon.png`，与市场图标共用。运行 `node --test tests/plugin-card.test.mjs` 可用宿主 SDK 验证这些资源。
+
+发布时从公共包创建 `install/vX.Y.Z` 快照，用 `node scripts/market-index.mjs <安装提交的完整 SHA>` 生成 `market` 分支根目录的 `index.json`，提交前核对安装版本和时间。该索引由鲸迹独立维护，使用 Git 固定提交。Awesome DSH Plugin 的「发现」索引另行读取 npm 的版本、仓库和发布时间。
 
 图像工具使用开发依赖 `sharp`。`node scripts/materials.mjs` 从原始 PNG 生成 WebP、256px PNG 和物料总览。
 
@@ -170,7 +176,7 @@ ASCII 研究参考 [dsh-ascii-whales](https://github.com/Chael-Chael/dsh-ascii-w
 
 ## 本机桌面伙伴
 
-跨应用浮窗需要 macOS 12 或以上系统、已安装的 DeepSeek Harness、Xcode 命令行工具和 Node.js 24 或更高版本。从 v4.0.0 源码目录依次运行以下命令。仅使用馆内伙伴可以跳过本节。
+跨应用浮窗需要 macOS 12 或以上系统、已安装的 DeepSeek Harness、Xcode 命令行工具和 Node.js 24 或更高版本。从 v4.0.1 源码目录依次运行以下命令。仅使用馆内伙伴可以跳过本节。
 
 ```sh
 npm ci --legacy-peer-deps --ignore-scripts
@@ -180,7 +186,7 @@ npm run install:companion
 npm run typecheck
 npm test
 npm pack --ignore-scripts
-dsh plugin --profile desktop add "file:$PWD/dsh-whale-trail-4.0.0.tgz" --ignore-scripts
+dsh plugin --profile desktop add "file:$PWD/dsh-whale-trail-4.0.1.tgz" --ignore-scripts
 ```
 
 安装依赖后，构建脚本测试窗口几何与消息格式，并编译通用二进制。安装脚本打包离线页面、校验本机临时签名，显式安装到 `~/.dsh-whale-trail/companion/<版本摘要>/` 并生成 `lib/desktop-manifest.json`。开发构建仅供本机验证，未经 Developer ID 签名和公证。修改桌宠后重新走完以上步骤，再用 Harness 安装匹配的插件包。

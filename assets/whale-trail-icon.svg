@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 72 72" fill="none">
+  <title>Whale Trail</title>
+  <defs>
+    <linearGradient id="sea" x1="27" y1="15" x2="40" y2="60" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#65D9FA"/><stop offset=".49" stop-color="#418AFF"/><stop offset="1" stop-color="#5057E2"/>
+    </linearGradient>
+    <linearGradient id="belly" x1="56" y1="40" x2="45" y2="60" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F2FFFF"/><stop offset="1" stop-color="#9EE7FF"/>
+    </linearGradient>
+    <linearGradient id="fin" x1="41" y1="46" x2="33" y2="60" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2574ED"/><stop offset="1" stop-color="#374BD1"/>
+    </linearGradient>
+  </defs>
+  <!-- A lifted fluke and rising back remain a single silhouette at list size. -->
+  <path fill="url(#sea)" d="M15 35C8 35 3 31 2 24Q1.6 22 4 22C9 22 13 23 16 27C16 22 19 17 24 15Q26 14 26 16C27 23 24 29 20 32C22 36 26 36 31 32C39 24 46 20 55 21C64 22 70 29 70 38C70 51 58 61 43 61C27 61 16 51 15 35Z"/>
+  <path fill="url(#belly)" d="M22 50C29 54 37 53 46 49C54 45 64 45 69.8 40C68 52 57 61 43 61C34 61 27 57 22 50Z"/>
+  <path d="M42 45C41 53 36 60 27 60Q25.5 60 26 58C28 52 32 47 36 46Z" fill="url(#fin)"/>
+  <path d="M43 29Q49 25 55 26" stroke="#B5F4FF" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="55" cy="37.5" r="3.45" fill="#102D73"/>
+  <circle cx="56" cy="36.4" r="1.1" fill="white"/>
+  <path d="M39 4Q41 12 48 14Q49.5 14.5 48 15Q41 17 39 24Q38.5 25.5 38 24Q36 17 29 15Q27.5 14.5 29 14Q36 12 38 4Q38.5 2.5 39 4Z" fill="#FFB83C"/>
+</svg>

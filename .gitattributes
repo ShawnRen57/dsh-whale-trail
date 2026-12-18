@@ -1,0 +1,7 @@
+/lib/*.js linguist-generated
+/lib/*.js.map linguist-generated
+/lib/sprites/*.webp linguist-generated
+
+# Generated client embeds image data and whitespace-sensitive shader strings.
+/lib/client.js -diff -text
+/lib/index.js.map -diff -text

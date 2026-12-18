@@ -1,7 +1,8 @@
 {
   "name": "dsh-whale-trail",
-  "version": "4.0.0",
-  "description": "Whale Trail · 鲸迹 — a pixel aquarium, local achievements, Agent task signals and a year-in-review passport for DeepSeek Harness",
+  "version": "4.0.1",
+  "description": "鲸迹 · Whale Trail — 和 Agent 对话，解锁徽章和海洋生物，在新会话页打造自己的像素水族馆。",
+  "icon": "./icon.png",
   "type": "module",
   "license": "SEE LICENSE IN LICENSING.md",
   "main": "lib/index.js",
@@ -10,10 +11,14 @@
     "./client": "./lib/client.js",
     "./remote": "./lib/remote.js",
     "./typert": "./lib/typert.js",
+    "./icon": "./icon.png",
+    "./locale/*.json": "./locale/*.json",
     "./package.json": "./package.json",
     "./cordis.patch.yml": "./cordis.patch.yml"
   },
   "files": [
+    "icon.png",
+    "locale/*.json",
     "lib/index.js",
     "lib/index.js.map",
     "lib/client.js",
@@ -73,6 +78,7 @@
     "@deepseek-ai/schemastery": "*"
   },
   "scripts": {
+    "prepublishOnly": "node scripts/check-public-package.mjs",
     "test": "node scripts/build.mjs && node scripts/test-build.mjs && node --test tests/*.test.mjs",
     "build": "node scripts/build.mjs",
     "build:desktop": "node scripts/build-desktop.mjs && node scripts/desktop-page.mjs",
@@ -99,7 +105,10 @@
   "dependencies": {
     "zod": "4.4.3"
   },
-  "private": true,
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "homepage": "https://github.com/ShawnRen57/dsh-whale-trail",
   "repository": {
     "type": "git",

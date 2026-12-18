@@ -8,7 +8,7 @@
 
 [![源码许可证 MIT](https://img.shields.io/badge/license-MIT-2563eb?style=flat-square)](LICENSING.md "源码采用 MIT，原创美术保留权利") [![GitHub Release 附件累计下载次数](https://img.shields.io/github/downloads/ShawnRen57/dsh-whale-trail/total?style=flat-square&label=downloads&color=0891b2)](https://github.com/ShawnRen57/dsh-whale-trail/releases "全部发行版附件的累计下载次数") [![GitHub 星数](https://img.shields.io/github/stars/ShawnRen57/dsh-whale-trail?style=flat-square&label=stars&color=b7791f)](https://github.com/ShawnRen57/dsh-whale-trail/stargazers) [![README 浏览计数](https://hits.sh/github.com/ShawnRen57/dsh-whale-trail.svg?view=total&style=flat-square&label=views&color=4f46e5)](https://hits.sh/github.com/ShawnRen57/dsh-whale-trail/ "从启用起累计的 README 计数器加载次数")
 
-**[下载 v4.0.0](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v4.0.0/dsh-whale-trail-4.0.0.tgz)**　·　[安装与升级](#install)　·　[年度航海护照](#year-at-sea)　·　[水族馆](#aquarium)　·　[伙伴](#companion)　·　[徽章图鉴](#badge-atlas)　·　[备份](#transfer)
+**[下载 v4.0.1](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v4.0.1/dsh-whale-trail-4.0.1.tgz)**　·　[安装与升级](#install)　·　[年度航海护照](#year-at-sea)　·　[水族馆](#aquarium)　·　[伙伴](#companion)　·　[徽章图鉴](#badge-atlas)　·　[备份](#transfer)
 
 **在 DeepSeek Harness 里，养一片随你一起成长的海。**
 
@@ -24,10 +24,22 @@
 
 ## 先把海装进 Harness
 
-下载 [dsh-whale-trail-4.0.0.tgz](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v4.0.0/dsh-whale-trail-4.0.0.tgz)，放在「下载」文件夹，不用解压。升级前建议在原版「我的徽章」底部导出一份备份。请先打开一次 Harness 桌面应用，完成桌面档案初始化，然后完全退出应用。首次安装和升级使用同一条命令。
+**从插件市场安装**　在「插件 → 发现 → 索引源」添加下方的鲸迹索引，选中该来源，搜索 `dsh-whale-trail` 或「鲸迹」，点击安装。已有其他索引的用户可以保留原配置。
+
+```text
+https://raw.githubusercontent.com/ShawnRen57/dsh-whale-trail/market/index.json
+```
+
+**从 GitHub 安装**　下载 [dsh-whale-trail-4.0.1.tgz](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v4.0.1/dsh-whale-trail-4.0.1.tgz)，放在「下载」文件夹，不用解压。升级前建议在原版「我的徽章」底部导出一份备份。请先打开一次 Harness 桌面应用，完成桌面档案初始化，然后完全退出应用。首次安装和升级使用同一条命令。
 
 ```sh
-dsh plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-4.0.0.tgz" --ignore-scripts
+dsh plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-4.0.1.tgz" --ignore-scripts
+```
+
+也可以直接从 GitHub 安装同一版预构建包。
+
+```sh
+dsh plugin --profile desktop add "github:ShawnRen57/dsh-whale-trail#install/v4.0.1" --ignore-scripts
 ```
 
 <details>
@@ -36,21 +48,23 @@ dsh plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-4.0.0.tgz
 macOS 安装在默认位置时，直接使用应用自带的命令行工具。
 
 ```sh
-'/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh' plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-4.0.0.tgz" --ignore-scripts
+'/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh' plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-4.0.1.tgz" --ignore-scripts
 ```
 
-可选校验。将 [SHA256SUMS-v4.0.0.txt](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v4.0.0/SHA256SUMS-v4.0.0.txt) 和安装包放在同一目录，在 macOS 运行以下命令。
+可选校验。将 [SHA256SUMS-v4.0.1.txt](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v4.0.1/SHA256SUMS-v4.0.1.txt) 和安装包放在同一目录，在 macOS 运行以下命令。
 
 ```sh
 cd "$HOME/Downloads"
-shasum -a 256 -c SHA256SUMS-v4.0.0.txt
+shasum -a 256 -c SHA256SUMS-v4.0.1.txt
 ```
 
-[查看发行说明](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v4.0.0) · [从源码构建](docs/DEVELOPMENT.md)
+[查看发行说明](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v4.0.1) · [从源码构建](docs/DEVELOPMENT.md)
 
 </details>
 
-安装完成后重新打开 Harness。点击左下角 **用户信息 → 我的徽章**，左下方的 **v4.0.0 更新说明** 可以直达新版玩法。首次安装会自动同步本机可读取的历史，已有记录也能点亮徽章。
+安装完成后重新打开 Harness。在 **插件 → 已安装** 中找到 <img src="icon.png" alt="蓝鲸与金星" width="24" height="24" align="absmiddle"> **鲸迹 · Whale Trail**，确认已启用。英文界面显示 **Whale Trail**。
+
+点击左下角 **用户信息 → 我的徽章**，左下方的 **v4.0.1 更新说明** 可以直达新版玩法。首次安装会自动同步本机可读取的历史，已有记录也能点亮徽章。
 
 <img src="docs/images/badges-entry.png" width="248" alt="从用户菜单里打开我的徽章">
 
@@ -205,7 +219,7 @@ shasum -a 256 -c SHA256SUMS-v4.0.0.txt
 
 ### 换电脑时带走一个文件
 
-1. 两台设备都升级到 v4.0.0。在原设备「我的徽章」底部点 **导出备份**，带走生成的 **`.dshbadge`** 文件。文件带完整性校验，内容为明文，请妥善保管。
+1. 两台设备都升级到 v4.0.0 或更高版本。在原设备「我的徽章」底部点 **导出备份**，带走生成的 **`.dshbadge`** 文件。文件带完整性校验，内容为明文，请妥善保管。
 2. 在新设备用相同档案和时区打开 **导入备份**，核对差异后确认合并。双方的可核实记录会合并，安家、金币和购买按顺序重算，余额可能变化。有本机布景时优先保留本机选择。
 3. 「显示屏 → 本机备份」可预览最近 7 份每日自动副本，合并前还会另存一份。导回旧副本不会撤销后续消费。
 
