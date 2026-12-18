@@ -1,80 +1,108 @@
 <div align="center">
 
-<img src="docs/images/whale-trail-logo.png" width="144" height="144" alt="鲸迹标志，一条蓝鲸游出青绿圆环，身后留下金色航迹">
+<img src="docs/images/whale-trail-logo.png" width="128" height="128" alt="鲸迹标志，一条蓝鲸游出青绿圆环，身后留下金色航迹">
 
 # Whale Trail · 鲸迹
 
-[![DeepSeek Harness 插件](https://img.shields.io/badge/DeepSeek%20Harness-%E6%8F%92%E4%BB%B6-215C76?style=flat-square)](https://awesome-dsh-plugin.com/zh/p/ShawnRen57/dsh-whale-trail/) [![印章徽章 107 枚](https://img.shields.io/badge/%E5%8D%B0%E7%AB%A0%E5%BE%BD%E7%AB%A0-107%20%E6%9E%9A-285D8D?style=flat-square)](#badge-atlas) [![水族生物 160 种](https://img.shields.io/badge/%E6%B0%B4%E6%97%8F%E7%94%9F%E7%89%A9-160%20%E7%A7%8D-18756C?style=flat-square)](#collection) [![缸景商品 71 件](https://img.shields.io/badge/%E7%BC%B8%E6%99%AF%E5%95%86%E5%93%81-71%20%E4%BB%B6-8D5A23?style=flat-square)](#shop)
+**在 DeepSeek Harness 里，养一片自己的海。**
 
-[![源码许可证 MIT](https://img.shields.io/badge/license-MIT-2563eb?style=flat-square)](LICENSING.md "源码采用 MIT，原创美术保留权利") [![GitHub Release 附件累计下载次数](https://img.shields.io/github/downloads/ShawnRen57/dsh-whale-trail/total?style=flat-square&label=downloads&color=0891b2)](https://github.com/ShawnRen57/dsh-whale-trail/releases "全部发行版附件的累计下载次数") [![GitHub 星数](https://img.shields.io/github/stars/ShawnRen57/dsh-whale-trail?style=flat-square&label=stars&color=b7791f)](https://github.com/ShawnRen57/dsh-whale-trail/stargazers) [![README 浏览计数](https://hits.sh/github.com/ShawnRen57/dsh-whale-trail.svg?view=total&style=flat-square&label=views&color=4f46e5)](https://hits.sh/github.com/ShawnRen57/dsh-whale-trail/ "从启用起累计的 README 计数器加载次数")
+[![DeepSeek Harness 社区插件](https://img.shields.io/badge/DeepSeek%20Harness-%E7%A4%BE%E5%8C%BA%E6%8F%92%E4%BB%B6-215C76?style=flat-square)](https://awesome-dsh-plugin.com/zh/p/ShawnRen57/dsh-whale-trail/) [![npm 最新版本](https://img.shields.io/npm/v/dsh-whale-trail?style=flat-square&label=npm&labelColor=CB3837&color=9B2423)](https://www.npmjs.com/package/dsh-whale-trail "在 npm 查看 dsh-whale-trail 的最新版本") [![源码许可证 MIT](https://img.shields.io/badge/license-MIT-2563eb?style=flat-square)](LICENSING.md "源码采用 MIT，原创美术保留权利") [![GitHub 发行附件累计下载量](https://img.shields.io/github/downloads/ShawnRen57/dsh-whale-trail/total?style=flat-square&label=GitHub%20downloads&color=0891b2)](https://github.com/ShawnRen57/dsh-whale-trail/releases "GitHub 所有发行附件的累计下载次数，含校验文件，不含 npm") [![GitHub 星数](https://img.shields.io/github/stars/ShawnRen57/dsh-whale-trail?style=flat-square&label=stars&color=b7791f)](https://github.com/ShawnRen57/dsh-whale-trail/stargazers) [![README 浏览计数](https://hits.sh/github.com/ShawnRen57/dsh-whale-trail.svg?view=total&style=flat-square&label=views&color=4f46e5)](https://hits.sh/github.com/ShawnRen57/dsh-whale-trail/ "从启用起累计的 README 计数器加载次数")
 
-**[下载 v4.0.1](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v4.0.1/dsh-whale-trail-4.0.1.tgz)**　·　[安装与升级](#install)　·　[年度航海护照](#year-at-sea)　·　[水族馆](#aquarium)　·　[伙伴](#companion)　·　[徽章图鉴](#badge-atlas)　·　[备份](#transfer)
+[![印章徽章 107 枚](https://img.shields.io/badge/%E5%BE%BD%E7%AB%A0-107%20%E6%9E%9A-285D8D?style=flat-square)](#badge-atlas) [![水族生物 160 种](https://img.shields.io/badge/%E7%94%9F%E7%89%A9-160%20%E7%A7%8D-18756C?style=flat-square)](#collection) [![缸景商品 71 件](https://img.shields.io/badge/%E7%BC%B8%E6%99%AF-71%20%E4%BB%B6-8D5A23?style=flat-square)](#shop) [![年度人格 16 型](https://img.shields.io/badge/%E5%B9%B4%E5%BA%A6%E4%BA%BA%E6%A0%BC-16%20%E5%9E%8B-68569A?style=flat-square)](#year-at-sea)
 
-**在 DeepSeek Harness 里，养一片随你一起成长的海。**
+**[从 npm 安装](#install)** · [插件市场](#market) · [GitHub 下载](https://github.com/ShawnRen57/dsh-whale-trail/releases/latest) · [更新记录](CHANGELOG.md)
 
 </div>
 
-第一次和 Agent 完成一轮对话，小蓝鲸和小丑鱼就可以住进你的新对话页。过些日子，再打开一条久违的会话，航海册里也许会多一条航线。等到年末，你可以把一年里和 Agent 一起做过的事，收进一张带着自己鱼群的航海护照。
+鲸迹把新会话页变成一座像素水族馆。和 Agent 完成第一轮对话，小蓝鲸和小丑鱼就能入住。点一下水面，鱼群会朝你游来。进入对话时，水族馆自动收起，留出完整的工作空间。
 
-[![鲸迹 v4.0.0 的新会话页，蓝鲸和海龟游过，右下方鲸鱼娘带着三艘船，表示有三个会话在工作](docs/images/v40-aquarium.png)](docs/images/v40-aquarium.png)
+[![新会话页的像素水族馆，鲸鱼和海龟游过珊瑚礁，鲸鱼娘和小猫在玻璃前陪伴](docs/images/v40-market-chat.jpg)](docs/images/v40-market-chat.jpg)
 
-鲸迹是一款社区开发的 DeepSeek Harness 桌面插件。水族馆只在新会话页出现。进入对话，画面就收起来。**本机统计，不额外调用模型。** 以下图例使用演示数据。
+**在本机统计，不额外调用模型。** 图中使用演示数据，鲸鱼娘和小猫可在「伙伴」中开启。
 
 <a id="install"></a>
 
-## 先把海装进 Harness
+## 安装与升级
 
-升级前建议在「我的徽章」底部导出一份备份。首次用命令行安装，请先打开一次 Harness，完成桌面档案初始化，然后完全退出应用。
+鲸迹已发布到 [npm · dsh-whale-trail](https://www.npmjs.com/package/dsh-whale-trail)。选择下方任一种方式即可。已有鱼缸的用户，升级前建议先[导出备份](#transfer)。
 
-**从插件市场安装**　在「插件 → 发现 → 索引源」添加下方的鲸迹索引，选中该来源，搜索 `dsh-whale-trail` 或「鲸迹」，点击安装。已有其他索引的用户可以保留原配置。
+### 从 npm 安装最新版（推荐）
+
+首次安装前，先打开一次 DeepSeek Harness 桌面应用完成初始化。**完全退出应用**，再在终端运行以下命令。以后升级也用这一条。
+
+```sh
+dsh plugin --profile desktop add dsh-whale-trail@latest --ignore-scripts
+```
+
+命令会从 npm 下载插件并注册到 Harness 的桌面档案，无需在项目里运行 `npm install`。
+
+<details>
+<summary>macOS 提示找不到 dsh 命令</summary>
+
+如果 Harness 安装在默认位置，可直接调用应用自带的命令行工具。
+
+```sh
+'/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh' plugin --profile desktop add dsh-whale-trail@latest --ignore-scripts
+```
+
+</details>
+
+<a id="market"></a>
+
+### 从插件市场安装
+
+在 Harness 的 **插件 → 发现 → 索引源** 添加鲸迹独立索引，保留已有来源即可。
 
 ```text
 https://raw.githubusercontent.com/ShawnRen57/dsh-whale-trail/market/index.json
 ```
 
-**从 npm 安装**　已配置 DSH 命令行的桌面用户，退出 Harness 后可以直接安装或升级 [鲸迹](https://www.npmjs.com/package/dsh-whale-trail)。安装后重新打开 Harness，在「插件 → 已安装」中启用「鲸迹 · Whale Trail」。
+选中该索引，搜索 `dsh-whale-trail` 或「鲸迹」，点击安装。使用 [dsh-market](https://github.com/dsh-market/dsh-market) 的用户也可以在「插件市场」直接搜索包名。社区目录可能晚于 npm 更新，安装前可以对照页首的版本号。
+
+<details>
+<summary>固定版本、GitHub 安装包与文件校验</summary>
+
+以下以 [v4.0.1](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v4.0.1) 为例。先完成桌面应用初始化并完全退出，再任选一种方式。
+
+**指定 npm 版本**
 
 ```sh
 dsh plugin --profile desktop add dsh-whale-trail@4.0.1 --ignore-scripts
 ```
 
-**从 GitHub 安装**　下载 [dsh-whale-trail-4.0.1.tgz](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v4.0.1/dsh-whale-trail-4.0.1.tgz)，放在「下载」文件夹，不用解压。首次安装和升级使用同一条命令。
+**使用 GitHub 发行包**
 
-```sh
-dsh plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-4.0.1.tgz" --ignore-scripts
-```
-
-也可以直接从 GitHub 安装同一版预构建包。
-
-```sh
-dsh plugin --profile desktop add "github:ShawnRen57/dsh-whale-trail#install/v4.0.1" --ignore-scripts
-```
-
-<details>
-<summary>macOS 找不到 dsh 命令，或想先校验文件</summary>
-
-macOS 安装在默认位置时，直接使用应用自带的命令行工具。
-
-```sh
-'/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh' plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-4.0.1.tgz" --ignore-scripts
-```
-
-可选校验。将 [SHA256SUMS-v4.0.1.txt](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v4.0.1/SHA256SUMS-v4.0.1.txt) 和安装包放在同一目录，在 macOS 运行以下命令。
+下载 [dsh-whale-trail-4.0.1.tgz](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v4.0.1/dsh-whale-trail-4.0.1.tgz)，放在「下载」文件夹，无需解压。如需校验，将 [SHA256SUMS-v4.0.1.txt](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v4.0.1/SHA256SUMS-v4.0.1.txt) 放在同一目录。在 macOS 上执行以下命令，确认结果为 `OK`。
 
 ```sh
 cd "$HOME/Downloads"
 shasum -a 256 -c SHA256SUMS-v4.0.1.txt
 ```
 
-[查看发行说明](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v4.0.1) · [从源码构建](docs/DEVELOPMENT.md)
+使用本地文件安装。
+
+```sh
+dsh plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-4.0.1.tgz" --ignore-scripts
+```
+
+**直接使用 GitHub 预构建版本**
+
+```sh
+dsh plugin --profile desktop add "github:ShawnRen57/dsh-whale-trail#install/v4.0.1" --ignore-scripts
+```
+
+需要自行构建或开发插件，请查看[开发说明](docs/DEVELOPMENT.md)。
 
 </details>
 
-安装完成后重新打开 Harness。在 **插件 → 已安装** 中找到 <img src="icon.png" alt="蓝鲸与金星" width="24" height="24" align="absmiddle"> **鲸迹 · Whale Trail**，确认已启用。英文界面显示 **Whale Trail**。
+### 安装后，从哪里进入？
 
-点击左下角 **用户信息 → 我的徽章**，左下方的 **v4.0.1 更新说明** 可以直达新版玩法。首次安装会自动同步本机可读取的历史，已有记录也能点亮徽章。
+1. 重新打开 Harness，在 **插件 → 已安装** 中确认 <img src="icon.png" alt="蓝鲸与金星" width="22" height="22" align="absmiddle"> **鲸迹 · Whale Trail** 已启用。英文界面显示 **Whale Trail**。
+2. 点击左下角 **用户信息 → 我的徽章**。首次安装会自动同步本机可读取的历史，已有记录也能点亮徽章。
 
 <img src="docs/images/badges-entry.png" width="248" alt="从用户菜单里打开我的徽章">
+
+[第一缸鱼](#badges) · [航海收藏册](#collection) · [水族馆](#aquarium) · [伙伴与任务提醒](#companion) · [年度航海护照](#year-at-sea) · [徽章图鉴](#badge-atlas) · [备份迁移](#transfer)
 
 <a id="badges"></a>
 
@@ -85,38 +113,8 @@ shasum -a 256 -c SHA256SUMS-v4.0.1.txt
 | <img src="assets/web/days.1.webp" width="136" alt="累计使用一天"> | <img src="assets/web/dialogues.1.webp" width="136" alt="完整对话一轮"> | <img src="assets/web/streak.3.webp" width="136" alt="连续使用三天"> |
 
 1. **聊一轮。** 你提交输入，Agent 给出可见回复并正常结束，就有了一轮完整往来。同一条会话可以累计多轮，无需手动确认或归档。
-2. **选两位伙伴。** 累计使用 1 天、完成 1 轮对话，就能解锁「初见浅湾」的 8 种生物。点击 **放入浅湾**，或在「航海收藏册」点开喜欢的生物，选择 **放入鱼缸**。
+2. **让小鱼入住。** 累计使用 1 天、完成 1 轮对话，就能解锁「初见浅湾」的 8 种生物。点击 **放入浅湾**，或在「航海收藏册」点开喜欢的生物，选择 **放入鱼缸**。
 3. **回到新会话。** 点击水面，小鱼会游向落点。输入时，气泡会从光标附近浮起。想先看一整缸的鱼，打开 **水族馆 → 全图鉴预览**，仅在弹窗中试看，自己的鱼缸和收益不会变化。
-
-<a id="year-at-sea"></a>
-<a id="preview-v4"></a>
-
-## 星海回游 · 这一年，你和 Agent 怎样一起工作？
-
-有了使用记录，打开 **我的徽章 → 年度航海回顾**，选择年份。可以按左右键翻阅六章，也可以直接制作海报。
-
-| 先猜一次，再看答案 | 哪些任务花了最多 Token？ |
-| :---: | :---: |
-| [![潮汐章，按月查阅活跃度和对话高峰](docs/images/v40-tides.webp)](docs/images/v40-tides.webp) | [![工坊章，年度 Token、费用折算与任务前三名](docs/images/v40-spend.webp)](docs/images/v40-spend.webp) |
-| **谁陪你游得最久？** | **你是哪一型鲸鱼娘？** |
-| [![相遇章，解锁数、陪伴和初见](docs/images/v40-catch.webp)](docs/images/v40-catch.webp) | [![人格章，四个维度和年度建议](docs/images/v40-persona.webp)](docs/images/v40-persona.webp) |
-
-**启航和潮汐**记得第一天，也记得哪条会话让你隔了许多天还想回来。**工坊**把成功调用的工具分组，列出年度已记录 Token、人民币估值和用量最高的三个任务。子 Agent 的用量归入主任务。估值按统一参考价折算，缺少分项时有假设，与真实账单可能不同。[查看统计和估算口径](docs/changes/2026-12-17-whale-trail-v4.md)
-
-**相遇**记录累计解锁的生物和装饰。有完整日期时还会列出年度新增。前台陪伴时长从启用记录时开始，可在本页关闭。**人格**根据这一年的对话深度、工具偏好和时间分布，生成一个 MBTI 风格的鲸鱼娘角色。它是趣味解读，无法衡量工作表现。
-
-- 当年达到 **3 轮**完整对话且记录可核实时，打开该年回顾即可自动获得对应人格徽章。数据较少时会遇见「初航见习生」。
-- 看中这一套衣服，可以去衣橱免费试穿。购买需同型徽章和 **5,200 金币**，徽章会保留。翻看其他人格不会发放对应徽章。
-
-### 留一张适合分享的航海护照
-
-在 **分享** 页选一幅像素插画，或让自己的鱼群游上封面。把年度人格换成今天穿的衣服，再把所有已获得的徽章排在下方。导出宽 1440 像素的 PNG 长图，支持录制的环境还可以保存短片。
-
-| 选择封面、装扮和公开范围 | 点击查看整张示例 |
-| :---: | :---: |
-| [![分享选项和任务名核对](docs/images/v40-share.png)](docs/images/v40-share.png) | [<img src="docs/images/v40-passport.webp" width="164" alt="含年度统计、鲸鱼娘和全部已获印章的年度长图">](docs/images/v40-passport.webp) |
-
-> **分享前先核对任务名。** 初次使用时，长图和短片会带上有记录的任务名称。点「含真实会话标题，点此核对」检查内容，或关闭「显示任务名称」改用编号。关闭用量后，费用和任务榜会一起移除。徽章也可单独隐藏。这三项选择在本机按档案记忆。生成文件不会自动发布。
 
 <a id="collection"></a>
 
@@ -208,6 +206,13 @@ shasum -a 256 -c SHA256SUMS-v4.0.1.txt
 - 「提醒」支持专注倒计时、下班前提醒、等待确认和回复完成。跨应用浮窗是可选的 macOS 实验功能，需要[在本机构建配套程序和插件](docs/DEVELOPMENT.md#companion)。通用安装包已经包含馆内陪伴。
 
 <details>
+<summary>查看多个会话同时工作时的任务信号</summary>
+
+[![鲸迹的新会话页，蓝鲸和海龟游过，右下方鲸鱼娘带着三艘船，表示有三个会话在工作](docs/images/v40-aquarium.png)](docs/images/v40-aquarium.png)
+
+</details>
+
+<details>
 <summary>衣橱里的 31 套造型</summary>
 
 14 套日常造型、累计使用 270 天获得的远洋领航员和 16 套年度人格服装都可以试穿。「午后咖啡」「花见浴衣」「珊瑚海假期」可直接用金币购买。选择随天气换装时，鲸鱼娘会按环境选择衣服。
@@ -215,6 +220,36 @@ shasum -a 256 -c SHA256SUMS-v4.0.1.txt
 ![衣橱中试穿年度人格限定装扮](docs/images/v40-wardrobe.webp)
 
 </details>
+
+<a id="year-at-sea"></a>
+<a id="preview-v4"></a>
+
+## 星海回游 · 这一年，你和 Agent 怎样一起工作？
+
+有了使用记录，打开 **我的徽章 → 年度航海回顾**，选择年份。可以按左右键翻阅六章，也可以直接制作海报。
+
+| 先猜一次，再看答案 | 哪些任务花了最多 Token？ |
+| :---: | :---: |
+| [![潮汐章，按月查阅活跃度和对话高峰](docs/images/v40-tides.webp)](docs/images/v40-tides.webp) | [![工坊章，年度 Token、费用折算与任务前三名](docs/images/v40-spend.webp)](docs/images/v40-spend.webp) |
+| **谁陪你游得最久？** | **你是哪一型鲸鱼娘？** |
+| [![相遇章，解锁数、陪伴和初见](docs/images/v40-catch.webp)](docs/images/v40-catch.webp) | [![人格章，四个维度和年度建议](docs/images/v40-persona.webp)](docs/images/v40-persona.webp) |
+
+**启航和潮汐**记得第一天，也记得哪条会话让你隔了许多天还想回来。**工坊**把成功调用的工具分组，列出年度已记录 Token、人民币估值和用量最高的三个任务。子 Agent 的用量归入主任务。估值按统一参考价折算，缺少分项时有假设，与真实账单可能不同。[查看统计和估算口径](docs/changes/2026-12-17-whale-trail-v4.md)
+
+**相遇**记录累计解锁的生物和装饰。有完整日期时还会列出年度新增。前台陪伴时长从启用记录时开始，可在本页关闭。**人格**根据这一年的对话深度、工具偏好和时间分布，生成一个 MBTI 风格的鲸鱼娘角色。它是趣味解读，无法衡量工作表现。
+
+- 当年达到 **3 轮**完整对话且记录可核实时，打开该年回顾即可自动获得对应人格徽章。数据较少时会遇见「初航见习生」。
+- 看中这一套衣服，可以去衣橱免费试穿。购买需同型徽章和 **5,200 金币**，徽章会保留。翻看其他人格不会发放对应徽章。
+
+### 留一张适合分享的航海护照
+
+在 **分享** 页选一幅像素插画，或让自己的鱼群游上封面。把年度人格换成今天穿的衣服，再把所有已获得的徽章排在下方。导出宽 1440 像素的 PNG 长图，支持录制的环境还可以保存短片。
+
+| 选择封面、装扮和公开范围 | 点击查看整张示例 |
+| :---: | :---: |
+| [![分享选项和任务名核对](docs/images/v40-share.png)](docs/images/v40-share.png) | [<img src="docs/images/v40-passport.webp" width="164" alt="含年度统计、鲸鱼娘和全部已获印章的年度长图">](docs/images/v40-passport.webp) |
+
+> **分享前先核对任务名。** 初次使用时，长图和短片会带上有记录的任务名称。点「含真实会话标题，点此核对」检查内容，或关闭「显示任务名称」改用编号。关闭用量后，费用和任务榜会一起移除。徽章也可单独隐藏。这三项选择在本机按档案记忆。生成文件不会自动发布。
 
 ## 安静工作、演示和换设备
 
