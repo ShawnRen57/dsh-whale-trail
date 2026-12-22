@@ -8,6 +8,10 @@ Whale Trail’s 160 chapter rewards use original pixel artwork in the voyage alb
 
 These are inspiration and research credits, not claims that the upstream authors created or endorsed Whale Trail. MIT notices are retained below as a conservative attribution record. They apply to the named upstream works; this file does not change Whale Trail's package license.
 
+## Browser demo font
+
+The standalone GitHub Pages demo bundles the unmodified [Fusion Pixel Font](https://github.com/TakWolf/fusion-pixel-font), copyright (c) 2022, TakWolf, under the SIL Open Font License 1.1. Its [license](https://github.com/ShawnRen57/dsh-whale-trail/blob/main/demo/fonts/OFL.txt) and [additional credits](https://github.com/ShawnRen57/dsh-whale-trail/tree/main/demo/fonts/LICENSES) ship with the site in the fonts directory.
+
 ## Source review record
 
 The linked main-branch sources were fetched directly and read. SHA-256 records the exact bytes reviewed, since main can change. No repository contents were imported into the distributable.
