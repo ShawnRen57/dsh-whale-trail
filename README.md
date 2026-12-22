@@ -1,6 +1,8 @@
 <div align="center">
 
-<img src="docs/images/whale-trail-logo.png" width="128" height="128" alt="鲸迹标志，一条蓝鲸游出青绿圆环，身后留下金色航迹">
+**简体中文** · [English](README.en.md)
+
+<img src="docs/images/whale-trail-logo.png" width="96" height="96" alt="鲸迹标志，一条蓝鲸游出青绿圆环，身后留下金色航迹">
 
 # Whale Trail · 鲸迹
 
@@ -10,15 +12,17 @@
 
 [![印章徽章 107 枚](https://img.shields.io/badge/%E5%BE%BD%E7%AB%A0-107%20%E6%9E%9A-285D8D?style=flat-square)](#badge-atlas) [![水族生物 160 种](https://img.shields.io/badge/%E7%94%9F%E7%89%A9-160%20%E7%A7%8D-18756C?style=flat-square)](#collection) [![缸景商品 71 件](https://img.shields.io/badge/%E7%BC%B8%E6%99%AF-71%20%E4%BB%B6-8D5A23?style=flat-square)](#shop) [![年度人格 16 型](https://img.shields.io/badge/%E5%B9%B4%E5%BA%A6%E4%BA%BA%E6%A0%BC-16%20%E5%9E%8B-68569A?style=flat-square)](#year-at-sea)
 
-**[从 npm 安装](#install)** · [插件市场](#market) · [GitHub 下载](https://github.com/ShawnRen57/dsh-whale-trail/releases/latest) · [更新记录](CHANGELOG.md)
+**[在线试玩](https://shawnren57.github.io/dsh-whale-trail/?lang=zh)** · **[安装鲸迹](#install)** · [插件市场](#market) · [年度回顾](#year-at-sea) · [晒鱼缸](https://github.com/ShawnRen57/dsh-whale-trail/discussions/categories/show-and-tell)
 
 </div>
 
-鲸迹把新会话页变成一座像素水族馆。和 Agent 完成第一轮对话，小蓝鲸和小丑鱼就能入住。点一下水面，鱼群会朝你游来。进入对话时，水族馆自动收起，留出完整的工作空间。
+[![点开试玩。新会话里，小鱼追着落点游过珊瑚礁，鲸鱼娘和小猫一起跑来，输入时气泡从光标旁升起。](https://raw.githubusercontent.com/ShawnRen57/dsh-whale-trail/main/docs/images/whale-trail-demo.gif)](https://shawnren57.github.io/dsh-whale-trail/?lang=zh)
 
-[![新会话页的像素水族馆，鲸鱼和海龟游过珊瑚礁，鲸鱼娘和小猫在玻璃前陪伴](docs/images/v40-market-chat.jpg)](docs/images/v40-market-chat.jpg)
+和 Agent 聊完第一轮，小蓝鲸和小丑鱼就能住进你的新会话页。点一下水面，小鱼会朝你游来。开始对话后，水族馆自动收起，留出完整的工作空间。
 
-**在本机统计，不额外调用模型。** 图中使用演示数据，鲸鱼娘和小猫可在「伙伴」中开启。
+**先玩一会儿？** [去月下水母林](https://shawnren57.github.io/dsh-whale-trail/?reef=moon&time=night&look=mbti-infp&lang=zh)，给鲸鱼娘换件衣服，把喜欢的水景存成图片。网页版使用示例场景，无需安装 Harness。正式插件在本机统计，不额外调用模型。图中使用演示数据。
+
+[第一缸鱼](#badges) · [航海收藏册](#collection) · [水族馆](#aquarium) · [伙伴与任务提醒](#companion) · [年度航海护照](#year-at-sea) · [徽章图鉴](#badge-atlas) · [备份迁移](#transfer) · [路线图](ROADMAP.md#zh)
 
 <a id="install"></a>
 
@@ -102,8 +106,6 @@ dsh plugin --profile desktop add "github:ShawnRen57/dsh-whale-trail#install/v4.0
 
 <img src="docs/images/badges-entry.png" width="248" alt="从用户菜单里打开我的徽章">
 
-[第一缸鱼](#badges) · [航海收藏册](#collection) · [水族馆](#aquarium) · [伙伴与任务提醒](#companion) · [年度航海护照](#year-at-sea) · [徽章图鉴](#badge-atlas) · [备份迁移](#transfer)
-
 <a id="badges"></a>
 
 ## 第一轮对话，第一缸鱼
@@ -115,6 +117,8 @@ dsh plugin --profile desktop add "github:ShawnRen57/dsh-whale-trail#install/v4.0
 1. **聊一轮。** 你提交输入，Agent 给出可见回复并正常结束，就有了一轮完整往来。同一条会话可以累计多轮，无需手动确认或归档。
 2. **让小鱼入住。** 累计使用 1 天、完成 1 轮对话，就能解锁「初见浅湾」的 8 种生物。点击 **放入浅湾**，或在「航海收藏册」点开喜欢的生物，选择 **放入鱼缸**。
 3. **回到新会话。** 点击水面，小鱼会游向落点。输入时，气泡会从光标附近浮起。想先看一整缸的鱼，打开 **水族馆 → 全图鉴预览**，仅在弹窗中试看，自己的鱼缸和收益不会变化。
+
+[![新会话页的像素水族馆，鲸鱼和海龟游过珊瑚礁，鲸鱼娘和小猫在玻璃前陪伴](docs/images/v40-market-chat.jpg)](docs/images/v40-market-chat.jpg)
 
 <a id="collection"></a>
 
@@ -334,6 +338,14 @@ dsh plugin --profile desktop add "github:ShawnRen57/dsh-whale-trail#install/v4.0
 
 [![六枚隐藏典藏的问号占位章，漂流瓶回信、异地接头、空手接需求、闰海来客、套娃没跑偏、瓶中海](docs/images/badges-hidden.webp)](docs/images/badges-hidden.webp)
 
-鲸迹会持续更新徽章、生物和缸景。如果有一种鱼，你特别想在下次打开 Harness 时遇见，欢迎告诉我们。[许愿或反馈](https://github.com/ShawnRen57/dsh-whale-trail/issues)
+## 下一次打开鱼缸，你想遇见谁？
+
+鲸迹会持续更新生物、徽章和缸景。喜欢这片海，可以点一下仓库右上角的 **Star**，下次从收藏里回来看看[新变化](CHANGELOG.md)。
+
+- [晒鱼缸](https://github.com/ShawnRen57/dsh-whale-trail/discussions/categories/show-and-tell) · 发一张水景照或试玩链接。用插件搭的景，还可以附上[布景码](#scene-share)。
+- [提个想法](https://github.com/ShawnRen57/dsh-whale-trail/discussions/categories/ideas) · 看看[下一片海](ROADMAP.md#zh)，也可以直接[提名新鱼、新徽章或共栖场景](CONTRIBUTING.md#zh)。
+- [问用法](https://github.com/ShawnRen57/dsh-whale-trail/discussions/categories/q-a) · 遇到故障可以[提交问题](https://github.com/ShawnRen57/dsh-whale-trail/issues/new?template=04-bug.yml)。截图前记得隐藏个人信息。
+
+[在线试玩](https://shawnren57.github.io/dsh-whale-trail/?lang=zh) · [安装鲸迹](#install) · [GitHub 下载](https://github.com/ShawnRen57/dsh-whale-trail/releases/latest) · [参与贡献](CONTRIBUTING.md#zh)
 
 鲸迹由社区独立开发与维护。插件按宿主能力适配，开发和备份格式详见开发说明。鲸迹源码采用 MIT 许可证，原创美术保留权利，第三方材料沿用各自许可。[开发说明](docs/DEVELOPMENT.md) · [源码与美术许可](LICENSING.md) · [第三方来源与许可](THIRD_PARTY_NOTICES.md)

@@ -1,0 +1,31 @@
+name: 新住客 · Suggest a species
+description: 哪种生物还没游进鲸迹？ Tell us what it looks like and how it moves.
+title: "[生物 / Species] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        先看看[现有图鉴](https://github.com/ShawnRen57/dsh-whale-trail/blob/main/README.md#collection)。中文或英文都可以，几句话就够了。
+        Browse the [field guide](https://github.com/ShawnRen57/dsh-whale-trail/blob/main/README.en.md#collection) first. A few words in either language are welcome.
+  - type: input
+    id: species
+    attributes:
+      label: 生物名称 / Species
+      placeholder: 弹涂鱼 / Mudskipper
+    validations:
+      required: true
+  - type: textarea
+    id: movement
+    attributes:
+      label: 怎样一眼认出它？ / What makes it recognizable?
+      description: 描述外形、活动水层或一个标志动作。 Describe its shape, depth or a distinctive movement.
+      placeholder: |
+        在水边停稳，抬头，再短短地跳一下。
+        It pauses at the waterline, lifts its head and hops.
+    validations:
+      required: true
+  - type: input
+    id: reference
+    attributes:
+      label: 公开参考链接（可选） / Public reference (optional)
+      description: 可以贴科普页或视频链接。 A link to a species profile or a video is enough.

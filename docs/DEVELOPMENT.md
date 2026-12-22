@@ -2,6 +2,8 @@
 
 本文对应 **v4.0.1**，记录成就证据、宿主接入与旧档迁移。安装和使用方法见 [README](../README.md)。
 
+网页版试玩的构建与发布见 [demo/README.md](../demo/README.md)，可独立于宿主开发。
+
 ## 环境与构建
 
 开发要求 **Node.js 24 或更高版本**。宿主 SDK 从本机已安装的 Harness 发行包只读准备，不随公开仓库或插件包分发。
@@ -33,11 +35,11 @@ Host 构建为 ESM，Client 为宿主支持的 lazy-CJS factory；Client 的外�
 
 | 功能 | 主要位置 |
 | --- | --- |
-| 91 枚徽章目录、年度日历 | `assets/catalog.json`、`assets/calendar-2026.json`、`assets/calendar-2027.json` |
+| 107 枚徽章目录、年度日历 | `assets/catalog.json`、`assets/calendar-2026.json`、`assets/calendar-2027.json` |
 | 最小事实、计数、授予与迁移 | `src/engine.ts` |
 | 20 章收藏、生物奖励与偏好校验 | `src/collection.ts` |
 | Host 订阅、历史只读扫描、RPC | `src/index.ts`、`src/remote.ts` |
-| 五个标签页与菜单入口 | `src/client/BadgeDialog.tsx`、`src/client/index.tsx` |
+| 六个标签页与菜单入口 | `src/client/BadgeDialog.tsx`、`src/client/index.tsx` |
 | 可选宿主能力、页面矩形、本地 modal 与偏好事件 | `src/client/platform.tsx` |
 | [年度航海护照](changes/2026-12-17-whale-trail-v4.md) | `src/voyage-year.ts`、`src/year-insights.ts`、`src/client/YearAtSea.tsx`、`src/client/year-poster.ts`、`src/client/year-watch.ts` |
 | 回游、里程与特殊形态 | `src/return-voyage.ts`、`src/rare-tide.ts`、`src/client/VoyageLog.tsx`、`src/pixel/rare-art.ts` |

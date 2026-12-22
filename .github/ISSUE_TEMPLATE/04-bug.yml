@@ -1,0 +1,46 @@
+name: 问题反馈 · Report a bug
+description: 安装、展示、互动或数据出错。 Report a problem with installation, visuals, interactions or data.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **这里是公开页面。** 请用虚构内容复现，截图先脱敏。不要上传真实对话、任务名、工资、密钥、原始日志、账本或 `.dshbadge` 备份。
+        **This report is public.** Use sample data and redact screenshots. Keep chats, task names, pay details, keys, raw logs, ledgers and backups private.
+  - type: dropdown
+    id: area
+    attributes:
+      label: 出现在哪里？ / Where did it happen?
+      options:
+        - 在线试玩 / Web demo
+        - 安装或升级 / Install or update
+        - 水族馆或新会话 / Aquarium or new chat
+        - 徽章、收藏册或商店 / Badges, collection or shop
+        - 伙伴或任务信号 / Companions or task signals
+        - 年度回顾或导出 / Annual review or export
+        - 统计或备份 / Stats or backups
+        - 其他 / Other
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 使用环境 / Environment
+      description: 请写系统、Harness 和鲸迹版本，试玩请写系统和浏览器。 List OS and versions of Harness and Whale Trail, or OS and browser for the demo.
+      placeholder: macOS · DeepSeek Harness 0.3.0-rc.2 · Whale Trail 4.0.1
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 如何复现？ / Steps to reproduce
+      description: 从哪个入口开始，按什么顺序操作？ Where did you start and what did you do next?
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 预期和实际结果 / Expected and actual behavior
+      description: 也可以写下出现频率和脱敏后的错误提示。 Include frequency and a redacted error message if useful.
+    validations:
+      required: true

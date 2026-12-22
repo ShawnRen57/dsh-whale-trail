@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a3450">
+<title>鲸迹 Whale Trail · 像素水族馆</title>
+<meta name="description" content="点一下水面喂鱼，切换四片海域，给鲸鱼娘试穿 16 型人格装扮。直接试玩 DeepSeek Harness 社区插件鲸迹。">
+<meta property="og:title" content="鲸迹 Whale Trail · 在 DeepSeek Harness 里，养一片自己的海">
+<meta property="og:description" content="Tap the water to feed the fish. Explore a living pixel aquarium in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://shawnren57.github.io/dsh-whale-trail/social.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/fusion-pixel-12px-proportional-zh_hans.ttf.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="ocean" aria-label="水族馆">
+  <div id="water"></div>
+  <button id="keeper" aria-label="和鲸鱼娘打招呼"><canvas></canvas></button>
+  <span id="shadow" hidden></span><canvas id="kitten" hidden></canvas>
+</main>
+<header>
+  <h1><img src="icon.png" width="48" height="48" alt="">鲸迹 <span>Whale Trail</span></h1>
+  <nav>
+    <a id="star" class="key" href="https://github.com/ShawnRen57/dsh-whale-trail" target="_blank" rel="noopener noreferrer" aria-label="Star on GitHub">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffbf32" stroke="currentColor" stroke-width="1.7" d="M11 2h2l3 6 7 1-5 6 1 7-7-4-7 4 1-7-5-6 7-1z"/></svg>Star
+    </a>
+    <button id="share" class="key" aria-label="分享我的水族馆">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.5" d="M5 12 18 5M5 12l13 7"/><g fill="#71d8dc" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="3.4"/><circle cx="18" cy="5" r="3.4"/><circle cx="18" cy="19" r="3.4"/></g></svg><span>分享</span>
+    </button>
+    <button id="install" class="key gold">安装到 DSH</button>
+    <button class="key" id="language">EN</button>
+  </nav>
+</header>
+<div id="controls">
+  <button id="feed"><i></i>喂鱼</button>
+  <button id="light"><i></i>昼夜</button>
+  <button id="scene"><i></i>换景</button>
+  <button id="dress"><i></i>换装</button>
+  <button id="year"><i></i>年度人格</button>
+</div>
+<button id="motion" title="暂停" class="key" aria-label="暂停">Ⅱ</button>
+<div id="notice" role="status"></div>
+<dialog aria-labelledby="title">
+  <div class="dialog-head"><h2 id="title"></h2><button id="close" aria-label="关闭">×</button></div>
+  <div id="panel"></div>
+</dialog>
+<noscript>开启 JavaScript 即可喂鱼。<a href="https://github.com/ShawnRen57/dsh-whale-trail">Whale Trail on GitHub</a></noscript>
+<script type="module" src="main.js"></script>
+</body>
+</html>

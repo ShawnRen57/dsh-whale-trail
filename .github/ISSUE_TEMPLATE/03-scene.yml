@@ -1,0 +1,37 @@
+name: 共栖与场景 · Pitch a scene
+description: 为鱼缸添一段相遇、一片水域或一件陈设。 Suggest an encounter, habitat or decoration.
+title: "[场景 / Scene] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        想晒现有鱼缸？欢迎到 [Discussions](https://github.com/ShawnRen57/dsh-whale-trail/discussions)。
+        To show off an existing tank, share it in Discussions. Use this form for new ideas.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 想增加什么？ / What would you add?
+      options:
+        - 共栖互动 / Encounter
+        - 新水域或背景 / Habitat or background
+        - 陈设 / Decoration
+        - 其他玩法 / Other interaction
+    validations:
+      required: true
+  - type: input
+    id: subjects
+    attributes:
+      label: 主角和环境 / Cast and setting
+      placeholder: 叶形海龙和白露沉木 / Leafy seadragon and Pearlwood root
+    validations:
+      required: true
+  - type: textarea
+    id: scene
+    attributes:
+      label: 想看到的画面 / What do you see?
+      description: 描述布景层次或相遇的起因、动作和收尾。 Describe the layers of the scene or how the encounter starts, unfolds and ends.
+      placeholder: |
+        海龙游进新叶间，藏一会儿，再随着水流从另一侧游出来。
+        The seadragon slips between the leaves, hides, then drifts out the other side.
+    validations:
+      required: true

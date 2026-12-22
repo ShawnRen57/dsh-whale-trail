@@ -29,3 +29,5 @@ assets/aquarium-v2/originals/
 docs/art/generated/
 
 __pycache__/
+
+/demo/dist/

@@ -1,0 +1,1 @@
+{"extends":"../tsconfig.json","compilerOptions":{"lib":["ES2023","DOM","DOM.Iterable","ESNext.Decorators"]},"include":["*.ts","../src/client/assets.d.ts"]}

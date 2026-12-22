@@ -1,0 +1,31 @@
+name: 新徽章 · Suggest a badge
+description: 你希望哪次协作留下印章？ Which moment deserves a stamp?
+title: "[徽章 / Badge] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [已有徽章](https://github.com/ShawnRen57/dsh-whale-trail/blob/main/README.md#badge-atlas) · [Badge gallery](https://github.com/ShawnRen57/dsh-whale-trail/blob/main/README.en.md#badge-atlas)
+        请用虚构示例，保留隐藏徽章的惊喜。 Use fictional examples and keep hidden badges a surprise.
+  - type: input
+    id: moment
+    attributes:
+      label: 想纪念什么？ / What are we celebrating?
+      placeholder: 四季来信 / Letters across seasons
+    validations:
+      required: true
+  - type: textarea
+    id: rule
+    attributes:
+      label: 什么时候自动点亮？ / When should it unlock automatically?
+      description: 从日常使用出发，想想哪些本机记录能判断达成。 Think about everyday use and what the plugin could verify locally.
+      placeholder: |
+        同一自然年的每个季度都在同一条会话完成过至少一轮对话。
+        Complete at least one round in the same thread in each quarter of a calendar year.
+    validations:
+      required: true
+  - type: textarea
+    id: design
+    attributes:
+      label: 画面和细节（可选） / Visual details (optional)
+      placeholder: 一棵分成四种颜色的珊瑚。 A coral in four seasonal colors.
