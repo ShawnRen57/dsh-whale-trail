@@ -202,3 +202,19 @@ dsh plugin --profile desktop add "file:$PWD/dsh-whale-trail-4.0.1.tgz" --ignore-
 从「我的徽章 → 伙伴」进入，依次检查衣橱、小猫、日常、陪伴日记、任务信号、桌面设置和提醒。试穿不写钱包。伙伴商品和海洋商店共用账本，购买记录通过 `.dshbadge` 合并，不能当作海景陈设装备。猫名与当前穿戴保留在本机。新鱼入住按安家列表增量判断，重新勾选已安家的鱼不会重复触发。
 
 任务信号与通知独立，默认关闭。沿用本地 port 偏好，馆内、伙伴页与 macOS 桌宠共用鲸鱼娘的像素画布。船、旗和人物共享坐标，单击道具仅在定位到唯一目标时跳转，单击人物仍打招呼。检查靠墙换边、纯水景、减少动态、会议模式、桌面隐藏、气泡遮挡及壁纸导出。用模拟事件验证端到端状态时，需覆盖并行中单个等待确认、已处理、失败、过期和恢复空闲。演示按钮只预览，不改真实任务。完成只指单轮回复完成。桌面仅接收信号类型、数量和时间，跳转依赖馆内客户端能唯一匹配到会话并支持打开。不要用真实任务或真实余额做破坏性测试。
+
+## README 下载统计
+
+[Download metrics](https://github.com/ShawnRen57/dsh-whale-trail/actions/workflows/downloads.yml) 计划每天 07:17 UTC（北京时间 15:17）运行，可在 Actions 页选择主分支手动重跑。它只使用公开下载计数，不读取插件用户数据。统计和徽章一起提交到 [download-stats 分支](https://github.com/ShawnRen57/dsh-whale-trail/tree/download-stats)，同一 UTC 日重跑只保留最后一次成功快照。
+
+GitHub 累计公开发布的鲸迹安装包下载量。npm 从首次发布日开始逐日累计，每次刷新最近 30 天并补齐遗漏的日期。近 7 天的 npm 分版本合计与日数据不一致时，暂时隐藏版本表。若发现 GitHub 安装包消失或计数回退，先检查 Release 的附件变更。采集失败会保留上一次已发布的结果。
+
+本地验证使用 Node.js 24 和已登录的 GitHub CLI。以下命令在临时目录中更新数据，不推送到远端。
+
+```sh
+node --test scripts/downloads/*.test.mjs
+stats_dir="$(mktemp -d)"
+git clone --single-branch --depth=1 --branch download-stats https://github.com/ShawnRen57/dsh-whale-trail.git "$stats_dir"
+node scripts/downloads/update.mjs "$stats_dir"
+git -C "$stats_dir" diff --stat
+```
