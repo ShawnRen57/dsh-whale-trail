@@ -1,0 +1,45 @@
+name: Download metrics
+
+on:
+  schedule:
+    - cron: '17 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: download-stats
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.repository == 'ShawnRen57/dsh-whale-trail' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: node --test scripts/downloads/*.test.mjs
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: download-stats
+          path: metrics-output
+      - name: Collect public package downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/downloads/update.mjs metrics-output
+      - name: Publish the snapshot and badges together
+        working-directory: metrics-output
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md latest.json history.json npm-daily.json daily.csv total.svg github.svg npm-30d.svg
+          git diff --cached --quiet && exit 0
+          git commit -m "Refresh download metrics for $(date -u +%F)"
+          git push origin HEAD:refs/heads/download-stats
