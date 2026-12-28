@@ -4,7 +4,7 @@
 
 ## 下载统计 · Downloads
 
-GitHub 更新于 / Captured **2026-12-28 10:10 UTC**　·　npm 截至 / Through **2026-12-27 UTC**
+GitHub 更新于 / Captured **2026-12-28 10:14 UTC**　·　npm 截至 / Through **2026-12-27 UTC**
 
 | 渠道 / Source | 累计下载 / All time | 占比 / Share |
 | :--- | ---: | ---: |
