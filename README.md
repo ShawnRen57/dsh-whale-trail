@@ -4,35 +4,35 @@
 
 ## 下载统计 · Downloads
 
-GitHub 更新于 / Captured **2026-12-29 15:45 UTC**　·　npm 截至 / Through **2026-12-28 UTC**
+GitHub 更新于 / Captured **2026-12-30 15:03 UTC**　·　npm 截至 / Through **2026-12-29 UTC**
 
 | 渠道 / Source | 累计下载 / All time | 占比 / Share |
 | :--- | ---: | ---: |
-| [GitHub Releases](https://github.com/ShawnRen57/dsh-whale-trail/releases) | 1,518 | 71.9% |
-| [npm](https://www.npmjs.com/package/dsh-whale-trail) | 593 | 28.1% |
-| **合计 / Total** | **2,111** | 100.0% |
+| [GitHub Releases](https://github.com/ShawnRen57/dsh-whale-trail/releases) | 1,528 | 71.2% |
+| [npm](https://www.npmjs.com/package/dsh-whale-trail) | 618 | 28.8% |
+| **合计 / Total** | **2,146** | 100.0% |
 
 ## npm 近期趋势 · Recent npm activity
 
-近 7 天 / Last 7 days　**187**　·　近 30 天 / Last 30 days　**593**
+近 7 天 / Last 7 days　**194**　·　近 30 天 / Last 30 days　**618**
 
 | 日期 / UTC | 下载 / Downloads | 相对峰值 / Relative to peak |
 | :--- | ---: | :--- |
-| 2026-12-22 | 18 | ▰▰▰▰▰▰ |
 | 2026-12-23 | 29 | ▰▰▰▰▰▰▰▰▰▰ |
 | 2026-12-24 | 35 | ▰▰▰▰▰▰▰▰▰▰▰▰ |
 | 2026-12-25 | 27 | ▰▰▰▰▰▰▰▰▰ |
 | 2026-12-26 | 25 | ▰▰▰▰▰▰▰▰▰ |
 | 2026-12-27 | 24 | ▰▰▰▰▰▰▰▰ |
 | 2026-12-28 | 29 | ▰▰▰▰▰▰▰▰▰▰ |
+| 2026-12-29 | 25 | ▰▰▰▰▰▰▰▰▰ |
 
 ## 版本分布 · Versions
 
 | GitHub · 累计 / All time | 下载 / Downloads | 占比 / Share |
 | :--- | ---: | ---: |
-| `v1.0.1` | 1,175 | 77.4% |
-| `v3.0.0` | 142 | 9.4% |
-| `v4.0.1` | 105 | 6.9% |
+| `v1.0.1` | 1,177 | 77.0% |
+| `v3.0.0` | 142 | 9.3% |
+| `v4.0.1` | 112 | 7.3% |
 | `v3.1.0` | 50 | 3.3% |
 | `v4.0.0` | 11 | 0.7% |
 | `v1.0.0` | 9 | 0.6% |
@@ -42,11 +42,12 @@ GitHub 更新于 / Captured **2026-12-29 15:45 UTC**　·　npm 截至 / Through
 | `v2.0.0` | 4 | 0.3% |
 | `v3.2.0` | 2 | 0.1% |
 | `v3.3.0` | 2 | 0.1% |
+| `v4.1.0` | 1 | 0.1% |
 
 | npm · 近 7 天 / Last 7 days | 下载 / Downloads | 占比 / Share |
 | :--- | ---: | ---: |
-| `4.0.1` | 179 | 95.7% |
-| `0.0.0-stage` | 8 | 4.3% |
+| `4.0.1` | 185 | 95.4% |
+| `0.0.0-stage` | 9 | 4.6% |
 
 ## 统计说明 · How to read the numbers
 
