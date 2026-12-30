@@ -212,3 +212,48 @@
  .wt-cast-head{font-size:12px}
  .wt-panel .wt-folio .wt-type-gallery,.wt-panel .wt-folio .wt-cast-award button,.wt-panel .wt-folio .wt-cast-return{padding:5px;font-size:11px}
 }
+
+/* Two new spreads use the same full-bleed, local pixel paintings as the printed passport. */
+.wt-depth,.wt-letter{background:#051f32;color:#fff5db;overflow-wrap:anywhere}
+.wt-depth-sky,.wt-letter-paper{padding:24px 5% 19px;background-position:52% 48%;background-size:cover}
+.wt-depth-sky h2,.wt-letter-paper h2{font-size:clamp(22px,4.6cqw,32px);letter-spacing:.01em;line-height:1.35;margin:17px 0 9px;color:#fff5db}
+.wt-depth-sky p{max-width:min(78%,430px);margin:0;line-height:1.7;font-weight:510;color:#ebf8ff;font-size:14px}
+.wt-depth-body,.wt-letter-body{padding:15px 5% 19px}
+.wt-depth-body section+section{border-top:1px dashed #b4eceb38;margin-top:12px;padding-top:12px}
+.wt-depth-body h3,.wt-depth-body b,.wt-letter-body b{color:var(--sun);font-weight:640}
+.wt-depth-body h3{font-size:14px;margin:0 0 9px}
+.wt-reefbars,.wt-depth-period>div{height:8px;display:flex;gap:2px;background:#ffffff16;border-radius:2px;overflow:hidden}
+.wt-reefbars i:first-child,.wt-depth-period i{background:#70c4d9}
+.wt-reefbars i:nth-child(2){background:#7ce6ca}
+.wt-reefbars i:last-child,.wt-depth-period+.wt-depth-period i{background:var(--sun)}
+.wt-reefparts{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap;margin:7px 0}
+.wt-reefparts span{color:#92e2f1;font-size:12px}
+.wt-reefparts span:nth-child(2){color:#7ce6ca}
+.wt-reefparts span:last-child{color:var(--sun)}
+.wt-reefparts strong{font-size:15px}
+.wt-depth-body p,.wt-letter-body p{margin:7px 0;color:#d1e2ef;line-height:1.65}
+.wt-depth-period{display:grid;grid-template-columns:90px 1fr 68px;align-items:center;gap:5px;margin:5px 0}
+.wt-depth-period b{text-align:right;font-variant-numeric:tabular-nums;color:inherit}
+.wt-depth-body small,.wt-letter-ask small{font-size:11.5px;color:#b4cbde}
+.wt-next-tip,.wt-wish{display:flex;gap:14px;align-items:center;border-top:1px dashed #b4eceb44;margin-top:13px;padding-top:13px}
+.wt-next-tip b,.wt-wish b{flex-shrink:0}
+.wt-wish b{font:italic 650 25px Georgia,serif}
+.wt-letter{background:#081731}
+.wt-letter-paper{background-position:50% 52%;text-shadow:0 1px 6px #080918}
+.wt-verse{font:500 clamp(14px,2.52cqw,18px)/1.9 "Songti SC","Noto Serif CJK SC",Georgia,serif;letter-spacing:.035em;max-width:86%;margin-top:15px;text-wrap:pretty}
+.wt-entry-keywords,.wt-letter-tags,.wt-letter-ask{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.wt-entry-keywords{margin-top:12px}
+.wt-letter-tags b{margin-right:4px}
+.wt-panel .wt-folio :is(.wt-entry-keywords,.wt-letter-tags,.wt-letter-ask) button{padding:5px 10px;border-radius:5px;color:var(--tide);border-color:#81d9f954}
+.wt-panel .wt-folio .wt-letter-tags button[aria-pressed=true],.wt-panel .wt-folio .wt-letter-ask button.wt-go{color:#112944;background:var(--sun)}
+.wt-letter-ask{margin-top:14px}
+.wt-letter-consent{border-top:1px solid #b4eceb33;padding-top:13px;width:100%}
+.wt-letter-consent>div{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:12px;margin:13px 0;color:var(--tide)}
+.wt-letter-consent button+button{margin-left:8px}
+.wt-panel .wt-folio p.wt-load-share{font-size:12px;margin-top:10px}
+@container (max-width:490px){
+ .wt-depth-sky p,.wt-verse{max-width:100%;text-shadow:0 1px 4px #041125,0 1px 7px #07172b}
+ .wt-next-tip{display:grid;gap:5px}
+ .wt-letter-tags b{width:100%}
+ .wt-panel .wt-turn>div button{width:14px;padding-inline:0}
+}

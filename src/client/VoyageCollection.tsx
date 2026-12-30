@@ -7,27 +7,31 @@ import {chapterName,searchSpecies} from './species-search.ts';
 import {settledFish,type CollectionView,type Preferences} from '../collection.ts';
 import {species,changeTank,settle,showFish,type SaveHabitat} from './habitat.ts';
 import {DECOR} from '../aquarium.ts';
+import {FriendEntry,FriendShelf,useFishBook} from './FishFriends.tsx';
+import type {DialogueDays} from './fish-friends.ts';
 
 const names = new Map(DECOR.map(item => [item.id, item.name]));
-interface Props {initialPage?:0|1|2;voyage?:ReturnVoyage; profile?:string;preferences?:Preferences; onSave?:SaveHabitat; collection: CollectionView; localPreview?: boolean; english?: boolean; onAquarium: () => void}
+interface Props {initialPage?:0|1|2;voyage?:ReturnVoyage; profile?:string;timezone?:string;dialogueDays?:DialogueDays;preferences?:Preferences; onSave?:SaveHabitat; collection: CollectionView; localPreview?: boolean; english?: boolean; onAquarium: () => void}
 
 export function VoyageCollection(props:Props){
   const [page,show]=useState<number>(props.initialPage??0);
   const en=!!props.english,route=props.voyage;
-  if(!route)return <SpeciesAlbum {...props}/>;
+  if(!route)return <SpeciesAlbum key={props.profile} {...props}/>;
   return <div className="wt-navbook" style={albumStyle}>
     <nav aria-label={en?'Voyage pages':'收藏册栏目'}>
       {(en?['Field guide','Return routes','Rare forms']:['生物图鉴','回游航线','特殊形态']).map((title,i)=>
         <button type="button" key={i} aria-pressed={i===page} onClick={()=>show(i)}>{title}</button>)}
     </nav>
-    {page===0?<SpeciesAlbum {...props}/>:<VoyageLog page={page} show={show} en={en} route={route} collection={props.collection} profile={props.profile} still={props.preferences?.aquarium.reducedMotion} displayed={props.preferences?.aquarium.selected} onAquarium={props.onAquarium}/>}
+    {page===0?<SpeciesAlbum key={props.profile} {...props}/>:<VoyageLog page={page} show={show} en={en} route={route} collection={props.collection} profile={props.profile} still={props.preferences?.aquarium.reducedMotion} displayed={props.preferences?.aquarium.selected} onAquarium={props.onAquarium}/>}
   </div>;
 }
 
-function SpeciesAlbum({preferences,onSave,collection, localPreview = false, english = false, onAquarium}: Props) {
+function SpeciesAlbum({preferences,onSave,collection,profile,timezone,dialogueDays, localPreview = false, english = false, onAquarium}: Props) {
   const [filter, setFilter] = useState('');
   const [query,setQuery]=useState('');
   const [specimen, setSpecimen] = useState('');
+  const [reading,setReading]=useState('');
+  const book=useFishBook(collection,english,profile,timezone,dialogueDays);
   const [saving,setSaving]=useState(false);
   const [failed,setFailed]=useState('');
   const chapters = collection.chapters;
@@ -46,7 +50,9 @@ function SpeciesAlbum({preferences,onSave,collection, localPreview = false, engl
   }
   const total = chapters.reduce((sum, c) => sum + c.rewards.length, 0);
   const matches=searchSpecies(query);
-  const results=chapters.map(c=>filter&&filter!==c.id?[]:c.rewards.filter(matches));
+  const nicknames=new Map(book?.friends.map(f=>[f.id,f.nickname]));
+  const results=chapters.map(c=>filter&&filter!==c.id?[]:c.rewards.filter(id=>matches(id)||
+    nicknames.get(id)?.toLowerCase().includes(query.trim().toLowerCase())));
   const count=results.reduce((n,list)=>n+list.length,0);
   function name(id: string) {
     return (english ? fieldGuide(id)?.[0] : names.get(id)) ?? id;
@@ -55,8 +61,8 @@ function SpeciesAlbum({preferences,onSave,collection, localPreview = false, engl
   function portrait(id: string, unlocked: boolean, chapterName?: string) {
     return <button className="wt-mini-reward" type="button" key={id}
       data-locked={!localPreview && !unlocked} aria-pressed={specimen === id}
-      onClick={() => setSpecimen(id === specimen ? '' : id)}>
-      <DecorPortrait id={id}/><span>{name(id)}</span>{chapterName && <small>{chapterName}</small>}
+      onClick={() => {setReading('');setSpecimen(id === specimen ? '' : id);}}>
+      <DecorPortrait id={id}/><span>{nicknames.has(id)&&<span className="wt-friend-mark" aria-hidden="true">✦ </span>}{name(id)}</span>{chapterName && <small>{chapterName}</small>}
     </button>;
   }
 
@@ -65,9 +71,10 @@ function SpeciesAlbum({preferences,onSave,collection, localPreview = false, engl
       <p>{english ? total + ' exhibits across ' + chapters.length + ' chapters. Select a specimen to read its field note.' :
         chapters.length + ' 段航程，' + total + ' 件收藏。章节达成后自动解锁，点开图像可读观察笔记。'}</p>
     </div>
+    {book&&<FriendShelf book={book} name={name} open={reading} pick={id=>{setSpecimen('');setReading(id);}}/>}
     <div className="wt-album-toolbar">
       <input type="search" aria-label={t('搜索生物','Search species')} value={query}
-        placeholder={t('搜索生物或章节 · 中 / 英','Species or chapter · EN / 中文')}
+        placeholder={nicknames.size?t('搜索生物、昵称或章节','Species, nickname or chapter'):t('搜索生物或章节 · 中 / 英','Species or chapter · EN / 中文')}
         onChange={e=>{setQuery(e.target.value);setSpecimen('');}}/>
       <label>{english ? 'Browse' : '浏览航程'}
       <select value={filter} onChange={event => {setFilter(event.target.value); setSpecimen('');}}>
@@ -99,6 +106,7 @@ function SpeciesAlbum({preferences,onSave,collection, localPreview = false, engl
               {residents.has(specimen)?<small>{t('已安家','Settled')}</small>:
               <button type="button" disabled={saving} onClick={()=>void add([specimen],false,c.id)}>{t('仅安家','Settle only')}</button>}
             </div>}
+            {book?.allowed.has(specimen)&&<FriendEntry key={specimen} id={specimen} book={book} speciesName={name(specimen)}/>}
           </div>}
           {(c.unlocked||localPreview)&&<div className="wt-chapter-actions">
             {!query.trim()&&unlocked.length>0&&(unlocked.every(id=>displayed.has(id))?<small>{t('本章已全部展示','All on display')}</small>:

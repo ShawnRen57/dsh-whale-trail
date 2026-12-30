@@ -6,6 +6,8 @@ import {dayLabel,groupNames,monthLabel,num,pad,ratio} from '../year-insights.ts'
 import {albumStyle,DecorPortrait} from './DecorPortrait.tsx';
 import {money,taskName,pricingNote,type YearSpend} from '../year-spend.ts';
 import {outfitBadge,personaOutfit,type PersonaOutfit} from '../partner-catalog.ts';
+import {DepthChapter,LetterChapter} from './YearTide.tsx';
+import type {Verse} from '../year-tide.ts';
 import {YearType} from './YearType.tsx';
 import {YearShare,useShareFields} from './YearShare.tsx';
 import {themes,yearStory,type Story} from './year-story.ts';
@@ -59,6 +61,7 @@ function Workshop({s,spend,retry}:{s:Story;spend?:YearSpend|null;retry:()=>void}
     {spend.tasks.length>0&&<><div className="wt-work-sub"><b>{t('Token 消耗最多的任务','Top tasks by token usage')}</b><span>{t('占本年记录','Share of year')}</span></div>
      {spend.tasks.map((task,i)=><div className="wt-work-row" key={i}><b>{pad(i+1)}</b>
      <span title={taskName(task,i,en)}>{taskName(task,i,en)}</span><strong>{num(task.tokens)}</strong><small>{ratio(task.tokens,y.tokens)}</small></div>)}</>}
+    {y.tokens>0&&spend.tasks.length>0&&<p className="wt-load-share">{t('前 '+spend.tasks.length+' 个任务用了全年已记录 Token 的 ','Top '+spend.tasks.length+' tasks used ')}<b>{ratio(spend.tasks.reduce((sum,a)=>sum+a.tokens,0),y.tokens)}</b>{t('。',' of recorded tokens.')}</p>}
     <details><summary>{t('折算依据与统计范围','Rates & coverage')}{l.missingUsage?t(' · 有用量缺失',' · partial history'):''}</summary>
      <div>{pricingNote(spend,en)}{t('。按北京时间的峰谷分时和输入、缓存、输出用量折算。仅供参考，实际扣费以账单为准。',' · Based on Beijing time, input, cache and output rates. Your actual bill may differ.')}</div>
      <div>{t('每个主会话为一个任务，包含子 Agent 的已记录用量。取最新会话标题，无标题则以编号显示。','Each task is a thread, including its subagents. Missing titles use task numbers.')}</div>
@@ -93,7 +96,7 @@ function Discoveries({s,profile}:{s:Story;profile:string}){
   <label><input type="checkbox" checked={enabled} onChange={()=>set(toggleWatch(profile,!enabled))}/>{t('在本机统计水族馆陪伴与重播','Keep time and replay counts on this device')}</label>
  </>;
 }
-const names=[['启航','Departure'],['潮汐','Rhythm'],['工坊','Tools'],['相遇','Discoveries'],['人格','Type'],['分享','Share']];
+const names=[['启航','Departure'],['潮汐','Rhythm'],['工坊','Tools'],['深潜','Deep dive'],['相遇','Discoveries'],['人格','Type'],['来信','Letter'],['分享','Share']];
 type Props={data:Snapshot;api:Api;english:boolean;back:()=>void;reviewYear:NonNullable<Api['reviewYear']>;wardrobe:(item:PersonaOutfit)=>void};
 export function YearAtSea({data,api,english:en,back,reviewYear,wardrobe}:Props){
  const years=data.years??[];
@@ -114,9 +117,12 @@ export function YearAtSea({data,api,english:en,back,reviewYear,wardrobe}:Props){
    },()=>{if(active)failed(badge);});
    return ()=>{active=false;};
  },[api,reviewYear,profile,y?.year,badge,needsAward,attemptAward]);
- const sharing=useShareFields(profile);
+ const sharing=useShareFields(profile,y?.year);
+ const [letter,setLetter]=useState<{key:string;value:Verse}>();
+ const stamp=JSON.stringify([profile,y?.year,en,y?.dialogues,y?.days,y?.log?.tools]);
+ const ai=letter?.key===stamp?letter.value:undefined;
  const preparing=!!(needsAward&&api.reviewYear&&issue!==badge);
- const wantSpend=page===2||page===5&&sharing.fields.tokens&&!preparing;
+ const wantSpend=page===2||page===7&&sharing.fields.tokens&&!preparing;
  const [entry,setEntry]=useState<{source:VoyageYear;profile:string;value:YearSpend|null}>();
  const spend=entry?.profile===profile&&entry.source===y?entry.value:undefined;
  const root=useRef<HTMLElement>(null);
@@ -137,46 +143,48 @@ export function YearAtSea({data,api,english:en,back,reviewYear,wardrobe}:Props){
  useEffect(()=>{const el=root.current?.closest('.wt-scroll');if(el){el.scrollTop=0;root.current?.focus({preventScroll:true});}},[year,page]);
  const t=(cn:string,us:string)=>en?us:cn;
  const active=!!y&&(y.days||y.dialogues||y.badges||y.tokens);
- const theme=[0,1,3,2,0,0][page];
+ const theme=[0,1,3,1,2,0,3,0][page];
  const log=y?.log;
  const headings=[
   [t('那天，你启航了','Your first tide'),dayLabel(y?.firstDay),t('这一年首次使用 Harness','First active day of the year')],
   [t('你的工作节奏','Your rhythm'),log&&y.dialogues?monthLabel(log.busiestMonth,en):'—',t('对话最密集的月份','Most rounds in a month')],
   [t('你的 Agent 工坊','Your agent workshop'),num(log?.tools??0),t('成功的工具调用','Verified tool calls')],
+  [],
   [t('一路遇见的风景','Life below deck'),num(y?.badges??0),t('枚新徽章','New stamps')]
  ];
- const titles=[t('翻开护照','Begin'),t('走进工坊','Visit workshop'),t('潜入海底','Go diving'),t('揭晓人格','Reveal type'),t('制作海报','Make a poster'),t('重新启航','Replay')];
+ const titles=[t('翻开护照','Begin'),t('走进工坊','Visit workshop'),t('看看协作深度','Dive deeper'),t('潜入海底','Go diving'),t('揭晓人格','Reveal type'),t('拆开来信','Read my letter'),t('制作海报','Make a poster'),t('重新启航','Replay')];
  return <section className="wt-year" tabIndex={-1} ref={root} aria-label={t('年度航海回顾','My year at sea')} style={art(theme)} onKeyDown={e=>{
    if((e.target as HTMLElement).matches('input,select')||e.altKey||e.metaKey)return;
-   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();go(p=>Math.min(5,Math.max(0,p+(e.key==='ArrowRight'?1:-1))));}
+   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();go(p=>Math.min(names.length-1,Math.max(0,p+(e.key==='ArrowRight'?1:-1))));}
  }}>
  <div className="wt-year-top"><button onClick={back}>‹　{t('我的徽章','Badges')}</button>
   <div>{years.map(item=><button key={item.year} onClick={()=>{change(item.year);go(0);}} aria-pressed={item===y}>{item.year}</button>)}</div>
-  {active&&s?<button onClick={()=>go(page===5?4:5)}>{page===5?t('查看人格','My type'):t('制作海报','Poster')} ↗</button>:null}
+  {active&&s?<button onClick={()=>go(page===7?6:7)}>{page===7?t('查看来信','My letter'):t('制作海报','Poster')} ↗</button>:null}
  </div>
  {!active||!s?<p>{active?t('请重新启动 Harness 载入新版年度统计。','Restart Harness to load the new yearly statistics.'):t('首次出航后，这一页会自动点亮。','Your log will light up after your first voyage.')}</p>:
  <div className="wt-folio">
   {needsAward&&issue===badge&&<button type="button" className="wt-award-retry" onClick={()=>recheck(n=>n+1)}>{t('年度徽章未能载入，点此重试','Annual badge unavailable. Retry')}</button>}
   <div key={y.year+'-'+page} className="wt-leaf">
-   {page<4&&<div className="wt-cover" aria-live="polite" data-page={page}>
+   {(page<3||page===4)&&<div className="wt-cover" aria-live="polite" data-page={page}>
     <small className="wt-code">✦　{y.year}　 /　{pad(page+1)}　{names[page][1].toUpperCase()}</small>
     <div><span>{headings[page][0]}</span><h2>{headings[page][1]}</h2><p>{headings[page][2]}</p></div>
    </div>}
-   {page===4?<YearType s={s} data={data} api={api} wardrobe={wardrobe}/>:page<4?<div className="wt-leaf-body">
+   {page===3?<DepthChapter s={s}/>:page===6?<LetterChapter s={s} api={api} profile={profile} ai={ai} onLetter={value=>setLetter(value?{key:stamp,value}:undefined)}/>:page===5?<YearType s={s} data={data} api={api} wardrobe={wardrobe}/>:page<5?<div className="wt-leaf-body">
    {page===0&&<>
     <Metrics list={[[t('累计出航天数','Days at sea'),y.days],[t('活跃会话数','Active threads'),log!.sessions],[t('与 Agent 对话轮次','Agent rounds'),y.dialogues]]}/>
     <p>{log!.crossDays>1?t('有一个会话，你在 '+log!.crossDays+' 个不同的日子里回去接着聊。','One thread brought you back on '+log!.crossDays+' different days.'):t('从第一轮问答，到最后一次追问，这一年留下了怎样的航迹？','What stories are hidden between your first question and last follow-up?')}</p>
+    <div className="wt-entry-keywords">{s.tide.keywords.map(k=><button key={k.word} type="button" title={k.evidence} onClick={()=>go(6)}>{k.word} ↗</button>)}</div>
     <small>{t('根据本机记录生成 · 完整的一来一回计一轮','Based on local records · one complete exchange per round')}</small>
    </>}
    {page===1&&<Tide s={s}/>}
    {page===2&&<Workshop s={s} spend={spend} retry={refreshUsage}/>}
-   {page===3&&<Discoveries s={s} profile={data.profileId??'personal'}/>}
-   </div>:preparing?<p role="status">{t('正在整理年度徽章…','Preparing your badge…')}</p>:<YearShare sharing={sharing} s={s} api={api} data={data} spend={spend} retry={refreshUsage}/>}
+   {page===4&&<Discoveries s={s} profile={data.profileId??'personal'}/>}
+   </div>:preparing?<p role="status">{t('正在整理年度徽章…','Preparing your badge…')}</p>:<YearShare ai={ai} sharing={sharing} s={s} api={api} data={data} spend={spend} retry={refreshUsage}/>}
   </div>
   <div className="wt-turn">
    <button onClick={()=>page===0?back():go(page-1)}>← {page===0?t('返回','Back'):t('上一页','Prev')}</button>
    <div>{names.map(([cn,us],i)=><button key={us} title={t(cn,us)} aria-label={t(cn,us)} aria-current={page===i?'step':undefined} onClick={()=>go(i)}/>)}</div>
-   <button className="wt-go" onClick={()=>go((page+1)%6)}>{titles[page]} →</button>
+   <button className="wt-go" onClick={()=>go((page+1)%names.length)}>{titles[page]} →</button>
   </div>
  </div>}
  </section>;

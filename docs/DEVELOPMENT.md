@@ -1,6 +1,6 @@
 # Whale Trail 开发与实现说明
 
-本文对应 **v4.0.1**，记录成就证据、宿主接入与旧档迁移。安装和使用方法见 [README](../README.md)。
+本文对应 **v4.1.0**，记录成就证据、宿主接入与旧档迁移。安装和使用方法见 [README](../README.md)。
 
 网页版试玩的构建与发布见 [demo/README.md](../demo/README.md)，可独立于宿主开发。
 
@@ -41,6 +41,8 @@ Host 构建为 ESM，Client 为宿主支持的 lazy-CJS factory；Client 的外�
 | Host 订阅、历史只读扫描、RPC | `src/index.ts`、`src/remote.ts` |
 | 六个标签页与菜单入口 | `src/client/BadgeDialog.tsx`、`src/client/index.tsx` |
 | 可选宿主能力、页面矩形、本地 modal 与偏好事件 | `src/client/platform.tsx` |
+| [年度来信与协作深度](changes/2026-12-30-whale-trail-v4.1.md) | `src/year-tide.ts`、`src/letter-model.ts`、`src/client/YearTide.tsx` |
+| 个人开缸、伙伴与相册 | `src/client/lagoon.ts`、`src/client/fish-friends.ts`、`src/client/tank-album.ts` |
 | [年度航海护照](changes/2026-12-17-whale-trail-v4.md) | `src/voyage-year.ts`、`src/year-insights.ts`、`src/client/YearAtSea.tsx`、`src/client/year-poster.ts`、`src/client/year-watch.ts` |
 | 回游、里程与特殊形态 | `src/return-voyage.ts`、`src/rare-tide.ts`、`src/client/VoyageLog.tsx`、`src/pixel/rare-art.ts` |
 | 自由布景与分享 | `src/placements.ts`、`src/client/SceneDesk.tsx`、`src/client/scene-code.ts`、`src/client/ocean-capture.ts` |
@@ -156,6 +158,8 @@ schema 4–7 导入时会核对已解锁生物与鱼缸选择。首次读取旧�
 
 布景、光照及安家字段要求两端均使用 v3.1.0 或以上版本。合并时按时间重放安家、购买与陈设记录，余额和当前陈设可能变化。请核对预演结果。
 
+特别伙伴、昵称和时光相册仅保存在当前客户端的本机档案下，清除客户端存储会丢失，未放入备份。AI 来信只在当次回顾内保留。
+
 日常跨设备迁移使用 `.dshbadge`，不要直接同步正在运行的 SQLite 文件。当前没有自动云同步或加密增量备份。
 
 ## 隐藏徽章与已知边界
@@ -178,7 +182,7 @@ ASCII 研究参考 [dsh-ascii-whales](https://github.com/Chael-Chael/dsh-ascii-w
 
 ## 本机桌面伙伴
 
-跨应用浮窗需要 macOS 12 或以上系统、已安装的 DeepSeek Harness、Xcode 命令行工具和 Node.js 24 或更高版本。从 v4.0.1 源码目录依次运行以下命令。仅使用馆内伙伴可以跳过本节。
+跨应用浮窗需要 macOS 12 或以上系统、已安装的 DeepSeek Harness、Xcode 命令行工具和 Node.js 24 或更高版本。从 v4.1.0 源码目录依次运行以下命令。仅使用馆内伙伴可以跳过本节。
 
 ```sh
 npm ci --legacy-peer-deps --ignore-scripts
@@ -188,7 +192,7 @@ npm run install:companion
 npm run typecheck
 npm test
 npm pack --ignore-scripts
-dsh plugin --profile desktop add "file:$PWD/dsh-whale-trail-4.0.1.tgz" --ignore-scripts
+dsh plugin --profile desktop add "file:$PWD/dsh-whale-trail-4.1.0.tgz" --ignore-scripts
 ```
 
 安装依赖后，构建脚本测试窗口几何与消息格式，并编译通用二进制。安装脚本打包离线页面、校验本机临时签名，显式安装到 `~/.dsh-whale-trail/companion/<版本摘要>/` 并生成 `lib/desktop-manifest.json`。开发构建仅供本机验证，未经 Developer ID 签名和公证。修改桌宠后重新走完以上步骤，再用 Harness 安装匹配的插件包。

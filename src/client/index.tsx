@@ -26,7 +26,11 @@ import journal from './journal.css';
 import style from './style.css';
 import guideStyle from './voyage.css';
 import habitatStyle from './habitat.css';
-import {readyToStart} from './lagoon.ts';
+import lagoonStyle from './lagoon.css';
+import tankAlbumStyle from './tank-album.css';
+import friendStyle from './fish-friends.css';
+import {captureFirstEncounter,rememberTank} from './tank-album.ts';
+import {canPreviewLagoon} from './lagoon.ts';
 import {rememberEncounter} from './encounters.ts';
 interface Observable {getSnapshot():{active:string};subscribe(fn:()=>void):()=>void;}
 interface ClientContext extends Context {
@@ -61,11 +65,15 @@ interface PagePreferences extends Preferences {
 }
 function displayPreferences(data:Snapshot):PagePreferences {
  initPartner(data);
- return {...data.preferences,timezone:data.timezone,economy:data.economy,badgeCount:data.earned.length,starter:readyToStart(data),revisit:data.earned.some(b=>b.id==="exploration.revisit.3"),profileId:data.profileId};
+ rememberTank(data);
+ return {...data.preferences,timezone:data.timezone,economy:data.economy,badgeCount:data.earned.length,starter:canPreviewLagoon(data),revisit:data.earned.some(b=>b.id==="exploration.revisit.3"),profileId:data.profileId};
 }
 function AquariumBackground({preferences,mode,region,backgroundHost}:{preferences:PagePreferences;region?:SurfaceRegion;backgroundHost?:HTMLElement;mode:'full'|'composer'|'preview'}){
  const english=usePageCopy()===en;
- return <><Aquarium timezone={preferences.timezone} profile={preferences.profileId} variant="pixel" revisit={preferences.revisit} onEncounter={id=>rememberEncounter(id,preferences.profileId)} equipped={preferences.economy?.equipped} preferences={preferences.aquarium} mode={mode} region={region} backgroundHost={backgroundHost}/>
+ return <><Aquarium timezone={preferences.timezone} profile={preferences.profileId} variant="pixel" revisit={preferences.revisit} onEncounter={id=>{
+    if(mode==='full')captureFirstEncounter(id,preferences.profileId,preferences.timezone,preferences.aquarium,preferences.economy?.equipped);
+    rememberEncounter(id,preferences.profileId);
+  }} equipped={preferences.economy?.equipped} preferences={preferences.aquarium} mode={mode} region={region} backgroundHost={backgroundHost}/>
   {mode==='full'&&preferences.aquarium.enabled&&<WatchButton home english={english} profile={preferences.profileId} timezone={preferences.timezone} tank={preferences.aquarium} equipped={preferences.economy?.equipped} revisit={preferences.revisit}/>}</>;
 }
 function install(base:Context):void{const ctx=base as ClientContext;
@@ -75,7 +83,7 @@ function install(base:Context):void{const ctx=base as ClientContext;
    return result.value;
  }),'whale-trail: local sprite reader');
  ctx.effect(()=>registerPort(ctx),'whale-trail: local session navigation');
- const css=document.createElement('style');css.textContent=[style,habitatStyle,guideStyle,seasons,journal,partnerStyles,backupStyles,updateStyles,voyageRouteStyles,annualStyle].join('\n');css.dataset.whaleTrail='';document.head.append(css);ctx.effect(()=>()=>css.remove(),'whale-trail: stylesheet');
+ const css=document.createElement('style');css.textContent=[style,habitatStyle,guideStyle,seasons,journal,partnerStyles,backupStyles,updateStyles,voyageRouteStyles,annualStyle,lagoonStyle,tankAlbumStyle,friendStyle].join('\n');css.dataset.whaleTrail='';document.head.append(css);ctx.effect(()=>()=>css.remove(),'whale-trail: stylesheet');
  const api=createClientApi(request=>ctx.remote.whaleTrail.request(request),data=>publishPreferences(displayPreferences(data)));
  ctx.effect(()=>()=>api.disposeBackups?.(),'whale-trail: local observation mirror');
  const preferencesStore=createPreferencesStore(async()=>displayPreferences(await api.snapshot()));

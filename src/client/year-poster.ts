@@ -1,3 +1,4 @@
+import type {Verse} from '../year-tide.ts';
 import {num,pad,dayLabel} from '../year-insights.ts';
 import {themes,type Story} from './year-story.ts';
 import type {Api,Snapshot} from './BadgeDialog.tsx';
@@ -39,7 +40,7 @@ export async function stampSheet(data:Snapshot,api:Api,signal:AbortSignal){
  }
  return stamps;
 }
-export async function yearPrint(s:Story,data:Snapshot,theme:number,spend:YearSpend|null,names:boolean,plates:HTMLCanvasElement[],signal:AbortSignal,character=true){
+export async function yearPrint(s:Story,data:Snapshot,theme:number,spend:YearSpend|null,names:boolean,plates:HTMLCanvasElement[],signal:AbortSignal,character=true,verse?:Verse|null){
  const palette=themes[theme]??themes[1];
  const [cover,keeper,sheet]=await Promise.all([
   theme===4?renderOceanFrame(data,signal):image(palette.url),
@@ -49,7 +50,8 @@ export async function yearPrint(s:Story,data:Snapshot,theme:number,spend:YearSpe
  const {t,y,en,name,phrase,code}=s,log=y.log!;
  const {gold,ink,aqua,sea}=palette,cream='#fff7e4';
  const rows=Math.ceil(plates.length/8);
- const roster=1840+(spend?380+spend.tasks.length*102:0);
+ const letterTop=1840+(spend?380+spend.tasks.length*102:0);
+ const roster=letterTop+(verse?510:0);
  const grid=roster+395;
  const W=1440,H=grid+rows*155+170,hero=850;
  const paper=document.createElement('canvas');
@@ -194,6 +196,23 @@ export async function yearPrint(s:Story,data:Snapshot,theme:number,spend:YearSpe
      chunks.forEach((v,k)=>label(v,201,z+44*k-(chunks.length===2?21:0),37,cream,580,804));
      label(num(task.tokens),1332,z,40,aqua,640,298,'right',1);c.restore();
     });
+    c.restore();
+   }
+   if(verse){
+    c.save();c.globalAlpha=smooth((time-8.15)/.75);seam(letterTop);
+    label(t('写 给 屏 幕 那 边 的 你','A LETTER FROM THE TIDE'),106,letterTop+78,34,gold,680,600);
+    label(s.tide.keywords.map(k=>k.word).join('   /   '),1330,letterTop+78,34,aqua,600,598,'right');
+    for(let i=0;i<4;i++)label(verse.lines[i],108,letterTop+157+i*56,39,cream,540,1035,'left',2);
+    pet('whale',1122,letterTop+160,186);
+    star(1185,letterTop+145,11,gold);star(1279,letterTop+298,7,aqua);
+    label(String(y.year+1),105,letterTop+439,44,gold,700,135,'left',2);
+    const words=en?verse.wish.split(' '):Array.from(verse.wish);
+    let mid=Math.ceil(words.length/2);
+    if(en||words.length>30){
+     const part=(a:string[])=>a.join(en?' ':'');
+     label(part(words.slice(0,mid)),280,letterTop+413,32,cream,550,1050);
+     label(part(words.slice(mid)),280,letterTop+458,32,cream,550,1050);
+    }else label(verse.wish,280,letterTop+435,33,cream,550,1050);
     c.restore();
    }
    c.save();c.globalAlpha=smooth((time-8.3)/.8);seam(roster);

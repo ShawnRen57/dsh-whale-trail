@@ -400,3 +400,44 @@ test('art requests are lazy per tab and never include a locked secret; import wa
  await ui.click(ui.button('水族馆'));await ui.click(ui.button('我的徽章'));
  assert.equal(requests.length,1);
 });
+
+test('a new visitor can try the clownfish encounter before any round, without purchases or a real tank',async t=>{
+ const s={...snapshot(0),profileId:'lagoon-empty',activeDates:[],collection:{chapters:[],unlockedDecor:[]},metrics:{days:0,dialogues:0,streak:0,bestStreak:0,tokens:0,missingUsage:0}};
+ const writes=[];
+ const api={snapshot:async()=>structuredClone(s),saveAquarium:async a=>{writes.push(a);return s;},buyItem:async id=>{writes.push(id);return s;}};
+ const ui=await mount(t,React.createElement(BadgeDialog,{api,copy:zh,onClose:()=>{}}));
+ assert.ok(document.querySelector('.wt-cove canvas[data-aquarium-mode="preview"]'));
+ assert.equal(document.querySelector('.wt-cove-start'),null);
+ await ui.click(ui.button('试看 · 小丑鱼回家'));
+ assert.ok(document.querySelector('.wt-cove [data-whale-replay="home"]'));
+ assert.equal(document.querySelector('.wt-cove-start'),null);
+ await ui.click(ui.button('返回浅湾'));
+ assert.equal(document.querySelector('.wt-cove [data-whale-replay]'),null);
+ assert.deepEqual(writes,[]);
+});
+
+test('a first reef from existing history saves once and closes directly onto an available new chat',async t=>{
+ const {collectionView}=await import('../src/collection.ts');
+ const s={...snapshot(),profileId:'lagoon-old',metrics:{...snapshot().metrics,days:86,dialogues:362},
+   collection:collectionView(Array(86).fill(1),Array(362).fill(1))};
+ const writes=[];
+ let closed=0;
+ const api={snapshot:async()=>structuredClone(s),saveAquarium:async(a,items)=>{
+   writes.push({a,items});s.preferences.aquarium=a;return structuredClone(s);
+ }};
+ const ui=await mount(t,React.createElement(BadgeDialog,{api,copy:zh,onClose:()=>{closed++;}}));
+ const hud=document.createElement('div');hud.setAttribute('data-whale-instrument','');document.body.prepend(hud);
+ assert.match(document.querySelector('.wt-cove').textContent,/86 天.*362 轮.*128 种.*虎鲸/);
+ await ui.click(ui.button('试看 · 小丑鱼回家'));
+ assert.equal(document.querySelector('.wt-cove-start'),null);
+ await ui.click(ui.button('返回浅湾'));
+ assert.equal(writes.length,0);
+ await ui.click(ui.button('放入浅湾'));
+ assert.equal(writes.length,1);
+ assert.equal(writes[0].items,undefined);
+ assert.equal(writes[0].a.selected.includes('c2-anemone'),false);
+ assert.ok(writes[0].a.selected.includes('c6-orca'));
+ assert.deepEqual(writes[0].a.selected,writes[0].a.settled);
+ assert.equal(document.querySelector('.wt-cove'),null);
+ assert.equal(closed,1);
+});

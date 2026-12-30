@@ -42,8 +42,8 @@ for(const copy of [zh,en])test(copy===zh?'备份预览列出差异，取消不�
  await act(async()=>version.click());
  assert.ok(document.querySelector('.wt-guide-page'));
  assert.equal(document.querySelector('.wt-guide-cover button'),null,'An empty account should see a first-round hint');
- for(const page of [1,2]){
-  await act(async()=>document.querySelectorAll('.wt-guide-row button')[page-1].click());
+ for(const page of [0,1,2]){
+  await act(async()=>document.querySelectorAll('.wt-guide-row button')[page].click());
   assert.equal(document.querySelectorAll('.wt-navbook nav button')[page].getAttribute('aria-pressed'),'true');
   await act(async()=>document.querySelector('.wt-version').click());
  }

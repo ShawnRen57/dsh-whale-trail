@@ -19,7 +19,14 @@ export interface VoyageYear {
 // Only public categories, counts and dates are handed to the client. Never expose
 // a tool / MCP server name, raw event time, session key or an input in a recap.
 export type ToolGroup='find'|'build'|'run'|'team'|'other';
+export interface YearDepth {
+  multiDay:number; fivePlus:number; linked:number; delegated:number;
+  returnVisit?:{from:string;to:string;elapsed:number};
+  focus?:{start:string;end:string;days:number;rounds:number};
+  bookends?:{size:number;early:number;late:number};
+}
 export interface YearLog {
+ depth?:YearDepth;
  sessions:number; repeated:number; crossDays:number; maxRounds:number;
  tools:number; toolKinds:number; toolRounds:number; longestChain:number;
  groups: Record<ToolGroup,number>; hours:number[]; weekdays:number[];
@@ -44,7 +51,7 @@ export function voyageYears(
  today:string, date:(t:number)=>string,days:readonly string[],
  facts:readonly {time:number;feature:{usage?:number;missing?:boolean}}[],
  rounds:readonly Round[],earned:readonly BadgeView[],collection:CollectionView,
- zone='Asia/Shanghai',now=Date.now()
+ zone='Asia/Shanghai',now=Date.now(),dialogueDays?:Record<string,number>
 ):VoyageYear[] {
  const years=new Map<number,VoyageYear>();
  function of(day:string):VoyageYear {
@@ -71,11 +78,20 @@ export function voyageYears(
  }
  const yearSessions=new Map<number,Map<string,Set<string>>>(),tools=new Map<number,Set<string>>();
  const perThread=new Map<number,Map<string,number>>(),daily=new Map<string,number>();
+ const windows=new Map<number,{first:boolean[];last:boolean[]}>();
  const clock=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hourCycle:'h23',timeZone:zone});
  // Active dates follow user inputs. Assign each dialogue to exactly one completion date.
- for(const r of rounds){
+ const ordered=rounds.some((r,i)=>i>0&&r.time<rounds[i-1].time)?[...rounds].sort((a,b)=>a.time-b.time):rounds;
+ for(const r of ordered){
    if(r.time>now+300000)continue;
    const d=date(r.time),y=of(d),m=Number(d.slice(5,7))-1,l=y.log!;
+   const depth:YearDepth=l.depth??={multiDay:0,fivePlus:0,linked:0,delegated:0};
+   const window=windows.get(y.year)??{first:[] as boolean[],last:[] as boolean[]};
+   const used=!!r.tools?.length;
+   if(window.first.length<20)window.first.push(used);
+   window.last.push(used);
+   if(window.last.length>20)window.last.shift();
+   windows.set(y.year,window);
    y.dialogues++;l.monthlyRounds[m]++;if(!l.firstRound||d<l.firstRound)l.firstRound=d;
    l.hours[Number(clock.format(r.time))]++;l.weekdays[new Date(d+'T00:00:00Z').getUTCDay()]++;
    const perDay=(daily.get(d)??0)+1;daily.set(d,perDay);
@@ -92,7 +108,10 @@ export function voyageYears(
     const names=tools.get(y.year)??new Set<string>();tools.set(y.year,names);
     l.toolRounds++;l.tools+=r.tools.length;l.monthTools[m]+=r.tools.length;
     l.longestChain=Math.max(l.longestChain,r.tools.length);
-    for(const name of r.tools){names.add(name);l.groups[groupTool(name)]++;}
+    const groups=new Set<ToolGroup>();
+    for(const name of r.tools){names.add(name);const group=groupTool(name);groups.add(group);l.groups[group]++;}
+    if(groups.has('team'))depth.delegated++;
+    if(groups.has('build')&&groups.has('run'))depth.linked++;
     l.toolKinds=names.size;
    }
  }
@@ -111,7 +130,27 @@ export function voyageYears(
   item.chapters++;
   item.fish+=chapter.rewards.length;
  }
+ if(dialogueDays)for(const [day,n] of daily)dialogueDays[day]=n;
  for(const y of years.values()){
+  const depth=y.log?.depth,window=windows.get(y.year);
+  if(depth&&window){
+   const size=Math.min(20,Math.floor(y.dialogues/2));
+   if(size>=5&&y.log!.topDayRounds<y.dialogues)depth.bookends={size,
+    early:window.first.slice(0,size).filter(Boolean).length,late:window.last.slice(-size).filter(Boolean).length};
+   for(const [thread,dates] of yearSessions.get(y.year)??[]){
+    const n=perThread.get(y.year)!.get(thread)!;
+    if(n>=5)depth.fivePlus++;
+    if(dates.size>1)depth.multiDay++;
+    const points=Array.from<string>(dates);
+    const best=depth.focus;
+    if(!best||points.length>best.days||points.length===best.days&&n>best.rounds)
+     depth.focus={start:points[0],end:points.at(-1)!,days:points.length,rounds:n};
+    for(let i=1;i<points.length;i++){
+     const from=points[i-1],to=points[i],elapsed=(Date.parse(to)-Date.parse(from))/86400000;
+     if(elapsed>(depth.returnVisit?.elapsed??0))depth.returnVisit={from,to,elapsed};
+    }
+   }
+  }
   const l=y.log!,weights=y.dialogues?l.monthlyRounds:y.monthly;
   l.busiestMonth=weights.indexOf(Math.max(...weights));
  }

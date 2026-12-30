@@ -1,0 +1,50 @@
+/* Sea friends live only inside the field guide. The dossier uses static pixel
+   art so it remains entirely visible with reduced motion or a sleeping tank. */
+.wt-friends,.wt-friend-entry{container:friend / inline-size}
+.wt-friends{margin:0 0 15px}
+.wt-friend-mark{color:#975f12}
+.wt-friend-strip,.wt-friend-actions,.wt-friend-entry form,.wt-friend-title,.wt-friend-growth{
+  display:flex;align-items:center;gap:7px;flex-wrap:wrap;
+}
+.wt-friend-strip{font-size:12px;line-height:1.55;padding:8px 10px;border:1px solid var(--wt-line);border-radius:9px;background:var(--wt-shallow)}
+.wt-friend-strip strong{color:var(--wt-link);font-size:13px;margin-right:4px}
+.wt-friend-strip small{font-size:11px;white-space:nowrap;margin-left:6px}
+.wt-friend-strip>span,.wt-friend-entry small{color:var(--wt-sub);font-size:12px;line-height:1.55}
+.wt-panel .wt-voyage .wt-friend-strip button{
+  display:flex;align-items:center;gap:2px;padding:1px 9px 1px 4px;
+  background:var(--wt-surface);color:var(--wt-ink);max-width:100%;border-radius:6px;
+}
+.wt-panel .wt-voyage .wt-friend-strip button bdi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:10ch}
+.wt-panel .wt-voyage .wt-friend-strip button[aria-expanded=true]{background:#155762;color:#ffeaac;border-color:#155762}
+.wt-friend-strip .wt-decor-portrait{width:39px;height:30px;flex-shrink:0}
+.wt-friend-entry{margin:9px 0;max-width:100%;line-height:1.5}
+.wt-friend-entry form label{display:flex;gap:7px;align-items:center;min-width:0;white-space:nowrap}
+.wt-friend-entry form input{width:17ch}
+.wt-friend-entry form small,.wt-friend-actions small:first-child{flex-basis:100%}
+.wt-friend-entry small[role=alert]{color:var(--dsw-alias-label-error,#bb4c25)}
+.wt-friend-story{
+  display:grid;grid-template-columns:minmax(108px,31%) 1fr;align-items:center;gap:16px;
+  margin-bottom:9px;border-radius:10px;padding:13px 16px;background:#102f46;color:#edf7ff;line-height:1.55;
+}
+.wt-friend-story>div{min-width:0}
+.wt-friend-title{gap:5px 8px;font-size:15px;font-weight:650;color:#ffe5a1;overflow-wrap:anywhere}
+.wt-friend-title small,.wt-friend-story p{margin:2px 0;font-size:12px;color:#c2dce6;font-weight:400}
+.wt-friend-title em{font-weight:600;line-height:1.5;font-style:normal;font-size:11px;color:#9cf5e0;border:1px solid #377378;padding:1px 7px;border-radius:12px}
+.wt-friend-story strong{display:block;font-size:13px;margin:7px 0 1px;font-weight:550;color:#eff8ff}
+.wt-friend-growth{font-size:11px;color:#a4e5e4;margin-top:8px;line-height:1.4}
+.wt-friend-growth span{display:flex;gap:4px}
+.wt-friend-growth i{background:#43617e;width:12px;height:5px}
+.wt-friend-growth i[data-lit=true]{background:#f8cf73}
+.wt-friend-pool{position:relative;overflow:hidden;width:100%;aspect-ratio:3/2;background:linear-gradient(#57cabf 0%,#238ba7 42%,#1a5370);border-radius:7px}
+.wt-friend-pool[data-stage="1"]{background:linear-gradient(#ffca89,#659faf 39%,#265678)}
+.wt-friend-pool[data-stage="2"]{background:linear-gradient(#ef8d90,#756fbb 36%,#244d78)}
+.wt-friend-pool[data-stage="3"]{background:linear-gradient(#363b88,#495fb3 35%,#116d83)}
+.wt-friend-pool svg,.wt-friend-pool .wt-decor-portrait{position:absolute;inset:0;width:100%;height:100%}
+.wt-friend-pool .wt-decor-portrait{width:82%;height:86%;inset:4% 9%}
+.wt-friend-pool .wt-decor-portrait i{filter:drop-shadow(0 3px 0 #001b333d)}
+@container friend (max-width:415px){
+  .wt-friend-story{grid-template-columns:minmax(0,1fr);gap:9px;padding:12px}
+  .wt-friend-pool{width:min(100%,185px);margin:auto}
+  .wt-friend-strip>strong{flex-basis:100%}
+  .wt-friend-actions small{flex-basis:100%}
+}

@@ -18,6 +18,7 @@ import type {Preferences} from '../collection.ts';
 import type {EconomyView} from '../economy.ts';
 import {festivalGroup,type FestivalGroup} from './journal.ts';
 import {useJournalDay} from './encounters.ts';
+import {rememberTank} from './tank-album.ts';
 import {FirstLagoon,useBadgeArt} from './voyage-tools.tsx';
 import {YearAtSea,ReviewLink} from './YearAtSea.tsx';
 import {OceanShop} from './OceanShop.tsx';
@@ -32,7 +33,10 @@ import {initPartner} from './partner-store.ts';
 import {AquariumEditor} from './AquariumEditor.tsx';
 export interface Snapshot extends LedgerView {backupInfo?:BackupInfo;newReef?:boolean;partner?:PartnerStatus;art:Record<string,string>;preferences:Preferences;economy?:EconomyView;profileId?:string;previewAquarium?:Preferences['aquarium'];}
 export interface InstrumentStatus {economy:EconomyView;badgeCount:number;profileId:string}
-export interface Api extends BackupApi {reviewYear?(profile:string,year:number):Promise<Snapshot>;yearSpend?(profile:string,year:number):Promise<import('../year-spend.ts').YearSpend>;partner?:PartnerCall;badgeArt?(ids:string[]):Promise<Record<string,string>>;saveAquarium?(settings:Preferences['aquarium'],equipped?:string[]):Promise<Snapshot>;aquariumStatus():Promise<InstrumentStatus>;buyItem(itemId:string,equipped?:boolean):Promise<Snapshot>;equipItem(itemId:string,equipped:boolean):Promise<Snapshot>;snapshot():Promise<Snapshot>;savePreferences(preferences:Preferences):Promise<Snapshot>;savePreviewAquarium(aquarium:Preferences['aquarium']):Promise<Snapshot>;}
+export interface Api extends BackupApi {
+  previewLetter?(profile:string,year:number,english:boolean):Promise<import('../letter-model.ts').LetterPreview|null>;
+  composeLetter?(profile:string,year:number,english:boolean,ticket:string):Promise<import('../year-tide.ts').Verse|null>;
+  reviewYear?(profile:string,year:number):Promise<Snapshot>;yearSpend?(profile:string,year:number):Promise<import('../year-spend.ts').YearSpend>;partner?:PartnerCall;badgeArt?(ids:string[]):Promise<Record<string,string>>;saveAquarium?(settings:Preferences['aquarium'],equipped?:string[]):Promise<Snapshot>;aquariumStatus():Promise<InstrumentStatus>;buyItem(itemId:string,equipped?:boolean):Promise<Snapshot>;equipItem(itemId:string,equipped:boolean):Promise<Snapshot>;snapshot():Promise<Snapshot>;savePreferences(preferences:Preferences):Promise<Snapshot>;savePreviewAquarium(aquarium:Preferences['aquarium']):Promise<Snapshot>;}
 const families=['days','streak','tokens','dialogues','exploration','mbti','hidden'] as const;
 const hiddenPlaceholder='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><circle cx="128" cy="128" r="117" fill="#f1f0ec" stroke="#9ba3af" stroke-width="7"/><circle cx="128" cy="128" r="102" fill="none" stroke="#b6bbc3" stroke-width="2" stroke-dasharray="4 6"/><path d="M101 102a27 27 0 1 1 43 22c-12 8-16 10-16 26" fill="none" stroke="#9099a6" stroke-width="12" stroke-linecap="round"/><circle cx="128" cy="176" r="7" fill="#9099a6"/><path d="M50 187q78 42 156 0" fill="none" stroke="#b6bbc3" stroke-width="3"/></svg>');
 function how(b:BadgeView,copy:Copy):string|undefined {
@@ -161,6 +165,7 @@ export function BadgeDialog({api,copy,onClose,initialTab='badges'}:{api:Api;copy
  const load=async()=>{const revision=++epoch.current;setFailed(false);try{const v=await api.snapshot();if(alive.current&&revision===epoch.current){initPartner(v);setData(v);}}catch(error){console.error('[whale-trail] snapshot failed',error instanceof Error?error.message:String(error));if(alive.current&&revision===epoch.current)setFailed(true);}};
  useEffect(()=>{alive.current=true;void load();return()=>{alive.current=false;};},[api]);
  useModalLayer(panel,true,onClose);
+ useEffect(()=>{if(data) rememberTank(data);},[data]);
  usePrintedPlates(panel,meeting||guide.open?'badges':tab);
  const today=useJournalDay(data?.timezone??'Asia/Shanghai');
  const groups=data?families.map(family=>({label:copy[family],badges:data.unearned.filter(b=>b.family===family)})):[];
@@ -190,7 +195,7 @@ export function BadgeDialog({api,copy,onClose,initialTab='badges'}:{api:Api;copy
   {tab==='badges'&&annual&&<YearAtSea data={data} api={api} english={english} reviewYear={reviewYear} wardrobe={item=>{setTab('partners');selectSuit(item);}} back={()=>setAnnual(false)}/>}
   {tab==='badges'&&!annual&&<>
   {guide.fresh&&<ReleaseHint english={english} show={guide.show}/>}
-  <FirstLagoon key={data.profileId} data={data} save={saveAquarium} english={english} open={()=>{setPreview(false);setTab('aquarium');}}/>
+  <FirstLagoon key={data.profileId} data={data} save={saveAquarium} english={english} open={started=>{if(started&&document.querySelector('[data-whale-instrument]')){onClose();return;}setPreview(false);setTab('aquarium');}}/>
   {data.years?.some(y=>y.days>0||y.dialogues>0||y.badges>0||y.tokens>0)&&<ReviewLink years={data.years} english={english} open={()=>setAnnual(true)}/>}
   <div className="wt-summary">{[
    ['badges',data.earned.length,copy.badgeTotal],
@@ -214,7 +219,7 @@ export function BadgeDialog({api,copy,onClose,initialTab='badges'}:{api:Api;copy
    {groups.filter(g=>g.badges.length).map(g=><section className="wt-family" key={g.label} aria-label={g.label}><h3>{g.label}<span>{g.badges.length}</span></h3><div className="wt-grid">{g.badges.map(b=><BadgeCard key={b.id} badge={b} art={plates.art} copy={copy} zone={data.timezone}/>)}</div></section>)}
   </section>
   </>}
-  {tab==='collection'&&<VoyageCollection initialPage={entry==='routes'?1:entry==='forms'?2:0} voyage={data.voyage} profile={data.profileId} preferences={editing?{aquarium:editing}:data.preferences} onSave={saveAquarium} collection={data.collection} localPreview={!!data.previewAquarium} english={copy.title!=='我的徽章'} onAquarium={()=>{setPreview(false);setTab('aquarium');}}/>}
+  {tab==='collection'&&<VoyageCollection timezone={data.timezone} dialogueDays={data.dialogueDays} initialPage={entry==='routes'?1:entry==='forms'?2:0} voyage={data.voyage} profile={data.profileId} preferences={editing?{aquarium:editing}:data.preferences} onSave={saveAquarium} collection={data.collection} localPreview={!!data.previewAquarium} english={copy.title!=='我的徽章'} onAquarium={()=>{setPreview(false);setTab('aquarium');}}/>}
   {tab==='aquarium'&&aquarium&&<>
     {<div className="wt-tank-modes" role="group" aria-label={english?'Tank mode':'鱼缸模式'}>
       <button type="button" aria-pressed={!preview} onClick={()=>{setPreview(false);}}>{english?'My earning tank':'我的鱼缸'}</button>

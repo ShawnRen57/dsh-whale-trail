@@ -1,4 +1,5 @@
 /** Cordis Host plugin: local recognition, supported read handles, strict RPC projection. */
+import {AnnualLetter} from './letter-model.ts';
 import {AnnualPricing} from './year-usage.ts';
 import {loadSprite} from './sprite-source.ts';
 import {settledFish} from './collection.ts';
@@ -38,6 +39,7 @@ function backupFailure(error:unknown):Error {
 
 export class WhaleTrail extends TypertRemoteService {
  private readonly annual:AnnualPricing;
+ private readonly letters:AnnualLetter;
  private readonly checkpoints:BackupStore;
  private canCheckpoint=false;
  readonly engine:Engine;private readonly partner:PartnerHost;private readonly newReef:boolean;private readonly aquariumPreview:LocalAquariumPreview;private ready:Promise<void>;private stopped=false;private historyErrors=0;private writeError:Error|undefined;private readonly art=new Map<string,string>();
@@ -48,6 +50,7 @@ export class WhaleTrail extends TypertRemoteService {
   this.aquariumPreview=new LocalAquariumPreview(profileDirectory);
   this.newReef=!existsSync(join(profileDirectory,'whale-trail.sqlite'));
   this.engine=new Engine(join(profileDirectory,'whale-trail.sqlite'),{profileId:config.profileId,timezone:config.timezone});
+  this.letters=new AnnualLetter(ctx);
   this.annual=new AnnualPricing(config.scanHistory?ctx.sessionPersistence:undefined,()=>this.stopped);
   this.checkpoints=new BackupStore(this.engine);
   this.partner=new PartnerHost(config.profileId,config.timezone,()=>{
@@ -70,7 +73,7 @@ export class WhaleTrail extends TypertRemoteService {
    this.canCheckpoint=!this.stopped&&!this.writeError&&!this.historyErrors;
    if(this.canCheckpoint)this.checkpoints.schedule();
   });
-  ctx.effect(()=>async()=>{this.stopped=true;this.checkpoints.stop();this.partner.stop();try{await this.ready;}finally{this.engine.close();}},'whale-trail: ledger lifetime');
+  ctx.effect(()=>async()=>{this.stopped=true;this.letters.stop();this.checkpoints.stop();this.partner.stop();try{await this.ready;}finally{this.engine.close();}},'whale-trail: ledger lifetime');
  }
  private async scan(ctx:HostContext):Promise<void>{
   const cursors=new HistoryCursors(this.engine.db);
@@ -126,6 +129,12 @@ export class WhaleTrail extends TypertRemoteService {
     if(r.profile!==this.engine.options.profileId)throw Error('Whale Trail profile changed');
     if(this.engine.revealPersona(r.year)&&!this.historyErrors)this.checkpoints.schedule();
     break;
+   }
+   case 'year-letter':{
+    if(r.profile!==this.engine.options.profileId)throw Error('Whale Trail profile changed');
+    const y=this.engine.view().years.find(item=>item.year===r.year);
+    if(!y)return null;
+    return r.ticket?this.letters.compose(y,r.english,r.ticket):this.letters.preview(y,r.english);
    }
    case 'year-spend':{
     if(r.profile!==this.engine.options.profileId)throw Error('Whale Trail profile changed');

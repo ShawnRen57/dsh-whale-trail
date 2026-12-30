@@ -22,7 +22,9 @@
 
 Your first exchange with an agent unlocks a blue whale calf and a clownfish. Let them swim across the new chat screen, then tap the water to draw the fish closer. The aquarium slips away as soon as the conversation starts.
 
-**Your stats stay local. Whale Trail makes no extra model calls.** [Visit the jellyfish grove at night](https://shawnren57.github.io/dsh-whale-trail/?reef=moon&time=night&look=mbti-infp&lang=en), try on a new outfit and save a picture. The browser demo uses sample scenes and runs without Harness. The screenshots use sample data and show the Chinese interface. The instructions below use the English controls.
+**New in v4.1.0** · [Read your annual letter](#year-at-sea) and see what earned you each keyword. [Name your favorite fish](#sea-friends) and keep a picture of your first reef in the [Time album](#time-album).
+
+**Stats and the annual review run locally by default.** Optional AI poetry requires your confirmation and may incur charges. [Visit the jellyfish grove at night](https://shawnren57.github.io/dsh-whale-trail/?reef=moon&time=night&look=mbti-infp&lang=en), try on a new outfit and save a picture. The browser demo uses sample scenes and runs without Harness. The screenshots use sample data and show the Chinese interface. The instructions below use the English controls.
 
 [Quick start](#badges) · [Field guide](#collection) · [Aquarium](#aquarium) · [Companions](#companion) · [Annual passport](#year-at-sea) · [Badge gallery](#badge-atlas) · [Backups](#transfer) · [Roadmap](ROADMAP.md#en)
 
@@ -41,6 +43,8 @@ dsh plugin --profile desktop add dsh-whale-trail@latest --ignore-scripts
 ```
 
 The Harness CLI downloads [dsh-whale-trail from npm](https://www.npmjs.com/package/dsh-whale-trail) and registers it with the desktop profile. You can run the command from any directory.
+
+If npm hasn’t picked up v4.1.0 yet, use the [GitHub release](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v4.1.0) or the prebuilt Git tag. [See installation commands](#pinned-install).
 
 <details>
 <summary>macOS cannot find the dsh command</summary>
@@ -65,36 +69,38 @@ https://raw.githubusercontent.com/ShawnRen57/dsh-whale-trail/market/index.json
 
 Select that source, search for `dsh-whale-trail` or `鲸迹`, and click **Install**. If you use [dsh-market](https://github.com/dsh-market/dsh-market), search for the package name directly there. Community catalogs can lag behind npm. Check the npm badge above for the latest version.
 
+<a id="pinned-install"></a>
+
 <details>
 <summary>Pin a version, verify a release, or install directly from GitHub</summary>
 
-These examples use [v4.0.1](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v4.0.1). Initialize the desktop app, quit it completely, then pick one option.
+These examples use [v4.1.0](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v4.1.0). Initialize the desktop app, quit it completely, then pick one option.
 
 **Pin the npm version**
 
 ```sh
-dsh plugin --profile desktop add dsh-whale-trail@4.0.1 --ignore-scripts
+dsh plugin --profile desktop add dsh-whale-trail@4.1.0 --ignore-scripts
 ```
 
 **Install a GitHub release archive**
 
-Download [dsh-whale-trail-4.0.1.tgz](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v4.0.1/dsh-whale-trail-4.0.1.tgz) to your Downloads folder. Leave the archive intact. To verify the download on macOS, save [SHA256SUMS-v4.0.1.txt](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v4.0.1/SHA256SUMS-v4.0.1.txt) in the same folder, run the commands below, and check for `OK`.
+Download [dsh-whale-trail-4.1.0.tgz](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v4.1.0/dsh-whale-trail-4.1.0.tgz) to your Downloads folder. Leave the archive intact. To verify the download on macOS, save [SHA256SUMS-v4.1.0.txt](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v4.1.0/SHA256SUMS-v4.1.0.txt) in the same folder, run the commands below, and check for `OK`.
 
 ```sh
 cd "$HOME/Downloads"
-shasum -a 256 -c SHA256SUMS-v4.0.1.txt
+shasum -a 256 -c SHA256SUMS-v4.1.0.txt
 ```
 
 Install from the local file.
 
 ```sh
-dsh plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-4.0.1.tgz" --ignore-scripts
+dsh plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-4.1.0.tgz" --ignore-scripts
 ```
 
 **Use the prebuilt GitHub snapshot**
 
 ```sh
-dsh plugin --profile desktop add "github:ShawnRen57/dsh-whale-trail#install/v4.0.1" --ignore-scripts
+dsh plugin --profile desktop add "github:ShawnRen57/dsh-whale-trail#install/v4.1.0" --ignore-scripts
 ```
 
 [Latest GitHub release](https://github.com/ShawnRen57/dsh-whale-trail/releases/latest) · [Changelog](CHANGELOG.md) · [Build from source](docs/DEVELOPMENT.md)
@@ -117,7 +123,7 @@ dsh plugin --profile desktop add "github:ShawnRen57/dsh-whale-trail#install/v4.0
 | <img src="assets/web/days.1.webp" width="136" alt="First Dive badge with the one-day stamp"> | <img src="assets/web/dialogues.1.webp" width="136" alt="First Hello badge with the one-round stamp"> | <img src="assets/web/streak.3.webp" width="136" alt="Swimming Together badge with a three-day streak"> |
 
 1. **Finish one round.** Send a message and let the agent finish a visible reply. Each completed exchange counts automatically. Keep using the same chat for as many rounds as you like. There’s nothing to confirm or archive.
-2. **Move the first fish in.** One active day and one complete round unlock all eight creatures in *First Shallows*. Click **Start my tank** to add the calf and clownfish, or choose a creature under **Voyage → Field guide** and select **Show in tank**.
+2. **Move the first fish in.** One active day and one complete round unlock all eight creatures in *First Shallows*. Preview your first reef in **My Badges** and choose **Start my tank**. Even before your first chat, try **Preview an encounter** to watch the clownfish return home. The preview costs no coins and adds no journal entry.
 3. **Start a new chat.** Click the water to attract nearby fish. Type a few letters to see bubbles rise from the cursor. To see the whole collection, choose **Aquarium → Full collection preview**. The preview stays inside the dialog and leaves your tank and earnings untouched.
 
 [![New chat with a whale, turtles, a coral reef, the keeper and her kitten](docs/images/v40-market-chat.jpg)](docs/images/v40-market-chat.jpg)
@@ -147,6 +153,16 @@ Revisit an old problem, wait for several subagents to finish, or return after a 
 | :---: | :---: |
 | [![Replay a route and see the day you first reached each milestone](docs/images/v40-routes.png)](docs/images/v40-routes.png) | [![A starry whale calf, a manta ray among the stars, an aurora beluga and nine other rare forms](docs/images/v40-forms.png)](docs/images/v40-forms.png) |
 
+<a id="sea-friends"></a>
+
+### Give a favorite fish a name
+
+Open an unlocked creature in **Voyage → Field guide** and select **Befriend**. Choose up to three friends and find them later by nickname.
+
+Each friend remembers when you met, how many days you’ve spent together and the complete rounds since then. Its little tide pool changes after 3, 7 and 30 days with conversations.
+
+[![A sea friend’s first day, time together and complete rounds](docs/images/v41-friends.webp)](docs/images/v41-friends.webp)
+
 <a id="aquarium"></a>
 <a id="shop"></a>
 
@@ -172,6 +188,14 @@ Under **Aquarium → Scenes → Scene studio**, start with a template. Drag a li
 [![Arrange the foreground and background in Scene studio](docs/images/v40-studio.png)](docs/images/v40-studio.png)
 
 Light follows your device clock by default. Leave the moon jellies in a pool of moonlight, or wait for an aurora. **Aquarium → Field journal** keeps track of 19 encounters between species and their surroundings, one voyage memory, rare sights and holiday visits.
+
+<a id="time-album"></a>
+
+### Remember your first reef?
+
+Choose a past photo in **Aquarium → Time album** and slide the divider to compare it with today’s tank. The album saves your first reef, new encounters and milestones separately. Love the light right now? Click **Save today**. Each picture is redrawn from the recorded fish, scenery and light. Your desktop stays out of the picture. At 36 photos, older everyday shots are replaced first.
+
+[![Comparing a past reef with today’s tank](docs/images/v41-album.webp)](docs/images/v41-album.webp)
 
 <a id="star-tide"></a>
 
@@ -232,7 +256,17 @@ Browse 14 everyday looks, the *Wayfinder* outfit earned at 270 active days and 1
 
 ## Your year with an agent
 
-What was the one conversation you kept coming back to? Which tasks used the most tokens? Once you have activity on record, open **My Badges → My year at sea** and choose a year. Use the left and right arrow keys to turn through six chapters, or choose **Poster** to go straight to the keepsake.
+How often did one exchange do the trick? How often did you come back another day to keep working on the same idea? Open **My Badges → My year at sea**, select a year and use the arrow keys to explore eight chapters. Or jump straight to **Poster**.
+
+| **Deep dive · How far did you take a question?** | **Letter · Which words capture your year?** |
+| :---: | :---: |
+| [![Conversation depth and tool use over time](docs/images/v41-deep.webp)](docs/images/v41-deep.webp) | [![Your keywords, a four-line poem and a wish for next year](docs/images/v41-letter.webp)](docs/images/v41-letter.webp) |
+
+**Deep dive** groups chats by length (1, 2–4 or 5+ rounds), counts threads you revisited on another day and shows how often a round combined edits with execution or involved delegation. With enough history, compare how many rounds included a successful tool call at the start and end of your year. This reflects your habits. It cannot measure productivity.
+
+**Letter** gives you a four-line poem and a wish for next year, written on your device. Tap each keyword to see which activity earned it.
+
+> **Want another take?** Choose **Ask AI to write** to preview the Harness default model and the statistics. Only **Send counts & write** sends the displayed summary and a writing prompt. Charges may apply. Chats, task titles, profile names and token totals are excluded. If the request fails, your original stays available. The AI version lasts only for this review. Switch back to the local version at any time.
 
 | Guess your busiest hour | Find your three biggest tasks by token use |
 | :---: | :---: |
@@ -240,7 +274,7 @@ What was the one conversation you kept coming back to? Which tasks used the most
 | **Who spent the most time with you?** | **Which keeper matches your style?** |
 | [![Discoveries shows unlocked items and first encounters](docs/images/v40-catch.webp)](docs/images/v40-catch.webp) | [![Your annual type, four traits and a suggestion for your next project](docs/images/v40-persona.webp)](docs/images/v40-persona.webp) |
 
-**Departure** and **Rhythm** take you back to your first day of the year and the chat you revisited on the most days. **Tools** groups successful tool calls, adds up recorded tokens, estimates the cost in Chinese yuan and ranks your top three tasks. Each parent task includes its subagents’ usage. A reference price and assumptions about missing usage details can make this estimate differ from your bill. [How the estimates work](docs/changes/2026-12-17-whale-trail-v4.md)
+**Departure** and **Rhythm** take you back to your first day of the year and the chat you revisited on the most days. **Tools** groups successful tool calls, adds up recorded tokens, estimates the cost in Chinese yuan and ranks your top three tasks. Each parent task includes its subagents’ usage. A reference price and assumptions about missing usage details can make this estimate differ from your bill. [How the estimates work](docs/changes/2026-12-17-whale-trail-v4.md) · [How depth and letters work (Chinese)](docs/changes/2026-12-30-whale-trail-v4.1.md)
 
 **Discoveries** counts all the species and decorations you’ve unlocked. Where dates are available, it also shows what you found that year. Time together starts counting when you enable foreground tracking. You can turn it off here.
 
@@ -255,9 +289,9 @@ On **Share**, pick a pixel illustration or let your own fish swim across the cov
 
 | Choose what goes on the passport | Open the full example |
 | :---: | :---: |
-| [![Passport settings and task title preview](docs/images/v40-share.png)](docs/images/v40-share.png) | [<img src="docs/images/v40-passport.webp" width="164" alt="A sample annual passport with the keeper, usage totals and every badge earned">](docs/images/v40-passport.webp) |
+| [![Passport settings and letter preview](docs/images/v41-share.webp)](docs/images/v41-share.webp) | [<img src="docs/images/v41-poster.webp" width="164" alt="A sample annual passport with the keeper, usage totals and every badge earned">](docs/images/v41-poster.webp) |
 
-> **Check the task names before sharing.** By default, exported images and videos include real session titles where available. Expand **Includes real task names · Check titles** to review them. Turn off **Show task names** to use numbers, or uncheck **Usage & cost** to remove the cost and task ranking together. You can hide badges separately. Whale Trail remembers these three choices on this device for your profile. Exporting a file never publishes it.
+> **Task names are private by default.** Posters and clips use numbers. To include real titles, select **Show task names** and check each one. You’ll need to opt in again when you reopen the review or change years. Turn off **Usage & cost** to remove costs and the task ranking together. You can hide badges and the letter separately. Exporting never publishes your file.
 
 ## Focus, screen sharing and troubleshooting
 
@@ -273,6 +307,8 @@ On **Share**, pick a pixel illustration or let your own fish swim across the cov
 1. Update both devices to v4.0.0 or later. On the old device, choose **Export backup** at the bottom of My Badges and transfer the resulting **`.dshbadge`** file. Its contents are plain text with an integrity check. Keep it private.
 2. On the new device, use the same profile and time zone. Choose **Import backup**, review the differences and confirm the merge. Whale Trail combines verifiable records and recalculates earnings and purchases in chronological order. The balance can change. Existing local scenes take precedence.
 3. **Display → Local backups** lets you preview the seven most recent daily copies. Whale Trail also saves an extra copy before a merge. Importing an older backup won’t undo later purchases.
+
+Time album and sea friend records live in browser storage on this device, separately for each profile. The `.dshbadge` backup excludes them. Clearing local storage removes these records.
 
 Your field journal, type badges and purchased outfits travel with the backup. Device preferences stay behind, including your kitten’s name, current outfit, graphics settings, meeting mode, sharing choices, time together and selected rare forms.
 

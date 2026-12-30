@@ -22,7 +22,9 @@
 
 和 Agent 聊完第一轮，小蓝鲸和小丑鱼就能住进你的新会话页。点一下水面，小鱼会朝你游来。开始对话后，水族馆自动收起，留出完整的工作空间。
 
-**先玩一会儿？** [去月下水母林](https://shawnren57.github.io/dsh-whale-trail/?reef=moon&time=night&look=mbti-infp&lang=zh)，给鲸鱼娘换件衣服，把喜欢的水景存成图片。网页版使用示例场景，无需安装 Harness。正式插件在本机统计，不额外调用模型。图中使用演示数据。
+**v4.1.0**　[读一封年度来信](#year-at-sea)，看看哪几个关键词最像这一年的你。也可以[给小鱼取名](#sea-friends)，再把第一缸鱼留在[时光相册](#time-album)。
+
+**先玩一会儿？** [去月下水母林](https://shawnren57.github.io/dsh-whale-trail/?reef=moon&time=night&look=mbti-infp&lang=zh)，给鲸鱼娘换件衣服，把喜欢的水景存成图片。网页版使用示例场景，无需安装 Harness。截图使用演示数据。统计和年度回顾默认在本机完成。可选的 AI 写诗会在你确认后调用模型，可能产生费用。
 
 [第一缸鱼](#badges) · [航海收藏册](#collection) · [水族馆](#aquarium) · [伙伴与任务提醒](#companion) · [年度航海护照](#year-at-sea) · [徽章图鉴](#badge-atlas) · [备份迁移](#transfer) · [路线图](ROADMAP.md#zh)
 
@@ -41,6 +43,8 @@ dsh plugin --profile desktop add dsh-whale-trail@latest --ignore-scripts
 ```
 
 命令会从 npm 下载插件并注册到 Harness 的桌面档案，无需在项目里运行 `npm install`。
+
+如果 npm 还没显示 v4.1.0，可直接使用 [GitHub 发行包](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v4.1.0) 或 Git 预构建版本。[查看安装命令](#pinned-install)。
 
 <details>
 <summary>macOS 提示找不到 dsh 命令</summary>
@@ -65,36 +69,38 @@ https://raw.githubusercontent.com/ShawnRen57/dsh-whale-trail/market/index.json
 
 选中该索引，搜索 `dsh-whale-trail` 或「鲸迹」，点击安装。使用 [dsh-market](https://github.com/dsh-market/dsh-market) 的用户也可以在「插件市场」直接搜索包名。社区目录可能晚于 npm 更新，安装前可以对照页首的版本号。
 
+<a id="pinned-install"></a>
+
 <details>
 <summary>固定版本、GitHub 安装包与文件校验</summary>
 
-以下以 [v4.0.1](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v4.0.1) 为例。先完成桌面应用初始化并完全退出，再任选一种方式。
+以下以 [v4.1.0](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v4.1.0) 为例。先完成桌面应用初始化并完全退出，再任选一种方式。
 
 **指定 npm 版本**
 
 ```sh
-dsh plugin --profile desktop add dsh-whale-trail@4.0.1 --ignore-scripts
+dsh plugin --profile desktop add dsh-whale-trail@4.1.0 --ignore-scripts
 ```
 
 **使用 GitHub 发行包**
 
-下载 [dsh-whale-trail-4.0.1.tgz](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v4.0.1/dsh-whale-trail-4.0.1.tgz)，放在「下载」文件夹，无需解压。如需校验，将 [SHA256SUMS-v4.0.1.txt](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v4.0.1/SHA256SUMS-v4.0.1.txt) 放在同一目录。在 macOS 上执行以下命令，确认结果为 `OK`。
+下载 [dsh-whale-trail-4.1.0.tgz](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v4.1.0/dsh-whale-trail-4.1.0.tgz)，放在「下载」文件夹，无需解压。如需校验，将 [SHA256SUMS-v4.1.0.txt](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v4.1.0/SHA256SUMS-v4.1.0.txt) 放在同一目录。在 macOS 上执行以下命令，确认结果为 `OK`。
 
 ```sh
 cd "$HOME/Downloads"
-shasum -a 256 -c SHA256SUMS-v4.0.1.txt
+shasum -a 256 -c SHA256SUMS-v4.1.0.txt
 ```
 
 使用本地文件安装。
 
 ```sh
-dsh plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-4.0.1.tgz" --ignore-scripts
+dsh plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-4.1.0.tgz" --ignore-scripts
 ```
 
 **直接使用 GitHub 预构建版本**
 
 ```sh
-dsh plugin --profile desktop add "github:ShawnRen57/dsh-whale-trail#install/v4.0.1" --ignore-scripts
+dsh plugin --profile desktop add "github:ShawnRen57/dsh-whale-trail#install/v4.1.0" --ignore-scripts
 ```
 
 需要自行构建或开发插件，请查看[开发说明](docs/DEVELOPMENT.md)。
@@ -117,7 +123,7 @@ dsh plugin --profile desktop add "github:ShawnRen57/dsh-whale-trail#install/v4.0
 | <img src="assets/web/days.1.webp" width="136" alt="累计使用一天"> | <img src="assets/web/dialogues.1.webp" width="136" alt="完整对话一轮"> | <img src="assets/web/streak.3.webp" width="136" alt="连续使用三天"> |
 
 1. **聊一轮。** 你提交输入，Agent 给出可见回复并正常结束，就有了一轮完整往来。同一条会话可以累计多轮，无需手动确认或归档。
-2. **让小鱼入住。** 累计使用 1 天、完成 1 轮对话，就能解锁「初见浅湾」的 8 种生物。点击 **放入浅湾**，或在「航海收藏册」点开喜欢的生物，选择 **放入鱼缸**。
+2. **让小鱼入住。** 使用 1 天、完成 1 轮对话，就能解锁「初见浅湾」的 8 种生物。到「我的徽章」预览第一缸鱼，点 **放入浅湾**。还没聊过也能点 **试看 · 小丑鱼回家**，不花金币，也不会提前点亮观察手册。
 3. **回到新会话。** 点击水面，小鱼会游向落点。输入时，气泡会从光标附近浮起。想先看一整缸的鱼，打开 **水族馆 → 全图鉴预览**，仅在弹窗中试看，自己的鱼缸和收益不会变化。
 
 [![新会话页的像素水族馆，鲸鱼和海龟游过珊瑚礁，鲸鱼娘和小猫在玻璃前陪伴](docs/images/v40-market-chat.jpg)](docs/images/v40-market-chat.jpg)
@@ -147,6 +153,16 @@ dsh plugin --profile desktop add "github:ShawnRen57/dsh-whale-trail#install/v4.0
 | :---: | :---: |
 | [![重看第一次抵达的日期和航线](docs/images/v40-routes.png)](docs/images/v40-routes.png) | [![初星幼鲸、星空蝠鲼、极光白鲸等形态](docs/images/v40-forms.png)](docs/images/v40-forms.png) |
 
+<a id="sea-friends"></a>
+
+### 给最喜欢的鱼取个名字
+
+在 **航海收藏册 → 生物图鉴** 点开已解锁的生物，选 **设为特别伙伴**。最多可以选三位，之后用昵称就能找到它们。
+
+从结伴那一刻起，它会记住初遇的日子、一起度过的天数和见证的完整对话。累计有对话的日子达到 3、7、30 天，伙伴身边的小海湾也会一点点变化。
+
+[![特别伙伴的初遇日期、同行天数和完整对话轮次](docs/images/v41-friends.webp)](docs/images/v41-friends.webp)
+
 <a id="aquarium"></a>
 <a id="shop"></a>
 
@@ -172,6 +188,14 @@ dsh plugin --profile desktop add "github:ShawnRen57/dsh-whale-trail#install/v4.0
 [![自由布景，拖动陈设并调整前后关系](docs/images/v40-studio.png)](docs/images/v40-studio.png)
 
 光照默认跟随设备时间。试着给水母留一片月光，或者等一场极光。打开 **水族馆 → 观察手册**，可以重看已经发现的 19 组共栖、1 段航行记忆，还有奇观和节日足迹。
+
+<a id="time-album"></a>
+
+### 还记得第一缸鱼的样子吗？
+
+在 **水族馆 → 时光相册** 选一张旧照，拖动分界线，对照那天和今天的鱼缸。第一缸鱼、第一次共栖和里程碑会单独留影。遇到喜欢的光线，也可以点 **留影此刻**。相册按当时的鱼群、布景和光影重绘，不截取桌面。最多保留 36 张，满后优先替换较早的日常留影。
+
+[![在鱼缸时光相册里对比过去和现在](docs/images/v41-album.webp)](docs/images/v41-album.webp)
 
 <a id="star-tide"></a>
 
@@ -232,7 +256,17 @@ dsh plugin --profile desktop add "github:ShawnRen57/dsh-whale-trail#install/v4.0
 
 ## 星海回游 · 这一年，你和 Agent 怎样一起工作？
 
-有了使用记录，打开 **我的徽章 → 年度航海回顾**，选择年份。可以按左右键翻阅六章，也可以直接制作海报。
+多少问题一问就有了答案？又有多少次，你隔天回来，继续和 Agent 打磨同一件事？打开 **我的徽章 → 年度航海回顾**，选一年，用左右键翻过八章，也可以直接制作海报。
+
+| **深潜 · 问题聊到了第几轮？** | **来信 · 这一年，哪几个词最像你？** |
+| :---: | :---: |
+| [![深潜章的会话轮次分布和工具使用变化](docs/images/v41-deep.webp)](docs/images/v41-deep.webp) | [![年度关键词、四行短诗和给明年的寄语](docs/images/v41-letter.webp)](docs/images/v41-letter.webp) |
+
+**深潜**把会话分成 1 轮、2–4 轮和 5 轮以上，数一数跨日续聊的会话，看看有多少轮同时做了修改和执行，又有多少轮委派了工作。记录足够时，还能对比年内最初和最后一组对话中，成功调用工具的轮次占比。这个变化只反映使用习惯。
+
+**来信**里，点开每个 AI 年度关键词，都能看到它来自哪组统计。鲸迹会在本机为你写一首四行诗，留一句话给明年的你。
+
+> **想让 AI 再写一版？** 点 **请 AI 写诗和寄语**，先看 Harness 默认模型和统计摘要。只有点 **发送摘要，写一首诗** 才会发送这份摘要和写作要求，可能产生费用。不会附带对话正文、任务标题、档案名或 Token 用量。创作失败会保留原稿。AI 版只在本次回顾中保留，可以随时还原本机版。
 
 | 先猜一次，再看答案 | 哪些任务花了最多 Token？ |
 | :---: | :---: |
@@ -240,7 +274,7 @@ dsh plugin --profile desktop add "github:ShawnRen57/dsh-whale-trail#install/v4.0
 | **谁陪你游得最久？** | **你是哪一型鲸鱼娘？** |
 | [![相遇章，解锁数、陪伴和初见](docs/images/v40-catch.webp)](docs/images/v40-catch.webp) | [![人格章，四个维度和年度建议](docs/images/v40-persona.webp)](docs/images/v40-persona.webp) |
 
-**启航和潮汐**记得第一天，也记得哪条会话让你隔了许多天还想回来。**工坊**把成功调用的工具分组，列出年度已记录 Token、人民币估值和用量最高的三个任务。子 Agent 的用量归入主任务。估值按统一参考价折算，缺少分项时有假设，与真实账单可能不同。[查看统计和估算口径](docs/changes/2026-12-17-whale-trail-v4.md)
+**启航和潮汐**记得第一天，也记得哪条会话让你隔了许多天还想回来。**工坊**把成功调用的工具分组，列出年度已记录 Token、人民币估值和用量最高的三个任务。子 Agent 的用量归入主任务。估值按统一参考价折算，缺少分项时有假设，与真实账单可能不同。[查看用量估算口径](docs/changes/2026-12-17-whale-trail-v4.md) · [协作深度与来信说明](docs/changes/2026-12-30-whale-trail-v4.1.md)
 
 **相遇**记录累计解锁的生物和装饰。有完整日期时还会列出年度新增。前台陪伴时长从启用记录时开始，可在本页关闭。**人格**根据这一年的对话深度、工具偏好和时间分布，生成一个 MBTI 风格的鲸鱼娘角色。它是趣味解读，无法衡量工作表现。
 
@@ -253,9 +287,9 @@ dsh plugin --profile desktop add "github:ShawnRen57/dsh-whale-trail#install/v4.0
 
 | 选择封面、装扮和公开范围 | 点击查看整张示例 |
 | :---: | :---: |
-| [![分享选项和任务名核对](docs/images/v40-share.png)](docs/images/v40-share.png) | [<img src="docs/images/v40-passport.webp" width="164" alt="含年度统计、鲸鱼娘和全部已获印章的年度长图">](docs/images/v40-passport.webp) |
+| [![分享选项和年度来信预览](docs/images/v41-share.webp)](docs/images/v41-share.webp) | [<img src="docs/images/v41-poster.webp" width="164" alt="含年度统计、鲸鱼娘和全部已获印章的年度长图">](docs/images/v41-poster.webp) |
 
-> **分享前先核对任务名。** 初次使用时，长图和短片会带上有记录的任务名称。点「含真实会话标题，点此核对」检查内容，或关闭「显示任务名称」改用编号。关闭用量后，费用和任务榜会一起移除。徽章也可单独隐藏。这三项选择在本机按档案记忆。生成文件不会自动发布。
+> **任务名默认隐藏。** 海报和短片用编号代替任务名。要公开真实标题，请勾选「显示任务名称」并逐项核对。重新进入回顾或切换年份后需要重新勾选。关闭用量会一起移除费用和任务榜。徽章、年度来信也可以分别隐藏。导出不会自动发布。
 
 ## 安静工作、演示和换设备
 
@@ -271,6 +305,8 @@ dsh plugin --profile desktop add "github:ShawnRen57/dsh-whale-trail#install/v4.0
 1. 两台设备都升级到 v4.0.0 或更高版本。在原设备「我的徽章」底部点 **导出备份**，带走生成的 **`.dshbadge`** 文件。文件带完整性校验，内容为明文，请妥善保管。
 2. 在新设备用相同档案和时区打开 **导入备份**，核对差异后确认合并。双方的可核实记录会合并，安家、金币和购买按顺序重算，余额可能变化。有本机布景时优先保留本机选择。
 3. 「显示屏 → 本机备份」可预览最近 7 份每日自动副本，合并前还会另存一份。导回旧副本不会撤销后续消费。
+
+时光相册和特别伙伴记录按档案保存在当前设备的浏览器本地存储中，不包含在 `.dshbadge` 里。清除本地存储会丢失这些记录。
 
 观察手册、人格徽章和已购服装随备份迁移。猫名、穿戴、画质、会议模式、年度分享选项、前台陪伴时长和特殊形态选择等本机偏好不会同步。账本不保存提示词、回复正文、会话标题或凭据。对话历史会排除可识别的网页版导入部分，在 Harness 中继续的轮次照常累计。
 

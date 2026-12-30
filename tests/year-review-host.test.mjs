@@ -29,6 +29,27 @@ test('the review RPC only accepts the active profile and a year, not a gallery s
   assert.equal(requestSchema.safeParse({...request,...extra}).success,false);
  await assert.rejects(service.request({...request,profile:'other'}),/profile changed/);
  const before=(await service.request({type:'snapshot'})).data;
+ const letter={...request,type:'year-letter',english:false};
+ await assert.rejects(service.request({...letter,profile:'other'}),/profile changed/);
+ assert.equal(await service.request(letter),null);
+ const poem={lines:['wave','reef','light','home'],wish:'See you next year.'};
+ let calls=0;
+ ctx.provide('agentDefaultModel',{currentSelection:()=>({provider:'sim',model:'small'})});
+ ctx.provide('llm',{prepareCall:async()=>({config:{},async *stream(args){
+  calls++;
+  assert.doesNotMatch(JSON.stringify(args),/thread|private|review|usage/);
+  yield {type:'text-delta',index:0,text:JSON.stringify(poem)};
+  yield {type:'finish',reason:{kind:'stop'}};
+ }})});
+ const preview=await service.request(letter);
+ assert.equal(preview.model,'sim / small');
+ assert.equal(calls,0);
+ assert.equal(before.dialogueDays['2025-06-01'],3);
+ const confirmed={...letter,ticket:preview.ticket};
+ assert.deepEqual(await service.request(confirmed),poem);
+ assert.equal(await service.request(confirmed),null);
+ assert.equal(calls,1);
+ assert.doesNotMatch(JSON.stringify(await service.request({type:'backup'})),/See you next year|sim \/ small/);
  const ids=before.unearned.filter(b=>b.family==='mbti').map(b=>b.id);
  assert.equal(ids.length,16);
  const {art}=await service.request({type:'badge-art',ids});

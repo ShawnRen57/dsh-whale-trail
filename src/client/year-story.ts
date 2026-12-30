@@ -1,5 +1,6 @@
 import type {Snapshot} from './BadgeDialog.tsx';
 import type {VoyageYear} from '../voyage-year.ts';
+import {tideStory} from '../year-tide.ts';
 import {makeInsight,dayLabel} from '../year-insights.ts';
 import {SYMBIOSIS} from '../symbiosis.ts';
 import {wonders,journalDay} from './journal.ts';
@@ -55,7 +56,7 @@ export function yearStory(data:Snapshot,y:VoyageYear,en:boolean){
   ...(stamps.length>1?[{date:date(stamps.at(-1)!.achievedAt!),text:t('最新印章 · ','Last stamp · ')+badgeName(stamps.at(-1)!,en)}]:[])
  ].sort((a,b)=>a.date.localeCompare(b.date));
  const span=(s:number)=>s<60?s+t(' 秒',' s'):s<3600?Math.floor(s/60)+t(' 分钟',' min'):(s/3600).toFixed(1)+t(' 小时',' h');
- return {y,en,t,emblem,collection:yearCollection(data,y.year),hasInventory:!!data.economy,watch,...titles,stamps,weather,milestones,
+ return {y,en,t,emblem,tide:tideStory(y,en),collection:yearCollection(data,y.year),hasInventory:!!data.economy,watch,...titles,stamps,weather,milestones,
    fish:fish?.id,friend:fish&&viewing?(en?fieldGuide(fish.id)?.[0]:fish.name)+' · '+span(viewing[1]):undefined,
    repeated:together&&repeat?(en?together.enName:together.name)+' × '+repeat[1]:undefined,
    favourite:scene&&best?scene.name+' · '+span(best[1]):undefined,

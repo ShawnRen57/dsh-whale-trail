@@ -8,7 +8,7 @@ import {species,type Settings} from './habitat.ts';
 import type {WeatherMode} from '../pixel/weather.ts';
 
 const inventory=new Map(furnishings.map(i=>[i.id,i]));
-const codeSchema=z.strictObject({
+export const codeSchema=z.strictObject({
   selected:z.array(z.string().max(80).refine(v=>species.has(v))).max(species.size)
     .refine(ids=>new Set(ids).size===ids.length),
   equipped:z.array(z.string().max(80).refine(v=>inventory.has(v))).max(inventory.size)

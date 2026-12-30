@@ -1,3 +1,4 @@
+import type {Verse} from '../year-tide.ts';
 import {useState,useEffect,useLayoutEffect,useRef} from 'react';
 import {recordCanvas,downloadCapture,encodePng,recordingAvailable} from './ocean-capture.ts';
 import {taskName,type YearSpend} from '../year-spend.ts';
@@ -13,25 +14,28 @@ const shareKey=(profile:string)=>'whale-trail.share.v1.'+encodeURIComponent(prof
 function readFields(profile:string):ShareFields{
  try{
   const raw=window.localStorage.getItem(shareKey(profile));
-  if(raw===null)return {tokens:true,names:true,seal:true};
+  if(raw===null)return {tokens:true,names:false,seal:true};
   const fields=JSON.parse(raw);
-  return {tokens:fields.tokens===true,names:fields.names===true,seal:fields.seal===true};
+  return {tokens:fields.tokens===true,names:false,seal:fields.seal===true};
  }catch{return {tokens:false,names:false,seal:false};}
 }
-export function useShareFields(profile:string){
- const [saved,save]=useState(()=>({profile,fields:readFields(profile)}));
- const fields=saved.profile===profile?saved.fields:readFields(profile);
+export function useShareFields(profile:string,year?:number){
+ const scope=JSON.stringify([profile,year]);
+ const [saved,save]=useState(()=>({scope,fields:readFields(profile)}));
+ useLayoutEffect(()=>{save(current=>current.scope===scope?current:{scope,fields:readFields(profile)});},[scope,profile]);
+ const fields=saved.scope===scope?saved.fields:readFields(profile);
  function update(change:Partial<ShareFields>){
   const next={...fields,...change};
-  save({profile,fields:next});
-  try{window.localStorage.setItem(shareKey(profile),JSON.stringify(next));}catch{/* Keep the current draft even without storage. */}
+  save({scope,fields:next});
+  try{window.localStorage.setItem(shareKey(profile),JSON.stringify({tokens:next.tokens,seal:next.seal}));}catch{/* Keep the current draft even without storage. */}
  }
  return {fields,update};
 }
-export function YearShare({s,data,api,spend,retry,sharing}:{s:Story;data:Snapshot;api:Api;spend?:YearSpend|null;retry:()=>void;sharing:ReturnType<typeof useShareFields>}){
+export function YearShare({s,data,api,spend,retry,sharing,ai}:{ai?:Verse;s:Story;data:Snapshot;api:Api;spend?:YearSpend|null;retry:()=>void;sharing:ReturnType<typeof useShareFields>}){
  const {y,en,t}=s;
  const [character,portray]=useState(true);
  const [theme,setTheme]=useState(0);
+ const [verse,includeVerse]=useState(true);
  const {fields:{tokens,names,seal},update}=sharing;
  const mount=useRef<HTMLDivElement>(null),recording=useRef<AbortController|null>(null);
  const [print,setPrint]=useState<Print>(),[status,setStatus]=useState(''),[progress,setProgress]=useState<number>();
@@ -55,13 +59,13 @@ export function YearShare({s,data,api,spend,retry,sharing}:{s:Story;data:Snapsho
    setStatus(tokens&&spend===null?t('用量明细加载失败','Usage unavailable'):seal&&plates===null?t('徽章未全部载入','Missing stamps'):t('正在整理航海记录…','Preparing your log…'));
    return;
   }
-  yearPrint(s,data,theme,tokens&&spend?spend:null,!hideNames,seal&&plates?plates:[],task.signal,character).then(p=>{
+  yearPrint(s,data,theme,tokens&&spend?spend:null,!hideNames,seal&&plates?plates:[],task.signal,character,verse?(ai??s.tide.verse):null).then(p=>{
     if(task.signal.aborted)return;
     p.canvas.setAttribute('role','img');p.canvas.setAttribute('aria-label',y.year+' · '+s.name+' · '+t('年度航海护照','Year at sea'));
     el?.replaceChildren(p.canvas);setPrint(p);setStatus('');
   }).catch(()=>{if(!task.signal.aborted)setStatus(t('封面暂时无法载入，请换一款。','Could not load this cover. Try another.'));});
   return ()=>{task.abort();recording.current?.abort();el?.replaceChildren();};
- },[s,data,theme,tokens,hideNames,seal,spend,plates,character]);
+ },[s,data,theme,tokens,hideNames,seal,spend,plates,character,verse,ai]);
  async function save(video:boolean){
    if(!print||recording.current)return;
    const task=new AbortController();recording.current=task;setProgress(0);setStatus('');
@@ -85,7 +89,7 @@ export function YearShare({s,data,api,spend,retry,sharing}:{s:Story;data:Snapsho
    <div ref={mount}/>{!print&&<span>{status}</span>}<small>{large?'−':'＋'}</small>
   </button>
   <div className="wt-print-controls">
-   <small className="wt-code">06　/　PRINT STUDIO</small>
+   <small className="wt-code">08　/　PRINT STUDIO</small>
    <h2>{t('把这一年带回家','Take your year home')}</h2>
    <div className="wt-papers">{options.map((name,i)=><button key={i} disabled={busy} aria-pressed={theme===i} onClick={()=>setTheme(i)}>
     <span style={{backgroundImage:themes[i]?'url("'+themes[i].url+'")':undefined}}>{i===4?'≈':''}</span>{name}</button>)}</div>
@@ -94,8 +98,9 @@ export function YearShare({s,data,api,spend,retry,sharing}:{s:Story;data:Snapsho
     <button type="button" disabled={busy} aria-pressed={!character} onClick={()=>portray(false)}>{t('日常装扮','Daily look')}</button>
    </div>}
    <div className="wt-print-options">
-   <label><input type="checkbox" checked={tokens} disabled={busy} onChange={e=>update({tokens:e.target.checked})}/>{t('用量与估算费用','Usage & cost')}</label>
+   <label><input type="checkbox" checked={tokens} disabled={busy} onChange={e=>update({tokens:e.target.checked,names:false})}/>{t('用量与估算费用','Usage & cost')}</label>
    {tokens&&showTasks&&<label><input type="checkbox" checked={names} disabled={busy} onChange={e=>update({names:e.target.checked})}/>{t('显示任务名称','Show task names')}</label>}
+   <label><input type="checkbox" checked={verse} disabled={busy} onChange={e=>includeVerse(e.target.checked)}/>{t('年度来信','Letter')}{ai?' · AI':''}</label>
    {data.earned.length>0&&<label><input type="checkbox" checked={seal} disabled={busy} onChange={e=>update({seal:e.target.checked})}/>{t('全部徽章','All badges')+' ('+data.earned.length+')'}</label>}
    </div>
    <div className="wt-share-scope" data-named={!hideNames&&showTasks} aria-live="polite">

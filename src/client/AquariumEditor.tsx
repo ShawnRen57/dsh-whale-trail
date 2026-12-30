@@ -11,6 +11,8 @@ import {VisibilitySwitch} from './VisibilitySwitch.tsx';
 import {rememberEncounter,useObservations} from './encounters.ts';
 import {rememberReplay} from './year-watch.ts';
 import {useSeaSettings} from './sea-settings.ts';
+import {TankAlbum} from './TankAlbum.tsx';
+import {captureFirstEncounter} from './tank-album.ts';
 import {SceneDesk} from './SceneDesk.tsx';
 import {HabitatScenes} from './HabitatScenes.tsx';
 import {HabitatEncounters,type Replay} from './HabitatEncounters.tsx';
@@ -25,7 +27,7 @@ import {furnishings} from './shop-rules.ts';
 const pieces=new Map(DECOR.map(item=>[item.id,item]));
 const ordinals=new Map(CHAPTERS.map((c,i)=>[c.id,i+1]));
 const pageSize=32;
-type Pane='fish'|'scenes'|'encounters';
+type Pane='fish'|'scenes'|'encounters'|'album';
 type Scope='all'|'unlocked'|'displayed'|'settled'|'recent';
 interface Props {
   preferences:Preferences; collection:CollectionView; onSave:SaveHabitat;
@@ -92,6 +94,8 @@ export function AquariumEditor({preferences,collection,onSave,initialPane,localP
   const scopes:[Scope,string][]=[['all',t('全部生物','All fish')],['unlocked',t('已解锁','Unlocked')],['displayed',t('已展示','Displayed')],['settled',t('已安家','Settled')],['recent',t('新获得 · 7 天','New · 7 days')]];
   const lights:[TimeOfDay,string][]=[['auto',t('跟随时间','Automatic')],['dawn',t('晨曦','Dawn')],['day',t('白昼','Day')],['dusk',t('黄昏','Dusk')],['night',t('夜晚','Night')]];
   const panes:[Pane,string][]=[['fish',t('生物','Fish')],['scenes',t('我的布景','Scenes')],['encounters',t('观察手册','Field journal')]];
+  if(data&&profileId)panes.push(['album',t('时光相册','Time album')]);
+  const browsing=pane==='album'&&!localPreview&&data&&profileId;
   const filter={all:undefined,unlocked:available,displayed:selected,settled:residents,recent:newFish}[scope];
   const keyword=query.trim().toLowerCase();
   const match=searchSpecies(keyword);
@@ -135,9 +139,12 @@ export function AquariumEditor({preferences,collection,onSave,initialPane,localP
     {!localPreview&&<VisibilitySwitch label={t('在新对话页显示水族馆','Show aquarium in new conversations')} checked={config.enabled}
       help={t('同时启用像素风输入框和打字气泡。','Also enables the pixel composer and typing bubbles.')}
       onChange={enabled=>void patch({enabled,visibilityChosen:true})}/>}
-    <div className="wt-aquarium-stage" data-tank-mode={localPreview?'preview':'earned'}>
+    {!browsing&&<div className="wt-aquarium-stage" data-tank-mode={localPreview?'preview':'earned'}>
       <Aquarium profile={localPreview?undefined:profileId} timezone={zone} preferences={{...config,enabled:true,reducedMotion:!!replay||config.reducedMotion}} mode="preview" variant={variant} equipped={equipped}
-        revisit={revisit} onEncounter={localPreview||replay?undefined:id=>rememberEncounter(id,profileId)}/>
+        revisit={revisit} onEncounter={localPreview||replay?undefined:id=>{
+          if(data?.preferences?.aquarium)captureFirstEncounter(id,profileId,zone,data.preferences.aquarium,data.economy?.equipped);
+          rememberEncounter(id,profileId);
+        }}/>
       <span>{variant==='pixel'?config.selected.length:variant==='spatial'?4:36} {localPreview?t('种生物','species'):'/ '+allSpecies.length+t(' 种展示',' displayed')}</span>
       {!localPreview&&focus&&equipped.includes(focus.id)&&<TrialMarker key={focus.serial} id={focus.id} items={equipped} layout={config.layout} still={config.reducedMotion}/>}
       {!localPreview&&(scenes.length>0||placed.length>0)&&<div className="wt-tank-quick">
@@ -152,7 +159,7 @@ export function AquariumEditor({preferences,collection,onSave,initialPane,localP
           {placed.map(g=><option key={g.id} value={g.id}>{english?g.enName:g.name}</option>)}
         </select>}
       </div>}
-    </div>
+    </div>}
     {localPreview&&studyControls&&<details className="wt-water-options"><summary>{t('本机样片','Local studies')}</summary>
       <label>{t('水族馆视图','Aquarium view')} <select value={variant} onChange={e=>selectStudy(storedView(e.target.value))}>
         <option value="pixel">{t('二维像素鱼箱','Pixel aquarium')}</option><option value="spatial">{t('三维样片','3D study')}</option><option value="illustration">{t('原版插画','Original illustrations')}</option>
@@ -163,7 +170,7 @@ export function AquariumEditor({preferences,collection,onSave,initialPane,localP
           {panes.map(([id,label])=><button type="button" key={id} aria-pressed={pane===id} onClick={()=>setPane(id)}>{label}
             {id==='encounters'&&<><small>{recorded}/{total}</small><span className="wt-journal-sr">{t('含共栖图鉴、海洋奇观和节日记忆','Includes encounters, wonders and holidays')}</span></>}</button>)}
         </div>
-        <label>{t('光照','Light')}<select value={config.timeOfDay??'auto'} onChange={e=>void patch({timeOfDay:e.target.value as TimeOfDay})}>
+        {!browsing&&<><label>{t('光照','Light')}<select value={config.timeOfDay??'auto'} onChange={e=>void patch({timeOfDay:e.target.value as TimeOfDay})}>
           {lights.map(([id,label])=><option key={id} value={id}>{label}</option>)}
         </select></label>
         <WaterControls profile={profileId} english={english} tank={config} equipped={equipped} data={data} revisit={revisit}/>
@@ -172,8 +179,9 @@ export function AquariumEditor({preferences,collection,onSave,initialPane,localP
             <label><input type="checkbox" checked={config.reducedMotion} onChange={e=>void patch({reducedMotion:e.target.checked})}/>{t('静水模式','Still water')}</label>
             <MotionRange label={t('生物密度','Density')} min={1} max={100} value={config.density} save={density=>void patch({density})}/>
             <MotionRange label={t('游动速度','Speed')} min={.1} max={3} step={.1} value={config.speed} save={speed=>void patch({speed})}/>
-          </div></details>
+          </div></details></>}
       </div>
+      {browsing&&<TankAlbum key={profileId} profile={profileId!} data={data!} name={name} day={today} english={english}/>}
       {failed&&<p className="wt-warning" role="alert">{t('保存失败，请重试。','Could not save. Try again.')}</p>}
       {pane==='scenes'&&<>
         {data&&<div className="wt-scene-entrance">

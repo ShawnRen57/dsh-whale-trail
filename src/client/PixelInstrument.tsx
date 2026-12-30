@@ -65,7 +65,7 @@ function Readouts({starter,economy,badges,profile,english=false,onOpen}:Instrume
       <div><dt>{t('今年已赚工资','Year to date')}</dt><dd>{work?format.format(work.year):'—'}</dd></div></>}
       <div title={t('按本地日期计算，不含今天','Calendar days after today, in local time')}><dt>{t('距本年结束','Year ends in')}</dt><dd>{remainingDays}{t(' 天',remainingDays===1?' day':' days')}</dd></div></dl></div>
     {showStarter?<div className="wt-first-beacon">
-      <button type="button" onClick={()=>onOpen('badges')}>{t('小蓝鲸和小丑鱼等你安家','Meet your first fish')}　›</button>
+      <button type="button" onClick={()=>onOpen('badges')}>{t('初见你的海洋','Preview your ocean')}　›</button>
       <button type="button" onClick={()=>dismissIntroduction(profile)} aria-label={t('跳过本次介绍','Dismiss')}>×</button>
     </div>:!schedule && <button type="button" className="wt-configure" onClick={()=>onOpen('settings')}>{t('设置下班倒计时','Set shift countdown')} <span aria-hidden="true">›</span></button>}
     </div>
