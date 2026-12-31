@@ -42,15 +42,15 @@
 
 ### 从 npm 安装
 
-首次安装前，先打开一次 DeepSeek Harness 桌面应用完成初始化。**完全退出应用**，再在终端运行以下命令。以后升级也用这一条。
+首次安装前，先打开一次 DeepSeek Harness 桌面应用完成初始化。**完全退出应用**，再在终端运行以下命令安装或升级到 **v5.0.0**。
 
 ```sh
-dsh plugin --profile desktop add dsh-whale-trail@latest --ignore-scripts
+dsh plugin --profile desktop add dsh-whale-trail@5.0.0 --ignore-scripts
 ```
 
 命令会从 npm 下载插件并注册到 Harness 的桌面档案，无需在项目里运行 `npm install`。
 
-先看页首 npm 徽章的版本号。若 npm 或社区目录仍显示旧版，直接[用 v5.0.0 发行包或 Git 预构建分支安装](#pinned-install)。
+以后升级可把包名换成 `dsh-whale-trail@latest`。新版本发布后的头 24 小时内，部分 Harness 版本的[安装策略](https://pnpm.io/settings/dependency-resolution#minimumreleaseage)可能让 `@latest` 选中旧版。要立即安装指定版本，请使用上面的命令或[从 GitHub 安装](#pinned-install)。
 
 <details>
 <summary>macOS 提示找不到 dsh 命令</summary>
@@ -58,7 +58,7 @@ dsh plugin --profile desktop add dsh-whale-trail@latest --ignore-scripts
 如果 Harness 安装在默认位置，可直接调用应用自带的命令行工具。
 
 ```sh
-'/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh' plugin --profile desktop add dsh-whale-trail@latest --ignore-scripts
+'/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh' plugin --profile desktop add dsh-whale-trail@5.0.0 --ignore-scripts
 ```
 
 </details>
@@ -82,7 +82,7 @@ https://raw.githubusercontent.com/ShawnRen57/dsh-whale-trail/market/index.json
 
 以下以 [v5.0.0](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v5.0.0) 为例。先完成桌面应用初始化并完全退出，再任选一种方式。
 
-**指定 npm 版本（索引显示 5.0.0 后可用）**
+**指定 npm 版本**
 
 ```sh
 dsh plugin --profile desktop add dsh-whale-trail@5.0.0 --ignore-scripts

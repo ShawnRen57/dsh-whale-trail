@@ -42,15 +42,15 @@ Whale Trail is a community plugin for the **DeepSeek Harness desktop app**. Choo
 
 ### Install from npm
 
-Open the desktop app once to initialize your profile. **Quit Harness completely**, then run this command in your terminal. Run it again to update.
+Open the desktop app once to initialize your profile. **Quit Harness completely**, then run this command to install or upgrade to **v5.0.0**.
 
 ```sh
-dsh plugin --profile desktop add dsh-whale-trail@latest --ignore-scripts
+dsh plugin --profile desktop add dsh-whale-trail@5.0.0 --ignore-scripts
 ```
 
 The Harness CLI downloads [dsh-whale-trail from npm](https://www.npmjs.com/package/dsh-whale-trail) and registers it with the desktop profile. You can run the command from any directory.
 
-Check the npm version badge above before installing. If npm or a community catalog still lists an earlier version, [use the v5.0.0 release archive or prebuilt Git branch](#pinned-install).
+For future updates, use `dsh-whale-trail@latest`. For the first 24 hours after a release, the [pnpm release age policy](https://pnpm.io/settings/dependency-resolution#minimumreleaseage) in some Harness versions may select an older version. To get v5.0.0 immediately, use the command above or [install from GitHub](#pinned-install).
 
 <details>
 <summary>macOS cannot find the dsh command</summary>
@@ -58,7 +58,7 @@ Check the npm version badge above before installing. If npm or a community catal
 If you installed Harness in the default location, use the bundled CLI directly.
 
 ```sh
-'/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh' plugin --profile desktop add dsh-whale-trail@latest --ignore-scripts
+'/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh' plugin --profile desktop add dsh-whale-trail@5.0.0 --ignore-scripts
 ```
 
 </details>
@@ -82,7 +82,7 @@ Select that source, search for `dsh-whale-trail` or `鲸迹`, and click **Instal
 
 These examples use [v5.0.0](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v5.0.0). Initialize the desktop app, quit it completely, then pick one option.
 
-**Pin v5.0.0 after it appears on npm**
+**Pin v5.0.0 on npm**
 
 ```sh
 dsh plugin --profile desktop add dsh-whale-trail@5.0.0 --ignore-scripts
