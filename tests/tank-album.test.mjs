@@ -130,3 +130,67 @@ test('time album comparison, deletion and pause stay local. Full album preview c
   const keys=Object.keys(window.localStorage);
   assert.deepEqual(keys,['whale-trail.tank-album.v1.p']);
 });
+
+test('growth photos coalesce by day, survive reload and never store the evidence or a friendship name',async t=>{
+  const {data,window}=fixture(t);
+  const {initReef,setReefVisible}=await import('../src/client/reef-store.ts');
+  data.profileId='growth';
+  const album=()=>readAlbum(data.profileId);
+  rememberTank(data,start); // Existing plate from 4.x
+  const look={seed:435,flora:'bell',coral:2,fleet:0,whale:1,glow:0,garden:1,returning:0};
+  data.reef={look,stats:{},timeline:[{date:'2001-01-02'}]};
+  initReef(data);
+  rememberTank(data,start+1);
+  data.reef={...data.reef,look:{...look,fleet:1}};
+  initReef(data);
+  rememberTank(data,start+2);
+  assert.deepEqual(album().photos.map(p=>p.tags),[['first'],['growth']]);
+  assert.deepEqual(album().photos[1].reef,data.reef.look);
+  assert.doesNotMatch(JSON.stringify(album()),/timeline|2001-01-02|nickname|stats|dialogues/);
+  setReefVisible(data.profileId,false);
+  rememberTank(data,start+3);
+  setReefVisible(data.profileId,true);
+  rememberTank(data,start+4);
+  assert.equal(album().photos.length,2);
+  const invalid=structuredClone(album());
+  invalid.photos[1].reef.coral=6;
+  window.localStorage.setItem('whale-trail.tank-album.v1.growth',JSON.stringify(invalid));
+  assert.equal(album(),undefined);
+});
+
+test('journal only previews changes, hides during meetings, and honors profile and companion boundaries',async t=>{
+  const {window,root,data}=fixture(t);
+  const {getReef,initReef}=await import('../qa/ui-test.mjs');
+  const {document,localStorage}=window;
+  const profile=data.profileId='private-reef';
+  const look={seed:777,flora:'bell',coral:1,fleet:0,whale:0,glow:0,garden:0,returning:0};
+  data.reef={look,stats:{coral:{value:2}},timeline:[{date:'2026-03-01',changed:['coral'],look}]};
+  data.collection.unlockedDecor=['c1-whale'];
+  data.dialogueDays={'2020-01-01':2,'2020-01-02':1,'2020-01-03':1};
+  localStorage.setItem('whale-trail.fish-friends.v1.'+profile,JSON.stringify([{id:'c1-whale',nickname:'Secret',since:'2020-01-01',baseline:1}]));
+  initReef(data);
+  let writes=0;
+  await act(async()=>root.render(React.createElement(AquariumEditor,{initialPane:'reef',data,profileId:profile,
+    preferences:data.preferences,collection:data.collection,onSave:async()=>{writes++;}})));
+  assert.equal(getReef(profile).friends.get('c1-whale'),1);
+  assert.equal(getReef('other').look,undefined);
+  assert.equal(getReef(undefined).friends,undefined);
+  assert.doesNotMatch(document.body.textContent,/Secret/);
+  const click=async sel=>act(async()=>document.querySelector(sel).click());
+  await click('.wt-reef-track button');
+  assert.match(document.querySelector('.wt-reef-head').textContent,/初始海域/);
+  assert.equal(getReef(profile).look.coral,1);
+  await click('.wt-reef-head input');
+  assert.equal(getReef(profile).look,undefined);
+  assert.equal(getReef(profile).friends,undefined);
+  assert.equal(getReef('other').visible,true);
+  await click('.wt-reef-head input');
+  localStorage.removeItem('whale-trail.fish-friends.v1.'+profile);
+  await act(async()=>window.dispatchEvent(new window.Event('whale-trail:fish-friends')));
+  assert.equal(getReef(profile).friends,undefined);
+  localStorage.setItem('whale-trail.meeting.v1','on');
+  await act(async()=>window.dispatchEvent(new window.Event('whale-trail:meeting')));
+  assert.match(document.body.textContent,/会议模式/);
+  assert.doesNotMatch(document.body.textContent,/2026-03-01/);
+  assert.equal(writes,0);
+});

@@ -1,0 +1,22 @@
+.wt-reef {container-type:inline-size; color:var(--wt-ink); font-size:13px; line-height:1.6}
+.wt-reef .wt-reef-head,.wt-reef-track,.wt-reef-head label {display:flex; align-items:center; gap:10px}
+.wt-reef .wt-reef-head {justify-content:space-between; flex-wrap:wrap; padding:5px 0}
+.wt-reef-head label {gap:5px; cursor:pointer; font-size:12px}
+.wt-reef p,.wt-reef-quiet {margin:3px 0 10px; color:var(--wt-sub); font-size:12px}
+.wt-reef input {accent-color:var(--wt-link); cursor:pointer; margin:0}
+.wt-reef-track input {min-width:30px; flex:1}
+.wt-panel .wt-reef-track button {height:27px; color:var(--wt-link); background:var(--wt-shallow); border:1px solid var(--wt-line); border-radius:6px; padding:0 8px}
+.wt-panel .wt-reef-track button[aria-label] {font:20px/1 system-ui,sans-serif; width:30px}
+.wt-reef button:disabled {opacity:.55; cursor:default}
+.wt-reef-keys {display:grid; gap:4px; grid-template-columns:repeat(6,minmax(0,1fr))}
+.wt-panel .wt-reef-keys button {display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; padding:7px 0; font:inherit; font-size:12px; color:inherit; border:1px solid transparent; border-radius:9px; background:none; overflow-wrap:anywhere}
+.wt-panel .wt-reef-keys button:is(:hover,[aria-pressed=true]) {background:var(--wt-shallow)}
+.wt-panel .wt-reef-keys button[aria-pressed=true] {border-color:var(--wt-link); color:var(--wt-link); font-weight:600}
+.wt-reef-keys i {display:flex; gap:2px}
+.wt-reef-keys i b {width:6px;height:3px; background:var(--wt-line)}
+.wt-reef-keys i b[data-on=true] {background:#23ad9c}
+.wt-reef-fact {margin-top:10px; padding:9px 12px; background:var(--wt-shallow); border-radius:8px; font-size:12px; text-wrap:pretty}
+.wt-reef-fact strong {margin-right:8px; color:var(--wt-link)}
+.wt-reef-fact small {color:var(--wt-sub); font-size:11px; display:inline-block; margin-inline:6px}
+@container(max-width:535px){.wt-reef-keys {grid-template-columns:repeat(3,minmax(0,1fr))}.wt-reef-track{gap:6px}.wt-reef .wt-reef-head{gap:4px}}
+.wt-reef-isolate input{margin:0;accent-color:var(--wt-link)}

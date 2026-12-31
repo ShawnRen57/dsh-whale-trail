@@ -1,3 +1,4 @@
+import {initReef} from './reef-store.ts';
 import {initVoyage} from './voyage-store.ts';
 import {useMeeting,warnMeeting,meetingActive} from './meeting.ts';
 import {coats,collars,toys,type Motion} from '../daily.ts';
@@ -70,6 +71,7 @@ function accept(profile:string,status:PartnerStatus){
   set(profile,{prefs:status.settings??old.prefs,status});
 }
 export function initPartner(data:Snapshot){
+  initReef(data);
   initVoyage(data);
   const profile=data.profileId;
   if(!profile||typeof window==='undefined')return;

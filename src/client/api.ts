@@ -1,3 +1,4 @@
+import {reefStamp} from '../reef.ts';
 import type {PartnerStatus} from '../partner.ts';
 import {CHAPTERS, type Preferences} from '../collection.ts';
 import {createBackupApi} from './backup-api.ts';
@@ -56,7 +57,8 @@ export function createClientApi(call:(request:Request)=>Promise<RpcResult>, onSa
   }
   async function savePart(request: Request) {
     const update=await send(request) as InstrumentStatus & {preferences:Preferences;partner?:PartnerStatus};
-    if(!cached) return view({type:'snapshot'});
+    if(!cached||(update.dialogues!==undefined&&update.dialogues!==cached.metrics.dialogues)||
+       (update.reefStamp&&update.reefStamp!==reefStamp(cached.reef?.look))) return view({type:'snapshot'});
     // A tank write never reports the current state of the separate desktop window.
     const {partner: _lastWindow,...tank}=cached;
     cached=currentSnapshot({...tank,...(update.partner&&{partner:update.partner}),preferences:update.preferences,economy:update.economy});

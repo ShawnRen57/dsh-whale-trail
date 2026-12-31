@@ -7,6 +7,8 @@ const icons:Record<string,string[]>={
    '       g','   g   g   g','    a     a','      kkk','  a kkgwgkk a','   kgwwggggk','   kgwggggak','gg kgwggggak gg','   kgggggaak','   kaggggaak','  a kkaaakk a','      kkk','    a     a','   g   g   g','       g'],
   scene:[
    '',' kkkkkkkkkkkkk','kwwwwwwwwwwwwwk','kwssbbbbbgggbwk','kwbbbwbbbgwgbwk','kwbbwkwbbbbbbwk','kwbwwwwbbbwbbwk','kwbswsswbmmmbwk','kwsbsbssmmmmmwk','kwssssmmgggmmwk','kwbmbbwwbbwwbwk','kwssbbbbbbssswk','kwwwwwwwwwwwwwk',' kkkkkkkkkkkkk'],
+  growth:[
+   '        kk','       kwwk  kk','   kk  kpgk kwpk','  kwpk kpak kprk','kkkprk kpak kprk','kwpprk kprkkppk',' krpprkkprrppk','  krrpprprrkk','    kkppprk  kk',' kk   kprk  kwpk','kwpkk kprkkkprk',' krppkkprrppkk','  kkrrpaprrk','    kkprrkk','  kkksbbsskkk',' kkkkkkkkkkkkk'],
   dress:[
    '    kk   kk','   kpkkwkkpk','  kppwrgrwppk',' kpwwkwrwkwwpk',' kwwkkpppkkwwk','  kk kwpwk kk','     kgggk','    kvvwvvk','    kvwwpvk','   kvpwwppvk','  kvvpwwwpvvk','  kvpwpppwpvk',' kvvpppppppvvk',' kwwwwwgwwwwwk','  kkwwwkwwwkk','    kkk kkk'],
   year:[

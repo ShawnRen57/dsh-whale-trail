@@ -1,4 +1,5 @@
 import type {Snapshot} from './BadgeDialog.tsx';
+import {getReef} from './reef-store.ts';
 import {frameOf} from '../frames.ts';
 import {paintFrame} from './frame-art.ts';
 import {seasonPainter} from './season-painter.ts';
@@ -95,6 +96,7 @@ export async function renderOceanFrame(data:Snapshot,signal?:AbortSignal):Promis
     tank=createPixelTank(layer,prefs.selected,prefs.density,undefined,equipment,{
       reducedMotion:true,lighting:prefs.timeOfDay??'auto',weather:sea.weather,
       newYear:event==='new-year',layout:prefs.layout,
+      reef:()=>getReef(data.profileId).look,
       rarities:getRarities(data.profileId),abyss:getAbyss(data.profileId)
     });
     tank.resize(w,fullHeight);

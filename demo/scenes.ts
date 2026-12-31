@@ -1,5 +1,5 @@
 const coral=['c1-kelp','sand-ripple-rock','c2-coral','c2-anemone','c6-seafan','c4-lighthouse','c3-starfish','little-anchor','c1-shell'];
-const shoal=['c1-clownfish','c1-whale','c3-turtle','c8-bluewhale','c3-sardines','c4-jellyfish','c2-tang','c11-butterflyfish','c16-royalgramma','c3-seahorse','c10-shrimp','c10-goby','c18-chromis','c18-anthias','c19-flameangel','c5-manta','c13-eagleray','c16-mandarinfish'];
+const shoal=['c1-clownfish','c1-whale','c3-turtle','c3-sardines','c4-jellyfish','c2-tang','c11-butterflyfish','c16-royalgramma','c3-seahorse','c10-shrimp','c10-goby','c18-chromis','c18-anthias','c19-flameangel','c5-manta','c13-eagleray','c16-mandarinfish'];
 export const scenes=[
  {key:'sunlit',name:['晴潮浅湾','Sunlit bay'],fish:shoal,props:coral},
  {key:'moon',name:['月下水母林','Jellyfish grove'],fish:['c4-jellyfish','c5-manta','c3-sardines','c1-whale','c5-nautilus','c16-royalgramma','c6-lanternfish','c18-anthias','c1-clownfish','c2-tang'],props:['c6-seafan','c1-kelp','c1-shell','c2-coral']},

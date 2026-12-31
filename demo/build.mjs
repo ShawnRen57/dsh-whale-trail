@@ -89,11 +89,13 @@ const demoAtlas={
 const dir=path.join(repo,'demo/dist');
 await rm(dir,{force:true,recursive:true});
 await mkdir(dir,{recursive:true});
+const {version}=JSON.parse(await readFile(path.join(repo,'package.json'),'utf8'));
 const result=await build({
  absWorkingDir:repo,bundle:true,entryPoints:['demo/main.ts'],outdir:dir,format:'esm',plugins:[demoAtlas],
+ define:{__WHALE_TRAIL_VERSION__:JSON.stringify(version)},
  target:'es2022',metafile:true,minify:true,loader:{'.webp':'file'},assetNames:'art/[name]-[hash]'
 });
-if(Object.keys(result.metafile.inputs).some(f=>/^(vendor\/|src\/(index|remote|engine)\.ts)/.test(f)))
+if(Object.keys(result.metafile.inputs).some(f=>/^(vendor\/|src\/(index|remote|engine|reef-history)\.ts)/.test(f)))
  throw Error('A host-only module reached the browser build');
 for(const [src,dest] of [
  ['demo/style.css','style.css'],['demo/fonts','fonts'],['icon.png','icon.png'],

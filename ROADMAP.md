@@ -8,7 +8,9 @@
 
 ## 现在就能体验
 
-- [来看看我的海](https://shawnren57.github.io/dsh-whale-trail/?lang=zh#sea=1.121q65t.AgEtBLAOAAE4OVALCCgwMVISEDoKEQABAgMEBQcrKAICggCuA44D_AUAAxgDJwUUAwUCAwMBAA)。用浏览器逛朋友的水族馆，把喜欢的布景带回家。制作邀请卡见 [v4.2.0 主分支](README.md#scene-share)。
+- [生长记](README.md#living-reef)能重看珊瑚扎根、子 Agent 鱼群出现和鲸归来的日子。[在网页里切换初见、扎根和繁盛](https://shawnren57.github.io/dsh-whale-trail/?lang=zh&growth=new)。
+
+- [来看看我的海](https://shawnren57.github.io/dsh-whale-trail/?lang=zh#sea=1.121q65t.AgEtBLAOAAE4OVALCCgwMVISEDoKEQABAgMEBQcrKAICggCuA44D_AUAAxgDJwUUAwUCAwMBAA)。用浏览器逛朋友的水族馆，把喜欢的布景带回家。制作邀请卡见 [分享说明](README.md#scene-share)。
 
 - [航海收藏册](README.md#collection)有 20 章、160 种生物。解锁第一章后，试试在新会话页点一下水面。
 - [自由布景](README.md#scene-studio)能保存 5 套鱼缸。让小丑鱼和海葵花园同框，就有机会发现 19 组共栖里的第一组。
@@ -43,11 +45,13 @@ What would you love to see in the tank next time you open it? [Suggest a species
 
 ## Available today
 
+- [Replay the living reef](README.en.md#living-reef) or [try three growth stages](https://shawnren57.github.io/dsh-whale-trail/?lang=en&growth=new) with sample data.
+
 - [The collection](README.en.md#collection) spans 20 chapters and 160 species. Once you unlock the first chapter, click the water on the new chat screen.
 - [The scene editor](README.en.md#scene-studio) saves up to five layouts. Display a clownfish alongside the anemone garden to look for one of 19 encounters.
 - [The keeper and her kitten](README.en.md#companion) can keep you company at the tank. Enable task signals to see her raise a flag when an Agent needs your input.
 - [Your year at sea](README.en.md#year-at-sea) turns your annual persona, task usage and collection into a passport. Task names stay hidden by default. Explore your keywords and a poem for the year.
-- [Visit a friend’s reef](https://shawnren57.github.io/dsh-whale-trail/?lang=en#sea=1.121q65t.AgEtBLAOAAE4OVALCCgwMVISEDoKEQABAgMEBQcrKAICggCuA44D_AUAAxgDJwUUAwUCAwMBAA) and take a scene code home. See [v4.2.0 on main](README.en.md#scene-share) to make a pass.
+- [Visit a friend’s reef](https://shawnren57.github.io/dsh-whale-trail/?lang=en#sea=1.121q65t.AgEtBLAOAAE4OVALCCgwMVISEDoKEQABAgMEBQcrKAICggCuA44D_AUAAxgDJwUUAwUCAwMBAA) and take a scene code home. See [visitor passes](README.en.md#scene-share) to make a pass.
 - Name up to three companions and compare your first tank with today in the photo album.
 
 ## Ideas open for feedback

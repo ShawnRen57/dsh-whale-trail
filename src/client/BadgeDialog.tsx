@@ -32,7 +32,7 @@ import {PartnerPanel} from './PartnerPanel.tsx';
 import {initPartner} from './partner-store.ts';
 import {AquariumEditor} from './AquariumEditor.tsx';
 export interface Snapshot extends LedgerView {backupInfo?:BackupInfo;newReef?:boolean;partner?:PartnerStatus;art:Record<string,string>;preferences:Preferences;economy?:EconomyView;profileId?:string;previewAquarium?:Preferences['aquarium'];}
-export interface InstrumentStatus {economy:EconomyView;badgeCount:number;profileId:string}
+export interface InstrumentStatus {economy:EconomyView;badgeCount:number;profileId:string;dialogues?:number;reefStamp?:string}
 export interface Api extends BackupApi {
   previewLetter?(profile:string,year:number,english:boolean):Promise<import('../letter-model.ts').LetterPreview|null>;
   composeLetter?(profile:string,year:number,english:boolean,ticket:string):Promise<import('../year-tide.ts').Verse|null>;
@@ -156,7 +156,7 @@ export function BadgeDialog({api,copy,onClose,initialTab='badges'}:{api:Api;copy
    if(dest==='annual'){setTab('badges');setAnnual(true);return;}
    if(dest==='routes'||dest==='forms'){setTab('collection');selectEntry(dest);return;}
    if(dest==='signals'){setTab('partners');selectEntry(dest);return;}
-   if(dest==='scenes'||dest==='aquarium'){setPreview(false);setTab('aquarium');selectEntry(dest);return;}
+   if(dest==='scenes'||dest==='aquarium'||dest==='reef'){setPreview(false);setTab('aquarium');selectEntry(dest);return;}
    if(dest==='backup'){
      setTab('settings');
      window.requestAnimationFrame(()=>scroll.current?.querySelector('.wt-backups button')?.scrollIntoView?.({block:'center'}));
@@ -226,7 +226,7 @@ export function BadgeDialog({api,copy,onClose,initialTab='badges'}:{api:Api;copy
       <button type="button" aria-pressed={preview} onClick={()=>{setPreview(true);}}>{english?'Full collection preview':'全图鉴预览'}</button>
       <small>{preview?(english?'Display only · your own tank stays as arranged.':'仅供观赏，新对话页展示我的鱼缸。'):(english?'Changes sync to new conversations.':'修改会同步到新对话页。')}</small>
     </div>}
-     {<AquariumEditor initialPane={entry==='scenes'?'scenes':undefined} data={data} day={today} profileId={data.profileId} revisit={data.earned.some(b=>b.id==='exploration.revisit.3')} preferences={aquarium} collection={data.collection} localPreview={preview} studyControls={!!data.previewAquarium} equipped={data.economy?.equipped} onSave={saveAquarium} english={english}/>}</>}
+     {<AquariumEditor initialPane={entry==='scenes'||entry==='reef'?entry:undefined} data={data} day={today} profileId={data.profileId} revisit={data.earned.some(b=>b.id==='exploration.revisit.3')} preferences={aquarium} collection={data.collection} localPreview={preview} studyControls={!!data.previewAquarium} equipped={data.economy?.equipped} onSave={saveAquarium} english={english}/>}</>}
   {tab==='shop'&&<OceanShop onPartner={()=>setTab('partners')} data={data} api={api} onChange={v=>{++epoch.current;setData(v);}} onTank={()=>{setPreview(false);setTab('aquarium');}} english={english}/>}
   {tab==='partners'&&<PartnerPanel onNavigate={onClose} initialSignals={entry==='signals'} initialOutfit={wardrobeEntry} data={data} key={'partner-'+data.profileId} api={api} onChange={v=>{++epoch.current;setData(v);}} english={english}/>}
   {tab==='settings'&&(data.profileId?<WorkSettings key={'display-'+data.profileId} profile={data.profileId} english={english}/>:<p role="status">{english?'Reconnect Harness to configure this profile.':'请重新连接 Harness，再设置当前档案的显示屏。'}</p>)}

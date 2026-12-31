@@ -1,3 +1,5 @@
+import {getReef} from './reef-store.ts';
+import {reefKinds,type ReefLook} from '../reef.ts';
 import {z} from 'zod';
 import {getEncounters,SYMBIOSIS} from '../symbiosis.ts';
 import {rareTide,themeDay} from '../rare-tide.ts';
@@ -19,10 +21,16 @@ export const albumLimit=36;
 const change='whale-trail:tank-album';
 const key=(profile:string)=>'whale-trail.tank-album.v1.'+encodeURIComponent(profile);
 const date=z.string().regex(/^\d{4}-\d\d-\d\d$/);
-const kinds=z.enum(['first','year','hundred','whale','encounter','fish','scene','manual']);
+const kinds=z.enum(['first','year','hundred','whale','encounter','fish','scene','manual','growth']);
+const level=z.number().int().min(0).max(5);
+const stages=z.strictObject({
+  coral:level,fleet:level,whale:level,glow:level,garden:level,returning:level,
+  seed:z.number().int().min(0).max(0xffffffff),flora:z.enum(['bell','ribbon','fan'])
+});
+const print=(look?:ReefLook)=>look&&reefKinds.map(k=>look[k]).join('');
 const plate=z.strictObject({
   at:z.number().int().positive().max(8640000000000000),day:date, tags:z.array(kinds).min(1).max(6),
-  scene:codeSchema, abyss:z.number().refine(n=>!n||themeDay(n)),
+  reef:stages.optional(),scene:codeSchema, abyss:z.number().refine(n=>!n||themeDay(n)),
   forms:z.array(z.string().refine(v=>rareTide.some(r=>r[0].endsWith('-'+v)))).max(rareTide.length),
   festival:z.enum(Object.keys(festivals) as (keyof typeof festivals)[]).optional(),
   encounter:z.string().refine(id=>SYMBIOSIS.some(r=>r.id===id)).optional(),
@@ -32,7 +40,7 @@ export type PhotoKind=z.infer<typeof kinds>;
 const shelf=z.strictObject({
   automatic:z.boolean(),
   // Retain enough information to avoid regenerating a photo immediately after deletion.
-  last:z.strictObject({day:date,signature:z.string().max(14),whale:z.boolean(),hundred:z.boolean()}).optional(),
+  last:z.strictObject({day:date,signature:z.string().max(14),whale:z.boolean(),hundred:z.boolean(),growth:z.string().regex(/^[0-5]{6}$/).optional()}).optional(),
   photos:z.array(plate).max(albumLimit),
 });
 export type Album=z.infer<typeof shelf>;
@@ -75,15 +83,16 @@ export function tankSample(profile:string,zone:string,tank:Settings,items:readon
   // Exclude clock-driven changes and settled-only fish from the composition fingerprint.
   const signature=sceneCode({...plain,selected:[...plain.selected].sort(),equipped:[...items].sort()}).split('.')[1];
   const light=tankLight(plain.timeOfDay,date).period;
-  return {at,day:journalDay(at,zone),signature,abyss,forms,
+  return {at,day:journalDay(at,zone),signature,abyss,forms,reef:getReef(profile).look,
     festival:sea.seasonal?festivalToday(zone,date):undefined,
     scene:{...plain,timeOfDay:light,weather:resolveWeather(sea.weather,date,light)}};
 }
 
-type View=Pick<TankPhoto,'scene'|'abyss'|'forms'|'festival'>;
+type View=Pick<TankPhoto,'scene'|'abyss'|'forms'|'festival'|'reef'>;
 export function sameWater(a:View,b:View){
   return JSON.stringify(a.scene)===JSON.stringify(b.scene)&&a.abyss===b.abyss&&
-    String(a.forms)===String(b.forms)&&a.festival===b.festival;
+    String(a.forms)===String(b.forms)&&a.festival===b.festival&&print(a.reef)===print(b.reef)&&
+    a.reef?.flora===b.reef?.flora&&a.reef?.seed===b.reef?.seed;
 }
 
 export function addPhoto(album:Album,sample:Sample,kind:'auto'|'manual'|'encounter',atHundred=false,encounter?:string):Album{
@@ -102,6 +111,7 @@ export function addPhoto(album:Album,sample:Sample,kind:'auto'|'manual'|'encount
       tags.push('encounter');
     }
     if(!prev)tags.push('first');
+    else if(water.reef&&print(water.reef)!==prev.growth)tags.push('growth');
     if(prev&&day.slice(0,4)>prev.day.slice(0,4))tags.push('year');
     if(atHundred&&!prev?.hundred)tags.push('hundred');
     if(large&&!prev?.whale&&prev)tags.push('whale');
@@ -112,13 +122,16 @@ export function addPhoto(album:Album,sample:Sample,kind:'auto'|'manual'|'encount
   }
   const photo:TankPhoto={...water,tags,at:Math.max(water.at,(latest?.at??0)+1),encounter};
   // Coalesce routine edits on one calendar day. Keep milestones and user photos.
-  const photos=album.photos.filter(p=>!(daily(p)&&p.day===day&&daily(photo)));
+  const photos=album.photos.filter(p=>p.day!==day||!(
+    (daily(p)&&daily(photo))||
+    (p.tags.length===1&&p.tags[0]==='growth'&&photo.tags.includes('growth'))
+  ));
   photos.push(photo);
   if(photos.length>albumLimit){
     const i=photos.findIndex((p,index)=>index<albumLimit&&daily(p));
     photos.splice(i>=0?i:(photos[0].tags.includes('first')?1:0),1);
   }
-  const last=kind==='manual'?prev:{day,signature,whale:!!prev?.whale||large,hundred:!!prev?.hundred||atHundred};
+  const last=kind==='manual'?prev:{day,signature,growth:print(water.reef)??prev?.growth,whale:!!prev?.whale||large,hundred:!!prev?.hundred||atHundred};
   return {automatic:album.automatic,last,photos};
 }
 

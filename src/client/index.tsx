@@ -29,6 +29,8 @@ import guideStyle from './voyage.css';
 import habitatStyle from './habitat.css';
 import lagoonStyle from './lagoon.css';
 import tankAlbumStyle from './tank-album.css';
+import {reefStamp} from '../reef.ts';
+import reefStyle from './reef-journal.css';
 import friendStyle from './fish-friends.css';
 import {captureFirstEncounter,rememberTank} from './tank-album.ts';
 import {canPreviewLagoon} from './lagoon.ts';
@@ -62,12 +64,13 @@ function watchLanguage(changed:()=>void){
 function usePageCopy(){return useSyncExternalStore(watchLanguage,getLanguage,getLanguage).toLowerCase().startsWith('zh')?zh:en;}
 const OpenInstrument=createContext<(tab:InstrumentTab)=>void>(()=>{});
 interface PagePreferences extends Preferences {
+  dialogues?:number;reefStamp?:string;
   economy?:EconomyView;badgeCount?:number;profileId?:string;revisit?:boolean;starter?:boolean;timezone?:string;
 }
 function displayPreferences(data:Snapshot):PagePreferences {
  initPartner(data);
  rememberTank(data);
- return {...data.preferences,timezone:data.timezone,economy:data.economy,badgeCount:data.earned.length,starter:canPreviewLagoon(data),revisit:data.earned.some(b=>b.id==="exploration.revisit.3"),profileId:data.profileId};
+ return {...data.preferences,dialogues:data.metrics.dialogues,reefStamp:reefStamp(data.reef?.look),timezone:data.timezone,economy:data.economy,badgeCount:data.earned.length,starter:canPreviewLagoon(data),revisit:data.earned.some(b=>b.id==="exploration.revisit.3"),profileId:data.profileId};
 }
 function AquariumBackground({preferences,mode,region,backgroundHost}:{preferences:PagePreferences;region?:SurfaceRegion;backgroundHost?:HTMLElement;mode:'full'|'composer'|'preview'}){
  const english=usePageCopy()===en;
@@ -84,7 +87,7 @@ function install(base:Context):void{const ctx=base as ClientContext;
    return result.value;
  }),'whale-trail: local sprite reader');
  ctx.effect(()=>registerPort(ctx),'whale-trail: local session navigation');
- const css=document.createElement('style');css.textContent=[style,habitatStyle,guideStyle,seasons,journal,partnerStyles,backupStyles,updateStyles,voyageRouteStyles,annualStyle,lagoonStyle,tankAlbumStyle,friendStyle].join('\n');css.dataset.whaleTrail='';document.head.append(css);ctx.effect(()=>()=>css.remove(),'whale-trail: stylesheet');
+ const css=document.createElement('style');css.textContent=[style,habitatStyle,guideStyle,seasons,journal,partnerStyles,backupStyles,updateStyles,voyageRouteStyles,annualStyle,lagoonStyle,tankAlbumStyle,friendStyle,reefStyle].join('\n');css.dataset.whaleTrail='';document.head.append(css);ctx.effect(()=>()=>css.remove(),'whale-trail: stylesheet');
  const api=createClientApi(request=>ctx.remote.whaleTrail.request(request),data=>publishPreferences(displayPreferences(data)));
  ctx.effect(()=>()=>api.disposeBackups?.(),'whale-trail: local observation mirror');
  const preferencesStore=createPreferencesStore(async()=>displayPreferences(await api.snapshot()));
@@ -99,12 +102,13 @@ function install(base:Context):void{const ctx=base as ClientContext;
      const refresh=async()=>{
        if(document.hidden || performance.now()-last<1500)return;
        last=performance.now();const rev=++counter.current;
-       try {const {economy,badgeCount,profileId}=await api.aquariumStatus();
+       try {const {economy,badgeCount,profileId,dialogues,reefStamp:stamp}=await api.aquariumStatus();
          if(!mounted||rev!==counter.current||!economy)return;
          setLive({economy,badges:badgeCount,profile:profileId});
          // After a chat, a changed badge count can also unlock the starter pair or a return voyage.
          const previous=preferencesStore.getSnapshot() as PagePreferences|undefined;
-         if(previous && (previous.badgeCount!==badgeCount || previous.profileId!==profileId)) {
+         if(previous && (previous.badgeCount!==badgeCount || previous.profileId!==profileId ||
+           (dialogues!==undefined&&previous.dialogues!==dialogues) || (stamp&&previous.reefStamp!==stamp))) {
            const snapshot=await api.snapshot();
            if(mounted&&rev===counter.current)publishPreferences(displayPreferences(snapshot));
          }

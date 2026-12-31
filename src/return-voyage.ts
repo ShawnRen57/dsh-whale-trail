@@ -1,3 +1,5 @@
+import type {createReefHistory} from './reef-history.ts';
+
 /** Portable stories are deterministic projections of the filtered ledger.
  * Session and tool names never leave the host, including in chart coordinates. */
 export const crossings=['shell','trail','migration','harbour','fleet','welcome','fanfare','stars'] as const;
@@ -22,7 +24,8 @@ interface Evidence {
 }
 const dayNumber=(date:string)=>Date.parse(date+'T00:00:00Z')/86400000;
 
-export function returnVoyage({localDate,dates,sessions,rounds,metas,earned,now,active}:Evidence):ReturnVoyage{
+export function returnVoyage({localDate,dates,sessions,rounds,metas,earned,now,active}:Evidence,
+  reef?:ReturnType<typeof createReefHistory>):ReturnVoyage{
  const proofs=new Map<Crossing,Passage>(),tools=new Set<string>();
  function note(id:Crossing,at:number,value:number){
    const old=proofs.get(id);
@@ -45,6 +48,13 @@ export function returnVoyage({localDate,dates,sessions,rounds,metas,earned,now,a
    }
  }
  for(const list of childIntervals.values())list.sort((a,b)=>a.to-b.to);
+ const today=localDate(now),days=dates.filter(d=>d<=today);
+ const arrivals=new Map<string,{at:number;gap:number}>();
+ for(let i=1;i<days.length;i++){
+   const gap=dayNumber(days[i]!)-dayNumber(days[i-1]!)-1;
+   const at=active?.get(days[i]!);
+   if(gap>=7&&at!==undefined&&at<=now)arrivals.set(days[i]!,{at,gap});
+ }
  const offset=new Map<string,number>(),seen=new Map<string,Set<number>>();
  let longest=new Set<number>();
  for(const r of rounds){
@@ -63,7 +73,9 @@ export function returnVoyage({localDate,dates,sessions,rounds,metas,earned,now,a
      tools.add(tool);note('shell',r.time,tools.size);
    }
    const duration=Math.floor((r.time-first)/60000);
-   if(duration>=30&&r.tools?.length)note('harbour',r.time,duration);
+   const complex=duration>=30&&!!r.tools?.length;
+   if(complex)note('harbour',r.time,duration);
+   let fleet=false;
    const list=childIntervals.get(r.session);
    if(list){
      // Two distinct child sessions must each finish a full turn within this same round.
@@ -74,15 +86,12 @@ export function returnVoyage({localDate,dates,sessions,rounds,metas,earned,now,a
        if(e.from>=first)crew.add(e.child);
      }
      offset.set(r.session,i);
-     if(crew.size>=2)note('fleet',r.time,crew.size);
+     fleet=crew.size>=2;
+     if(fleet)note('fleet',r.time,crew.size);
    }
+   reef?.record(r,days.size,fleet,complex,arrivals);
  }
- const today=localDate(now),days=dates.filter(d=>d<=today);
- for(let i=1;i<days.length;i++){
-   const gap=dayNumber(days[i]!)-dayNumber(days[i-1]!)-1;
-   const at=active?.get(days[i]!);
-   if(gap>=7&&at!==undefined&&at<=now)note('welcome',at,gap);
- }
+ for(const {at,gap} of arrivals.values())note('welcome',at,gap);
  const collected=earned.flatMap(b=>b.achievedAt&&b.achievedAt<=now?[b.achievedAt]:[]).sort((a,b)=>a-b);
  if(collected.length>=10)note('fanfare',collected[9]!,collected.length);
  const anniversary=active&&days.length>=365?days.map(d=>active.get(d)??Infinity).sort((a,b)=>a-b)[364]:undefined;

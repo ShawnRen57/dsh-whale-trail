@@ -1,13 +1,16 @@
 import './icons.ts';
+import {growth} from './growth.ts';
 import {scenes,times} from './scenes.ts';
 import {parseVisit,visitUrl,guestCode,type Visit} from '../src/visit.ts';
 import {tankLight} from '../src/pixel/tides.ts';
-import {feed,change,currentLook,wear,photo,pause,running,sync} from './tank.ts';
+import {feed,change,currentLook,wear,photo,pause,running,sync,showGrowth} from './tank.ts';
 import {dailyOutfits,outfits,type Outfit} from '../src/partner.ts';
 import {personaFor,PERSONA_CODES,type PersonaCode} from '../src/year-personas.ts';
 import {personaOutfit} from '../src/partner-catalog.ts';
 import {portraitStyle} from '../src/client/year-portraits.ts';
 
+declare const __WHALE_TRAIL_VERSION__:string;
+const version='v'+__WHALE_TRAIL_VERSION__;
 const repo='https://github.com/ShawnRen57/dsh-whale-trail';
 const command='dsh plugin --profile desktop add dsh-whale-trail@latest --ignore-scripts';
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
@@ -22,6 +25,14 @@ if(location.hash.startsWith('#sea')){
  try{original=parseVisit(location.hash);}catch{invalid=true;}
 }
 let view=original;
+const grow=button('growth');
+let stage=growth.find(s=>s.key===params.get('growth'))??growth[growth.length-1]!;
+if(view||invalid)grow.remove();
+else{
+ grow.hidden=false;
+ document.body.classList.add('sample');
+ showGrowth(stage.look);
+}
 if(view){
  document.body.classList.add('visiting');
  $('landing').append($('install'));
@@ -49,6 +60,12 @@ function labelMotion(){
  $('motion').textContent=running()?'Ⅱ':'▶';
  $('motion').title=text;$('motion').setAttribute('aria-label',text);
 }
+function labelGrowth(){
+ grow.dataset.stage=stage.key;
+ grow.lastChild!.textContent=tr('生长','Grow');
+ grow.title=tr('生长示例 · ','Growth sample · ')+stage.label[+english]+tr('，点按切换阶段','. Tap to change stage.');
+ grow.setAttribute('aria-label',grow.title);
+}
 function translate(){
  document.documentElement.lang=tr('zh-Hans','en');
  document.title=tr('鲸迹 Whale Trail · 像素水族馆','Whale Trail · Pixel aquarium');
@@ -61,6 +78,7 @@ function translate(){
  $('share').querySelector('span')!.textContent=tr('分享','Share');
  $('share').setAttribute('aria-label',tr('分享我的水族馆','Share my aquarium'));
  controls.forEach((id,i)=>$(id).lastChild!.textContent=tr(['喂鱼','昼夜','换景','换装','年度人格'][i],['Feed','Light','Scene','Outfit','Your type'][i]));
+ if(!view&&!invalid)labelGrowth();
  if(view){
    document.title=tr('来看看我的海 · 鲸迹','Come see my ocean · Whale Trail');
    document.querySelector('h1 span')!.textContent=tr('朋友的水族馆','A friend’s tank');
@@ -73,7 +91,7 @@ function translate(){
 }
 function address(){
  if(view)return visitUrl(view,english);
- const q=new URLSearchParams({reef:scene.key,time:light,look:dress,lang:tr('zh','en')});
+ const q=new URLSearchParams({reef:scene.key,time:light,look:dress,growth:stage.key,lang:tr('zh','en')});
  return location.origin+location.pathname+'?'+q;
 }
 function remember(){
@@ -82,6 +100,7 @@ function remember(){
 }
 function lock(value:boolean){
  busy=value;
+ grow.disabled=value||!ready;
  for(const id of ['light','scene','dress','share','year',...(view?['install']:[])])button(id).disabled=value||!ready;
 }
 function intro(){
@@ -90,7 +109,7 @@ function intro(){
   notice((n?n+tr(' 种生物 · 点水面喂鱼',' species · Tap to feed'):tr('点水面，吹个泡泡','Tap to make bubbles'))+
    (view.look?tr('，点鲸鱼娘打招呼',' · Tap the keeper to say hi'):''),4500);return;
  }
- notice(tr('点一下水面，小鱼会游过来','Tap the water to feed the fish'),4200);}
+ notice(tr('点水面喂鱼，点「生长」看变化','Tap to feed. Try Grow to see changes.'),4200);}
 async function load(next=scene,time=light,reset=false){
  if(busy)return;
  lock(true);
@@ -137,6 +156,12 @@ $('water').onclick=e=>{
 $('feed').onclick=()=>drop(.27+Math.random()*.46,.24+Math.random()*.29);
 $('light').onclick=()=>load(scene,times[(times.indexOf(light)+1)%times.length]);
 $('scene').onclick=()=>view?load(scene,sourceLight,true):load(scenes[(scenes.indexOf(scene)+1)%scenes.length],light);
+grow.onclick=()=>{
+ if(!ready||busy||original||invalid)return;
+ stage=growth[(growth.indexOf(stage)+1)%growth.length]!;
+ showGrowth(stage.look);labelGrowth();remember();
+ notice(tr('示例 ','Sample ')+(growth.indexOf(stage)+1)+'/'+growth.length+' · '+stage.story[+english],3300);
+};
 $('dress').onclick=()=>{
  const next=Math.max(1,(dailyOutfits.findIndex(o=>o===dress)+1)%dailyOutfits.length);
  void setOutfit(dailyOutfits[next],styles[next-1][+english]);
@@ -161,20 +186,20 @@ async function copy(id:string,trigger='copy'){
 }
 $('install').onclick=()=>{
  const visiting=view!==undefined;
- open(visiting?tr('把这片海带回家','Take this reef home'):tr('安装鲸迹','Install Whale Trail'),
+ open(visiting?tr('把这片海带回家','Take this reef home'):tr('安装鲸迹 ','Install Whale Trail ')+version,
    (visiting?
-   '<p>'+tr('复制布景码，在鲸迹的「水族馆 → 我的布景 → 分享与导入」中粘贴，查看差异后再决定是否应用。','Copy this code and paste it in Aquarium → Scenes → Share or import. Review the changes before applying.')+'</p>'+
+   '<p>'+tr('复制朋友的原始布景码，在鲸迹的「水族馆 → 我的布景 → 分享与导入」中粘贴，查看差异后再决定是否应用。','Copy the original scene code and paste it in Aquarium → Scenes → Share or import. Review the changes before applying.')+'</p>'+
    '<textarea rows="2" id="scene-code" aria-label="WT4" readonly></textarea>'+
    '<button class="key gold" id="take">'+tr('复制布景码','Copy scene code')+'</button>'+
    '<small>'+tr('只会放入你已解锁的生物和陈设。装扮、节日和特殊形态仅供参观。','Only unlocked species and furnishings carry over. Looks, festivals and rare forms are for the visit only.')+'</small>'+
-   '<details><summary>'+tr('还没安装鲸迹？','New to Whale Trail?')+'</summary>':'')+
-   '<p>'+tr('在 DeepSeek Harness 桌面端的 dsh-market 中搜索 ','In the dsh-market plugin on DeepSeek Harness desktop, search for ')+'<b>dsh-whale-trail</b>'+tr('。','.')+'</p>'+
-   '<p>'+tr('也可以先打开一次桌面端，完全退出后在终端运行以下命令。','Or launch the desktop app once, quit it completely, then run this command.')+'</p>'+
+   '<details><summary>'+tr('安装鲸迹 ','Install Whale Trail ')+version+'</summary>':'')+
+   '<p>'+tr('已安装插件市场？在 dsh-market 中搜索 ','Have dsh-market? Search for ')+'<b>dsh-whale-trail</b>'+tr('。','.')+'</p>'+
+   '<p>'+tr('从 npm 安装或更新，先打开一次 DeepSeek Harness 桌面端，完全退出后在终端运行以下命令。','To install or update from npm, launch DeepSeek Harness desktop once, quit it completely, then run this command.')+'</p>'+
    '<textarea id="command" rows="3" readonly aria-label="DSH CLI">'+command+'</textarea>'+
    '<div class="row"><button class="key gold" id="copy">'+tr('复制安装命令','Copy command')+'</button><a href="'+repo+tr('#install','/blob/main/README.en.md#install')+'" target="_blank" rel="noopener">'+tr('更多安装方式 ↗','More options ↗')+'</a></div>'+
-   '<p>'+tr('重启后点左下角头像 → 我的徽章 → 放入浅湾。首次安装会同步本机可读取的 Harness 历史。','Restart, then open your profile → My badges. Use your first complete exchange to unlock the shallows. Available local history counts.')+'</p>'+(visiting?'</details>':''));
- if(view){
-  $<HTMLTextAreaElement>('scene-code').value=guestCode(view.scene);
+   '<p>'+tr('重启后点左下角头像 → 我的徽章 → 水族馆。海里的变化来自本机可读取的协作记录。','Restart, then open your profile → My badges → Aquarium. The reef grows from local Harness activity.')+'</p>'+(visiting?'</details>':''));
+ if(original){
+  $<HTMLTextAreaElement>('scene-code').value=guestCode(original.scene);
   $('take').onclick=()=>copy('scene-code','take');
  }
  $('copy').onclick=()=>copy('command');
@@ -182,7 +207,9 @@ $('install').onclick=()=>{
 $('share').onclick=()=>{
  const snapshot=photo();
  open(view?tr('分享此刻的水景','Share this view'):tr('分享我的水族馆','Share my aquarium'),
-   '<div id="image"></div><small>'+tr('链接保留水景、光线和装扮。照片记录眼前这一刻。','Share your reef, light and outfit by link, or save this moment as a picture.')+'</small>'+
+   '<div id="image"></div><small>'+(view?
+    tr('链接保留水景、光线和装扮。照片记录眼前这一刻。','Share your reef, light and outfit by link, or save this moment as a picture.'):
+    tr('链接保留水景、光线、装扮和生长示例。照片记录眼前这一刻。','The link keeps the scene, light, outfit and sample growth stage. A photo captures this moment.'))+'</small>'+
    '<input id="url" aria-label="URL" readonly><div class="row"><button id="copy" class="key gold">'+tr('复制链接','Copy link')+'</button><button id="save" class="key">'+tr('保存图片','Save PNG')+'</button></div>'+
    '<p><a href="'+repo+'/discussions/categories/show-and-tell" target="_blank" rel="noopener">'+tr('去 GitHub 晒鱼缸 ↗','Show your tank on GitHub ↗')+'</a></p>');
  snapshot.id='photo';$('image').append(snapshot);

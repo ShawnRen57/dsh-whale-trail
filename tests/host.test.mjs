@@ -74,7 +74,8 @@ test('the shop exposes one authoritative wallet to the desktop HUD and strict RP
  t.after(()=>{service.engine.close();rmSync(dataRoot,{recursive:true,force:true});});
  const send=request=>service.request(request);
  const first=await send({type:'aquarium-status'});
- assert.deepEqual(Object.keys(first).sort(),['badgeCount','economy','profileId']);
+ assert.deepEqual(Object.keys(first).sort(),['badgeCount','dialogues','economy','profileId','reefStamp']);
+ assert.ok(first.reefStamp.length<=14);
  const cheap=SHOP_ITEMS.find(i=>i.category==='regular'&&!i.badgeId&&i.price<first.economy.balance);
  await assert.rejects(send({type:'buy-item',itemId:cheap.id,price:0}));
  await Promise.all([send({type:'buy-item',itemId:cheap.id}),send({type:'buy-item',itemId:cheap.id})]);

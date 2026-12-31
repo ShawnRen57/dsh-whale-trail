@@ -1,6 +1,8 @@
 import {useRenderSettings} from './render-settings.ts';
 import {createFrameClock} from '../pixel/frame-clock.ts';
 import {ReefFrame} from './ReefFrame.tsx';
+import {useReef} from './reef-store.ts';
+import type {ReefLook} from '../reef.ts';
 import {useMeeting} from './meeting.ts';
 import {singleTarget,navigate} from './work-summary.ts';
 import {approvalCount,positionSignal,liveTasks,showTasks,useLivePort} from './PortSignal.tsx';
@@ -39,6 +41,7 @@ import type {FestivalKind} from '../pixel/festivals.ts';
 import {startViewing} from './year-watch.ts';
 import {useVoyageLook} from './voyage-store.ts';
 export interface AquariumProps {
+  growth?:ReefLook|null;
   profile?:string;
   timezone?:string;
   memory?:string;
@@ -98,7 +101,7 @@ function companionPainter(button: HTMLButtonElement) {
   };
 }
 
-export function Aquarium({profile,timezone,memory,weather:override,festival:feature,festivalPreview,pure:bare,frozen,preferences, revisit, replay, onEncounter, mode, className, region, backgroundHost, study = false, variant = study ? 'spatial' : 'illustration', equipped = []}: AquariumProps) {
+export function Aquarium({growth,profile,timezone,memory,weather:override,festival:feature,festivalPreview,pure:bare,frozen,preferences, revisit, replay, onEncounter, mode, className, region, backgroundHost, study = false, variant = study ? 'spatial' : 'illustration', equipped = []}: AquariumProps) {
   const look=useVoyageLook(profile);
   const lookRef=useRef(look);lookRef.current=look;
   const [local]=useSeaSettings(profile);
@@ -108,6 +111,9 @@ export function Aquarium({profile,timezone,memory,weather:override,festival:feat
   const partner=usePartner(profile);
   const {coat,collar,toy}=partner.prefs;
   const meeting=useMeeting();
+  const reef=useReef(profile);
+  const life=useRef<{look?:ReefLook;friends?:ReadonlyMap<string,number>}>({});
+  life.current=!profile||memory||replay||meeting?{}:growth===undefined?reef:{look:growth??undefined};
   const port=partner.prefs.port&&!meeting;
   const days=partner.status?.days??0;
   const settings=useRef({coat,collar,toy,days});
@@ -138,7 +144,7 @@ export function Aquarium({profile,timezone,memory,weather:override,festival:feat
   const sync=useRef<()=>void>();
   const liveTank=useRef(preferences);
   liveTank.current=preferences;
-  useEffect(()=>{sync.current?.();},[frozen,partner.prefs.outfit,rate.fps,rate.lowPower,look,preferences.layout]);
+  useEffect(()=>{sync.current?.();},[frozen,partner.prefs.outfit,rate.fps,rate.lowPower,look,reef,growth,meeting,preferences.layout]);
   const sample = variant !== 'illustration';
   const backdrop = variant === 'pixel' ? waterPoster(equipped) : sample ? lagoonPoster : HABITAT_ART;
   const observe=useRef(onEncounter);
@@ -492,6 +498,7 @@ export function Aquarium({profile,timezone,memory,weather:override,festival:feat
           tankCanvas.style.cssText = 'position:absolute;inset:0;display:block;width:100%;height:100%;visibility:hidden';
           pane.prepend(tankCanvas);
           vivarium = createTank(tankCanvas, preferences.selected, preferences.density, render, equipped, {
+            reef:()=>life.current.look,friends:()=>life.current.friends,
             get rarities(){return lookRef.current.rarities;},get abyss(){return memory||replay?0:lookRef.current.abyss;},
             lighting:preferences.timeOfDay ?? 'auto',get layout(){return liveTank.current.layout;}, get reducedMotion(){return reduced();}, revisit, replay:replay?.split(':')[0],
             get economical(){return clock.economical;},newYear:festival==='new-year',weather,isVisible:()=>!paused()&&!pause.current,

@@ -7,7 +7,11 @@ import {anchorFor,type Anchor} from './reef-layout.ts';
 import type {TimeOfDay} from '../collection.ts';
 
 import type {Layout} from '../placements.ts';
+import type {ReefLook} from '../reef.ts';
 export interface PixelTankOptions {
+  /** Decorative signals only. These callbacks never add residents or grant rewards. */
+  reef?:()=>ReefLook|undefined;
+  friends?:()=>ReadonlyMap<string,number>|undefined;
   rarities?:ReadonlySet<string>;
   abyss?:number;
   layout?:Layout;

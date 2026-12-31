@@ -21,12 +21,12 @@ export function useGuide(profile?:string){
 type Lang={english:boolean};
 export function ReleaseHint({english:en,show}:Lang&{show:(next:boolean)=>void}){
  return <aside className="wt-guide-note">
-   <button onClick={()=>show(true)}><b>v{pkg.version}</b><strong>{en?'What’s new':'鲸鱼娘的工作日'}</strong>
-   <span>{en?'Return to the tasks that need you':'离开一会儿，回来看看哪些任务需要你'}</span><i aria-hidden="true">→</i></button>
+   <button onClick={()=>show(true)}><b>v{pkg.version}</b><strong>{en?'What’s new':'和你一起长大的海'}</strong>
+   <span>{en?'See what grew from your conversations':'看看哪次对话让珊瑚长出了新枝'}</span><i aria-hidden="true">→</i></button>
    <button aria-label={en?'Dismiss update':'收起新版提示'} onClick={()=>show(false)}>×</button>
  </aside>;
 }
-export type Destination='routes'|'forms'|'signals'|'scenes'|'annual'|'settings'|'collection'|'shop'|'backup'|'aquarium';
+export type Destination='reef'|'routes'|'forms'|'signals'|'scenes'|'annual'|'settings'|'collection'|'shop'|'backup'|'aquarium';
 export function ReleaseGuide({english:en,data,go,back}:Lang&{data:Snapshot;go:(dest:Destination)=>void;back:()=>void}){
  const t=(zh:string,eng:string)=>en?eng:zh;
  const active=data.years?.some(y=>y.days||y.dialogues||y.tokens||y.badges);
@@ -43,9 +43,9 @@ export function ReleaseGuide({english:en,data,go,back}:Lang&{data:Snapshot;go:(d
   <button className="wt-back-link" type="button" onClick={back}>‹ {t('返回','Back')}</button>
   <div className="wt-guide-cover" style={{backgroundImage:'linear-gradient(90deg,#061832f7 0%,#071a36c9 32%,#061c3522 91%),url("'+themes[1]!.url+'")'}}>
    <small>WHALE TRAIL　/　v{pkg.version}</small>
-   <h2>{t('鲸鱼娘的工作日','A day with the keeper')}</h2>
-   <p>{!active?t('完成第一轮对话，邀请小鱼入住。再去「伙伴」看看鲸鱼娘怎样帮你照看任务。','Finish your first exchange, add a fish and try task signals in Companions.'):t('把任务交给 Agent，去忙你的。回来时，点黄旗处理待确认的会话，或查看刚刚结束的几轮回复。','Leave your agent to work. Come back to a single recap and open the conversations that need you.')}</p>
-   {active&&<button type="button" onClick={()=>go('signals')}>{t('试试任务信号','Try task signals')} <span aria-hidden="true"> →</span></button>}
+   <h2>{t('和你一起长大的海','An ocean that grows with you')}</h2>
+   <p>{!active?t('完成第一轮对话，邀请小鱼入住。改天再接着聊，水里就会长出第一枝珊瑚。','Finish an exchange to welcome your first fish. Continue the same chat another day to grow coral.'):t('隔天又翻开的对话长成珊瑚，一起完成任务的 Agent 化作鱼群。在生长记里，沿时间线重看这片海的变化。','Revisited conversations grow coral. Agents working together bring shoals. Trace the changes in your reef journal.')}</p>
+   {data.reef&&<button type="button" onClick={()=>go('reef')}>{t('翻开生长记','Open reef journal')} <span aria-hidden="true"> →</span></button>}
   </div>
   {notes.map(([dest,title,desc,cta],i)=><div className="wt-guide-row" key={dest}>
     <small aria-hidden="true">0{i+1}</small>

@@ -10,7 +10,7 @@ import {
   type Album,type PhotoKind,type TankPhoto
 } from './tank-album.ts';
 
-type Water=Pick<TankPhoto,'abyss'|'scene'|'forms'|'festival'|'encounter'>;
+type Water=Pick<TankPhoto,'abyss'|'scene'|'forms'|'festival'|'encounter'|'reef'>;
 
 // No session, observation hooks, live counters or animation loop in this renderer.
 // Rebuild two stills only, even if the timeline contains dozens of entries.
@@ -31,7 +31,7 @@ function Still({water,label}:{water:Water;label:string}){
       const doc=target.ownerDocument;
       const layer=doc.createElement('canvas'),w=target.width,h=target.height;
       const tank=createPixelTank(layer,scene.selected,scene.density,undefined,scene.equipped,{
-        reducedMotion:true,lighting:scene.timeOfDay,weather:scene.weather,layout:scene.layout,abyss,
+        reef:()=>water.reef,reducedMotion:true,lighting:scene.timeOfDay,weather:scene.weather,layout:scene.layout,abyss,
         rarities:new Set(forms),newYear:festival==='new-year',revisit:encounter==='return'
       });
       try{
@@ -65,7 +65,7 @@ function Still({water,label}:{water:Water;label:string}){
 }
 
 const labels:Record<PhotoKind,[string,string]>={
-  first:['第一张留影','First photo'],year:['新年初见','New year'],hundred:['使用第 100 天','Day 100'],
+  growth:['海域生长','Reef growth'],first:['第一张留影','First photo'],year:['新年初见','New year'],hundred:['使用第 100 天','Day 100'],
   whale:['大鲸入镜','A great whale'],encounter:['初次共栖','First encounter'],fish:['新面孔','New faces'],
   scene:['水景焕新','A new scene'],manual:['手动留影','Saved by you']
 };

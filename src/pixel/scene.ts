@@ -11,6 +11,8 @@ import {createWeather} from './weather.ts';
 import {createTypingWater} from './typing-water.ts';
 
 import {contact,outputSize} from './light-ink.ts';
+import {createLivingReef,drawFriend} from './living-reef.ts';
+import {placedShopItems,fittingRect} from './shop-setting.ts';
 
 /** The spatial study has no independent observation clock to suspend. */
 export interface AquariumPlayback extends Vivarium {
@@ -27,6 +29,17 @@ export function createPixelTank(canvas: HTMLCanvasElement, selected: readonly st
   const {camera}=encounters;
   const weather=createWeather(doc,options,encounters.residents,motion.projectedWidth);
   const scenery = createScenery(doc,equipped,options.lighting,options);
+  const reef=!options.replay&&options.reef ? createLivingReef(doc,
+    equipped.find(id=>id.startsWith('water-'))??'base',
+    (w,h)=>placedShopItems(equipped,w/h,options.layout).map(p=>fittingRect(p,w,h))) : undefined;
+  // A school has one identity. Mark its lead swimmer even when the paint order changes.
+  const leaders=new Map<Inhabitant,string>();
+  if(!options.replay&&options.friends)for(const id of selected){
+    const kind=id.slice(id.indexOf('-')+1);
+    const lead=encounters.residents.find(p=>p.kind===kind);
+    if(lead)leaders.set(lead,id);
+  }
+  let friends:ReadonlyMap<string,number>|undefined;
   // Reorder only the paint list. The simulation keeps stable neighbours across frames.
   const paint=encounters.residents.slice();
   let residents: ReturnType<typeof createResidents> | undefined;
@@ -69,6 +82,11 @@ export function createPixelTank(canvas: HTMLCanvasElement, selected: readonly st
     ctx!.globalAlpha=.56+.44*p.z;
     residents!.draw(ctx!,p.kind,x,y-lift+height*(1-p.exposed),width,p.phase,p.facing,p.tilt + (current?.bank??0) - p.facing*liftFromBubbles*.045, camera.scale>1,options.rarities?.has(p.kind)?motion.time:undefined);
     ctx!.restore();
+    if(friends?.size){
+      const id=leaders.get(p);
+      const level=id?friends.get(id):undefined;
+      if(level!==undefined)drawFriend(ctx!,level,x,y-lift,width,p.anchored?0:p.facing,p.phase,w,h,motion.food,!!options.reducedMotion);
+    }
   }
   function drawFood() {
     const f = motion.food;
@@ -131,12 +149,16 @@ export function createPixelTank(canvas: HTMLCanvasElement, selected: readonly st
         ctx.save();passingPod(ctx,w,h*.93,motion.time,.87,light?2:3);ctx.restore();
       }
       if(canvas.dataset.tankWeather!==weather.kind)canvas.dataset.tankWeather=weather.kind;
+      reef?.back(ctx,w,h*.93,options.reef?.(),options.reducedMotion?0:motion.time,scenery.light.night,light);
+      if(leaders.size)friends=options.friends?.();
       paint.sort((a,b)=>a.z-b.z);
       let i=0;
       while(i<paint.length&&paint[i].z<.385)drawResident(paint[i++]);
       scenery.shelf(ctx,w,h,motion.time);
+      reef?.school(ctx);
       while(i<paint.length&&paint[i].z<.58)drawResident(paint[i++]);
       scenery.mid(ctx,w,h,motion.time);
+      reef?.roots(ctx,options.layout);
       while(i<paint.length&&paint[i].z<.884)drawResident(paint[i++]);
       scenery.front(ctx,w,h,motion.time);
       for(;i<paint.length;i++)drawResident(paint[i]);
@@ -154,6 +176,7 @@ export function createPixelTank(canvas: HTMLCanvasElement, selected: readonly st
     dispose() {
       disposed = true;ready=false;
       residents?.dispose();
+      reef?.dispose();
       scenery.dispose();
       weather.dispose();
       delete canvas.dataset.tankWeather;

@@ -22,21 +22,21 @@
 
 Your first exchange with an agent unlocks a blue whale calf and a clownfish. Let them swim across the new chat screen, then tap the water to draw the fish closer. The aquarium slips away as soon as the conversation starts.
 
-**v4.3.0 · Work companion** · [Step away while your agents work](#companion). Come back to one recap, review pending approvals and return to the right conversation.
+**New in v5.0.0 · A living reef** · [Start with a bare seabed](https://shawnren57.github.io/dsh-whale-trail/?lang=en&growth=new), then click **Grow** to watch the coral take root. In Harness, the story comes from your own work. Pick up yesterday’s thread and a coral sprouts. Two subagents finish their part in the same turn and a shoal swims in. [Replay the changes](#living-reef).
 
-**v4.2.0 · Come see my ocean** · [Visit a shared reef](https://shawnren57.github.io/dsh-whale-trail/?lang=en#sea=1.121q65t.AgEtBLAOAAE4OVALCCgwMVISEDoKEQABAgMEBQcrKAICggCuA44D_AUAAxgDJwUUAwUCAwMBAA). Feed the fish, wave to the keeper and take a favorite arrangement home. No sign-in or installation needed. [Invite a friend](#scene-share).
+**Come see my ocean** · [Visit a shared reef](https://shawnren57.github.io/dsh-whale-trail/?lang=en#sea=1.121q65t.AgEtBLAOAAE4OVALCCgwMVISEDoKEQABAgMEBQcrKAICggCuA44D_AUAAxgDJwUUAwUCAwMBAA). Feed the fish, wave to the keeper and take a favorite arrangement home. No sign-in or installation needed. [Invite a friend](#scene-share).
 
-**v4.1.0** · [Read your annual letter](#year-at-sea) and see what earned you each keyword. [Name your favorite fish](#sea-friends) and keep a picture of your first reef in the [Time album](#time-album).
+**While you work** · [Let the keeper watch your agents](#companion). Come back to pending approvals and finished replies. [Name a favorite fish](#sea-friends), compare your first tank with today in the [time album](#time-album), and [read a letter about your year](#year-at-sea).
 
 **Stats and the annual review run locally by default.** Optional AI poetry requires your confirmation and may incur charges. [Visit the jellyfish grove at night](https://shawnren57.github.io/dsh-whale-trail/?reef=moon&time=night&look=mbti-infp&lang=en), try on a new outfit and save a picture. The browser opens sample reefs and shared tanks without Harness. The screenshots use sample data and show the Chinese interface. The instructions below use the English controls.
 
-[Quick start](#badges) · [Field guide](#collection) · [Aquarium](#aquarium) · [Companions](#companion) · [Annual passport](#year-at-sea) · [Badge gallery](#badge-atlas) · [Backups](#transfer) · [Roadmap](ROADMAP.md#en)
+[Reef journal](#living-reef) · [Quick start](#badges) · [Field guide](#collection) · [Aquarium](#aquarium) · [Companions](#companion) · [Annual passport](#year-at-sea) · [Badge gallery](#badge-atlas) · [Backups](#transfer) · [Roadmap](ROADMAP.md#en)
 
 <a id="install"></a>
 
 ## Install or update
 
-**Version guide** · The main branch is at v4.3.0. Task handoff, local desktop setup and creating visitor passes currently require this branch. Anyone can open a pass in a browser. The [GitHub release](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v4.1.0) is v4.1.0 and npm is v4.0.1. Both releases can import the `WT4.` codes from the visitor page.
+**[v5.0.0](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v5.0.0)** includes the living reef, visitor passes, task handoff and local Mac companion setup. Your existing tank and WT4 scene codes still work.
 
 Whale Trail is a community plugin for the **DeepSeek Harness desktop app**. Choose one method below. If you already have a tank, [export a backup](#transfer) before updating.
 
@@ -50,7 +50,7 @@ dsh plugin --profile desktop add dsh-whale-trail@latest --ignore-scripts
 
 The Harness CLI downloads [dsh-whale-trail from npm](https://www.npmjs.com/package/dsh-whale-trail) and registers it with the desktop profile. You can run the command from any directory.
 
-For the annual letter and photo album in v4.1.0, use the [GitHub release](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v4.1.0) or the prebuilt Git branch. [See installation commands](#pinned-install).
+Check the npm version badge above before installing. If npm or a community catalog still lists an earlier version, [use the v5.0.0 release archive or prebuilt Git branch](#pinned-install).
 
 <details>
 <summary>macOS cannot find the dsh command</summary>
@@ -80,33 +80,33 @@ Select that source, search for `dsh-whale-trail` or `鲸迹`, and click **Instal
 <details>
 <summary>Pin a version, verify a release, or install directly from GitHub</summary>
 
-These examples use [v4.1.0](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v4.1.0). Initialize the desktop app, quit it completely, then pick one option.
+These examples use [v5.0.0](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v5.0.0). Initialize the desktop app, quit it completely, then pick one option.
 
-**Pin the npm version (v4.0.1)**
+**Pin v5.0.0 after it appears on npm**
 
 ```sh
-dsh plugin --profile desktop add dsh-whale-trail@4.0.1 --ignore-scripts
+dsh plugin --profile desktop add dsh-whale-trail@5.0.0 --ignore-scripts
 ```
 
 **Install a GitHub release archive**
 
-Download [dsh-whale-trail-4.1.0.tgz](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v4.1.0/dsh-whale-trail-4.1.0.tgz) to your Downloads folder. Leave the archive intact. To verify the download on macOS, save [SHA256SUMS-v4.1.0.txt](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v4.1.0/SHA256SUMS-v4.1.0.txt) in the same folder, run the commands below, and check for `OK`.
+Download [dsh-whale-trail-5.0.0.tgz](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v5.0.0/dsh-whale-trail-5.0.0.tgz) to your Downloads folder. Leave the archive intact. To verify the download on macOS, save [SHA256SUMS-v5.0.0.txt](https://github.com/ShawnRen57/dsh-whale-trail/releases/download/v5.0.0/SHA256SUMS-v5.0.0.txt) in the same folder, run the commands below, and check for `OK`.
 
 ```sh
 cd "$HOME/Downloads"
-shasum -a 256 -c SHA256SUMS-v4.1.0.txt
+shasum -a 256 -c SHA256SUMS-v5.0.0.txt
 ```
 
 Install from the local file.
 
 ```sh
-dsh plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-4.1.0.tgz" --ignore-scripts
+dsh plugin --profile desktop add "file:$HOME/Downloads/dsh-whale-trail-5.0.0.tgz" --ignore-scripts
 ```
 
 **Use the prebuilt GitHub snapshot**
 
 ```sh
-dsh plugin --profile desktop add "github:ShawnRen57/dsh-whale-trail#install/v4.1.0" --ignore-scripts
+dsh plugin --profile desktop add "github:ShawnRen57/dsh-whale-trail#install/v5.0.0" --ignore-scripts
 ```
 
 [Latest GitHub release](https://github.com/ShawnRen57/dsh-whale-trail/releases/latest) · [Changelog](CHANGELOG.md) · [Build from source](docs/DEVELOPMENT.md)
@@ -169,6 +169,27 @@ Each friend remembers when you met, how many days you’ve spent together and th
 
 [![A sea friend’s first day, time together and complete rounds](docs/images/v41-friends.webp)](docs/images/v41-friends.webp)
 
+<a id="living-reef"></a>
+
+## What grew while you were working?
+
+Open **My Badges → Aquarium → Reef journal**. Move the slider back to the beginning, then step through the dates. The fish and decorations stay where you put them, so you can see exactly what grew. Choose **Night preview · growth only** for an unobstructed view. Leaving the journal restores the tank.
+
+[![Reef journal in night preview, with sample data](docs/images/v50-reef-en.png)](docs/images/v50-reef-en.png)
+
+| When you… | Look for… |
+| --- | --- |
+| Continue the same conversation on another day | Coral that branches as the conversation spans more days |
+| Have at least two distinct subagents each complete a turn within the same parent turn | A shoal that moves in formation |
+| Finish a turn lasting at least 30 minutes with a successful tool call | A whale crossing the open water |
+| Happen to start turns at night on several days | A soft glow after dark |
+| Use the same tool successfully on different days | A garden shaped by the first tool to take root |
+| Return to finish a turn after seven full days away | A whale swimming in to greet you |
+
+Growth uses existing local activity records. It costs no coins, doesn't track your token spend and never withers when you step away. Switch **Show growth** off to hide the effects on this device. Visitor passes omit growth, work history and nicknames. Photos you choose to share can show the scenery.
+
+Your three favorite fish can also carry a glimmer by their tails. Tap nearby when they are on display. Their responses change after 3, 7 and 30 days of conversations together.
+
 <a id="aquarium"></a>
 <a id="shop"></a>
 
@@ -222,14 +243,14 @@ The shop offers 48 regular items, 18 holiday items and five year-specific souven
 
 [![Open this visitor pass to feed the fish](docs/images/v42-pass-en.webp)](https://shawnren57.github.io/dsh-whale-trail/?lang=en#sea=1.121q65t.AgEtBLAOAAE4OVALCCgwMVISEDoKEQABAgMEBQcrKAICggCuA44D_AUAAxgDJwUUAwUCAwMBAA)
 
-**Send a pass.** In v4.2.0, open **Aquarium → Share**. Choose whether to include the keeper and kitten. Check the visitor view and copy the link or save a QR invitation. You can also invite friends to an unsaved arrangement in Scene studio.
+**Send a pass.** Open **Aquarium → Share**. Choose whether to include the keeper and kitten. Check the visitor view and copy the link or save a QR invitation. You can also invite friends to an unsaved arrangement in Scene studio.
 
 **Take a favorite reef home.** Guests can feed the fish, greet the keeper, try outfits and change the light. Reset restores the original visit. Choose **Start my own tank in Harness** to copy the scene code.
 
 **The link is a snapshot.** It preserves visible species, layout, light, weather and optional looks. Fish swim afresh on each visit. Later edits to your tank stay local. Links are made on your device without accounts, nicknames, conversations, pay or work records. Anyone with a link can forward it. It cannot be revoked. [What travels with a pass](docs/visit.md).
 
 - **Share a view.** Choose **View aquarium** at the top left of a new chat. Save a high-resolution wallpaper or record 12 seconds of the tank. The recording captures only the aquarium. Keep the window visible and press Esc to cancel. If recording is unavailable or reduced motion is on, save a still image.
-- **Import a layout.** Go to **Aquarium → Scenes → Share or import** and paste the `WT4.` code or, in v4.2.0, the visitor link. Review the differences and preview the scene before applying it. Your tank uses only fish and items you own. Importing costs no coins and transfers no items. Fish settle automatically the first time they go on display.
+- **Import a layout.** Go to **Aquarium → Scenes → Share or import** and paste the `WT4.` code or the visitor link. Review the differences and preview the scene before applying it. Your tank uses only fish and items you own. Importing costs no coins and transfers no items. Fish settle automatically the first time they go on display.
 
 <a id="companion"></a>
 
@@ -248,7 +269,7 @@ In **Companions → Agent signals**, enable **Show Agent activity on the keeper*
 - **Boats appear as work starts.** The number on the sail shows how many sessions are running. The keeper leads up to three boats. A yellow flag asks for your attention. A green check marks success and an orange exclamation mark signals a failure. The boats leave when the work is done.
 - Signals are off by default and updates preserve your setting. Desktop reminders for breaks, the end of a shift and agent activity are separate.
 
-#### v4.3.0 on main · Pick up where you left off
+#### Pick up where you left off
 
 **Two approvals waiting, one task still running.** Click a flag or boat to open a single clear match. If several conversations need attention, pick one from a waiting-first list. Only Harness can approve an action.
 

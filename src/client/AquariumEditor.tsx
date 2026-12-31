@@ -27,11 +27,14 @@ import {furnishings} from './shop-rules.ts';
 const pieces=new Map(DECOR.map(item=>[item.id,item]));
 const ordinals=new Map(CHAPTERS.map((c,i)=>[c.id,i+1]));
 const pageSize=32;
-type Pane='fish'|'scenes'|'encounters'|'album';
+import {ReefJournal} from './ReefJournal.tsx';
+import {useReef} from './reef-store.ts';
+import {useMeeting} from './meeting.ts';
+type Pane='reef'|'fish'|'scenes'|'encounters'|'album';
 type Scope='all'|'unlocked'|'displayed'|'settled'|'recent';
 interface Props {
   preferences:Preferences; collection:CollectionView; onSave:SaveHabitat;
-  initialPane?:'scenes'; localPreview?:boolean; studyControls?:boolean; english?:boolean; equipped?:readonly string[];
+  initialPane?:'scenes'|'reef'; localPreview?:boolean; studyControls?:boolean; english?:boolean; equipped?:readonly string[];
   profileId?:string; revisit?:boolean; data?:Snapshot; day?:string;
 }
 
@@ -62,6 +65,17 @@ export function AquariumEditor({preferences,collection,onSave,initialPane,localP
   const [sea,updateSea]=useSeaSettings(profileId);
   const [desk,openDesk]=useState<'edit'|'share'>();
   const [pane,setPane]=useState<Pane>(initialPane??'fish');
+  const [isolate,isolateLife]=useState(false);
+  const [date,seek]=useState<string>();
+  const reef=useReef(profileId);
+  const meeting=useMeeting();
+  const journal=!localPreview&&data?.reef&&profileId?data.reef:undefined;
+  const reading=pane==='reef'&&!!journal;
+  const canIsolate=reading&&!!journal.timeline.length&&reef.visible&&!meeting;
+  const solo=canIsolate&&isolate;
+  const historical=reading&&!!date&&reef.visible&&!meeting;
+  const growth=historical?(journal.timeline.find(s=>s.date===date)?.look??null):undefined;
+  useLayoutEffect(()=>{seek(undefined);isolateLife(false);},[pane,profileId,localPreview,reef.visible,meeting]);
   const [switching,setSwitching]=useState(false);
   const [focus,setFocus]=useState<{id:string;serial:number}>();
   useLayoutEffect(()=>{
@@ -94,6 +108,7 @@ export function AquariumEditor({preferences,collection,onSave,initialPane,localP
   const scopes:[Scope,string][]=[['all',t('全部生物','All fish')],['unlocked',t('已解锁','Unlocked')],['displayed',t('已展示','Displayed')],['settled',t('已安家','Settled')],['recent',t('新获得 · 7 天','New · 7 days')]];
   const lights:[TimeOfDay,string][]=[['auto',t('跟随时间','Automatic')],['dawn',t('晨曦','Dawn')],['day',t('白昼','Day')],['dusk',t('黄昏','Dusk')],['night',t('夜晚','Night')]];
   const panes:[Pane,string][]=[['fish',t('生物','Fish')],['scenes',t('我的布景','Scenes')],['encounters',t('观察手册','Field journal')]];
+  if(journal)panes.splice(1,0,['reef',t('生长记','Reef journal')]);
   if(data&&profileId)panes.push(['album',t('时光相册','Time album')]);
   const browsing=pane==='album'&&!localPreview&&data&&profileId;
   const filter={all:undefined,unlocked:available,displayed:selected,settled:residents,recent:newFish}[scope];
@@ -140,14 +155,14 @@ export function AquariumEditor({preferences,collection,onSave,initialPane,localP
       help={t('同时启用像素风输入框和打字气泡。','Also enables the pixel composer and typing bubbles.')}
       onChange={enabled=>void patch({enabled,visibilityChosen:true})}/>}
     {!browsing&&<div className="wt-aquarium-stage" data-tank-mode={localPreview?'preview':'earned'}>
-      <Aquarium profile={localPreview?undefined:profileId} timezone={zone} preferences={{...config,enabled:true,reducedMotion:!!replay||config.reducedMotion}} mode="preview" variant={variant} equipped={equipped}
-        revisit={revisit} onEncounter={localPreview||replay?undefined:id=>{
+      <Aquarium growth={growth} pure={solo||undefined} profile={localPreview?undefined:profileId} timezone={zone} preferences={{...config,...(solo&&{selected:[],layout:[],timeOfDay:'night' as const}),enabled:true,reducedMotion:!!replay||config.reducedMotion}} mode="preview" variant={variant} equipped={solo?equipped.filter(id=>id.startsWith('water-')):equipped}
+        revisit={revisit} onEncounter={localPreview||replay||reading?undefined:id=>{
           if(data?.preferences?.aquarium)captureFirstEncounter(id,profileId,zone,data.preferences.aquarium,data.economy?.equipped);
           rememberEncounter(id,profileId);
         }}/>
-      <span>{variant==='pixel'?config.selected.length:variant==='spatial'?4:36} {localPreview?t('种生物','species'):'/ '+allSpecies.length+t(' 种展示',' displayed')}</span>
-      {!localPreview&&focus&&equipped.includes(focus.id)&&<TrialMarker key={focus.serial} id={focus.id} items={equipped} layout={config.layout} still={config.reducedMotion}/>}
-      {!localPreview&&(scenes.length>0||placed.length>0)&&<div className="wt-tank-quick">
+      <span>{solo&&!historical?t('夜间预览','Night preview'):historical?(date==='start'?t('初始海域','Before growth'):date):variant==='pixel'?config.selected.length:variant==='spatial'?4:36} {historical||solo?'':localPreview?t('种生物','species'):'/ '+allSpecies.length+t(' 种展示',' displayed')}</span>
+      {!localPreview&&!reading&&focus&&equipped.includes(focus.id)&&<TrialMarker key={focus.serial} id={focus.id} items={equipped} layout={config.layout} still={config.reducedMotion}/>}
+      {!localPreview&&!reading&&(scenes.length>0||placed.length>0)&&<div className="wt-tank-quick">
         {scenes.length>0&&<select aria-label={t('快速切换布景','Switch scene')} disabled={switching} value={active?.id??''}
           onChange={e=>void applyLook(e.currentTarget.value)}>
           <option value="" disabled>{t('切换布景','Switch scene')}</option>
@@ -167,10 +182,11 @@ export function AquariumEditor({preferences,collection,onSave,initialPane,localP
     {!localPreview&&<>
       <div className="wt-habitat-bar">
         <div className="wt-habitat-tabs" role="group" aria-label={t('水族馆管理','Tank management')}>
-          {panes.map(([id,label])=><button type="button" key={id} aria-pressed={pane===id} onClick={()=>setPane(id)}>{label}
+          {panes.map(([id,label])=><button type="button" key={id} aria-pressed={pane===id} onClick={()=>{setReplay(undefined);setPane(id);}}>{label}
             {id==='encounters'&&<><small>{recorded}/{total}</small><span className="wt-journal-sr">{t('含共栖图鉴、海洋奇观和节日记忆','Includes encounters, wonders and holidays')}</span></>}</button>)}
         </div>
-        {!browsing&&<><label>{t('光照','Light')}<select value={config.timeOfDay??'auto'} onChange={e=>void patch({timeOfDay:e.target.value as TimeOfDay})}>
+        {canIsolate&&<label className="wt-reef-isolate"><input type="checkbox" checked={solo} onChange={e=>isolateLife(e.currentTarget.checked)}/>{t('夜间只看生长','Night preview · growth only')}</label>}
+        {!browsing&&!reading&&<><label>{t('光照','Light')}<select value={config.timeOfDay??'auto'} onChange={e=>void patch({timeOfDay:e.target.value as TimeOfDay})}>
           {lights.map(([id,label])=><option key={id} value={id}>{label}</option>)}
         </select></label>
         {!localPreview&&data&&pane!=='scenes'&&<button type="button" className="wt-visit-open" onClick={()=>openDesk('share')}>{t('分享','Share')}</button>}
@@ -182,6 +198,7 @@ export function AquariumEditor({preferences,collection,onSave,initialPane,localP
             <MotionRange label={t('游动速度','Speed')} min={.1} max={3} step={.1} value={config.speed} save={speed=>void patch({speed})}/>
           </div></details></>}
       </div>
+      {reading&&<ReefJournal isolated={solo} history={journal} date={date} seek={seek} profile={profileId!} english={english}/>}
       {browsing&&<TankAlbum key={profileId} profile={profileId!} data={data!} name={name} day={today} english={english}/>}
       {failed&&<p className="wt-warning" role="alert">{t('保存失败，请重试。','Could not save. Try again.')}</p>}
       {pane==='scenes'&&<>

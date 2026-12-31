@@ -8,6 +8,8 @@ import { dirname, join } from 'node:path';
 import {z} from 'zod';
 import {joinSightings,sightingCounts,verifiedSightings,type Sightings} from './observations.ts';
 import {OceanLedger, oceanBackupSchema} from './ocean-ledger.ts';
+import {createReefHistory} from './reef-history.ts';
+import {reefStamp,type ReefHistory} from './reef.ts';
 import {returnVoyage,type ReturnVoyage} from './return-voyage.ts';
 import {voyageYears,type VoyageYear} from './voyage-year.ts';
 import {makeInsight} from './year-insights.ts';
@@ -22,7 +24,7 @@ export interface MergePreview {balanceBefore:number;balanceAfter:number;ownedBef
  addedBadges:string[];addedItems:string[];addedSpecies:string[];addedObservations:string[];
  retainedLayout:boolean;stamp:string;
 }
-export interface LedgerView { dialogueDays?:Record<string,number>; voyage?:ReturnVoyage; years:VoyageYear[]; collection:CollectionView; earned:BadgeView[]; unearned:BadgeView[]; activeDates:string[]; metrics:{days:number;streak:number;bestStreak:number;tokens:number;dialogues:number;missingUsage:number}; timezone:string; warnings:string[]; }
+export interface LedgerView { reef?:ReefHistory; dialogueDays?:Record<string,number>; voyage?:ReturnVoyage; years:VoyageYear[]; collection:CollectionView; earned:BadgeView[]; unearned:BadgeView[]; activeDates:string[]; metrics:{days:number;streak:number;bestStreak:number;tokens:number;dialogues:number;missingUsage:number}; timezone:string; warnings:string[]; }
 export interface InputEvent {seq:number;time:number;type:string;data:unknown;}
 interface Meta {origin?:string;inheritedEventCount?:number;parentSession?:string;createdAt?:number;}
 interface Feature {webImport?:true;human?:boolean;visible?:boolean;usage?:number;missing?:boolean;success?:boolean;tools?:number;name?:string;compactionId?:string;turn?:number;completed?:boolean;callId?:string;step?:number;verifiedSuccess?:boolean;owner?:string;}
@@ -206,7 +208,7 @@ export class Engine {
  }
  readonly db:DatabaseSync;readonly deviceId:string;private readonly ocean:OceanLedger;private readonly now:()=>number;
  readonly file:string;readonly options:Options;
- private cache?: {revision:string; view:LedgerView};
+ private cache?: {revision:string; view:LedgerView; from:number; until:number};
  private readonly calendar:Intl.DateTimeFormat;
  private readonly findFact;
  private readonly saveFact;
@@ -279,11 +281,9 @@ export class Engine {
  }
  /** Redacted browser projection: locked hidden artwork and rules are absent. */
  view():LedgerView {
-  const stamp=this.revision();
-  if(this.cache?.revision===stamp)return this.cache.view;
-  const view=this.project(false);
-  if(!view.warnings.includes('clock'))this.cache={revision:this.revision(),view};
-  return view;
+  const stamp=this.revision(),now=this.now();
+  if(this.cache?.revision===stamp&&this.cache.from<=now&&now<this.cache.until)return this.cache.view;
+  return this.project(false);
  }
  // When checking an incoming receipt, reconstruct the source's own rounds.
  // An incomplete file cannot borrow missing evidence from the destination.
@@ -455,8 +455,16 @@ export class Engine {
   if(corrected)collection.unlockedDecor=[...new Set([...collection.unlockedDecor,...this.ocean.historicalResidents()])];
   const dialogueDays:Record<string,number>={};
   const years=voyageYears(todayDate,localDate,dates,facts,rounds,earned,collection,this.options.timezone,now,dialogueDays);
-  const voyage=returnVoyage({localDate,dates,sessions,rounds,metas,earned,now,active});
-  return {collection,years,dialogueDays,voyage,earned,unearned,activeDates:dates,metrics:{days:dates.length,streak,bestStreak,tokens,dialogues:rounds.length,missingUsage},timezone:this.options.timezone,warnings};
+  const growth=historical?undefined:createReefHistory(localDate,this.options.timezone);
+  const voyage=returnVoyage({localDate,dates,sessions,rounds,metas,earned,now,active},growth);
+  const view={collection,years,dialogueDays,voyage,reef:growth?.history(),earned,unearned,activeDates:dates,metrics:{days:dates.length,streak,bestStreak,tokens,dialogues:rounds.length,missingUsage},timezone:this.options.timezone,warnings};
+  if(!historical){
+   // The ledger tolerates five minutes of clock skew, whereas the voyage
+   // and reef wait for actual completion. Re-evaluate at the next proof.
+   const until=(rounds.at(-1)?.time??0)>now?rounds.find(r=>r.time>now)!.time:Infinity;
+   this.cache=warnings.includes('clock')?undefined:{revision:this.revision(),view,from:now,until};
+  }
+  return view;
  }
  private how(a:Badge):string {switch(a.family){case 'mbti':return `在同一年完成至少 3 轮对话，打开该年的航海回顾时，开发者人格为 ${a.value} · ${a.name}。`;case 'exploration':{const kind=a.id.split('.')[1];if(kind==='tools')return `在正常完成的顶层人类对话中成功使用 ${a.threshold} 种不同工具（不含鲸迹自身）。`;if(kind==='sessions')return `在 ${a.threshold} 个不同会话中完成由你发起的正常对话。`;if(kind==='revisit')return `在同一个会话的 ${a.threshold} 个不同自然日完成正常对话。`;return '成功完成一次上下文压缩后，再次发起并完成正常对话。';}case 'days':return `累计在 ${a.threshold} 个自然日有效使用 DeepSeek Harness。`;case 'streak':return `连续 ${a.threshold} 个自然日有效使用 DeepSeek Harness。`;case 'tokens':return `累计获得完整用量记录的 Token 达到 ${a.threshold.toLocaleString('en-US')}。`;case 'dialogues':return `累计完成 ${a.threshold} 轮有效对话：你发起一次输入，Agent 完成对应回复，自动计 1 轮。`;default:return `在 ${currentCalendar.dates[a.id]} ${currentCalendar.names[a.id]}有效使用一次。`;}}
  /** Only an actual visit to the selected year's review can mint a stamp.
@@ -731,7 +739,7 @@ export class Engine {
  aquariumStatus() {
   const view=this.view();
   const economy=this.economy(view);
-  return {economy,badgeCount:view.earned.length,profileId:this.options.profileId};
+  return {economy,badgeCount:view.earned.length,profileId:this.options.profileId,reefStamp:reefStamp(view.reef?.look),dialogues:view.metrics.dialogues};
  }
  buyItem(item:string,equipped=false) {this.atomic(()=>{
   const view=this.view();this.initializeTank(view);

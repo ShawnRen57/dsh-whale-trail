@@ -1,8 +1,12 @@
 # Whale Trail 开发与实现说明
 
-本文对应 **v4.1.0**，记录成就证据、宿主接入与旧档迁移。安装和使用方法见 [README](../README.md)。
+本文对应 **v5.0.0**，记录成就证据、宿主接入与旧档迁移。安装和使用方法见 [README](../README.md)。
 
 网页版试玩的构建与发布见 [demo/README.md](../demo/README.md)，可独立于宿主开发。
+
+## 海域生长
+
+[六种外观与触发规则](changes/2026-12-31-whale-trail-v5.md)由 `src/return-voyage.ts` 和 `src/reef-history.ts` 在同一遍完成轮次扫描中生成。HUD 只用当前轮数和外观标记判断是否重新取快照。浏览器端按档案隔离，`src/pixel/living-reef.ts` 复用水族馆时钟。生长显示偏好、特别伙伴与时光相册保存在设备本地。历史回放不写安家、收益、共栖或访客数据。
 
 ## 环境与构建
 
@@ -182,7 +186,7 @@ ASCII 研究参考 [dsh-ascii-whales](https://github.com/Chael-Chael/dsh-ascii-w
 
 ## 本机桌面伙伴
 
-### 从伙伴页启动（主分支 v4.3.0）
+### 从伙伴页启动（v5.0.0）
 
 跨应用浮窗需要 macOS 12 或以上、DeepSeek Harness 桌面版和 Apple 命令行工具。馆内陪伴无需这些工具。选「我的徽章 → 伙伴 → 本机编译并邀请」。若提示缺少工具，可通过终端运行 `xcode-select --install`，由系统完成安装后重试。邀请时可以取消，关闭设置页不会取消。在桌面上右键使用菜单，开启鼠标穿透后可以从系统菜单栏操作。
 
@@ -190,7 +194,7 @@ ASCII 研究参考 [dsh-ascii-whales](https://github.com/Chael-Chael/dsh-ascii-w
 
 ### 手动构建（开发者可选）
 
-需要 Node.js 24 或更高版本。从 v4.3.0 源码目录依次运行以下命令。
+需要 Node.js 24 或更高版本。从 v5.0.0 源码目录依次运行以下命令。
 
 ```sh
 npm ci --legacy-peer-deps --ignore-scripts
@@ -200,7 +204,7 @@ npm run install:companion
 npm run typecheck
 npm test
 npm pack --ignore-scripts
-dsh plugin --profile desktop add "file:$PWD/dsh-whale-trail-4.3.0.tgz" --ignore-scripts
+dsh plugin --profile desktop add "file:$PWD/dsh-whale-trail-5.0.0.tgz" --ignore-scripts
 ```
 
 安装依赖后，构建脚本测试窗口几何与消息格式，并编译通用二进制。安装脚本打包离线页面、校验本机临时签名，显式安装到 `~/.dsh-whale-trail/companion/<版本摘要>/` 并生成 `lib/desktop-manifest.json`。开发构建仅供本机验证，未经 Developer ID 签名和公证。修改桌宠后重新走完以上步骤，再用 Harness 安装匹配的插件包。

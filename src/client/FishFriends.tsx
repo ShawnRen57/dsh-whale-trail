@@ -132,7 +132,7 @@ export function FriendEntry({book,id,speciesName}:{book:Book;id:string;speciesNa
     </div>:<div className="wt-friend-actions">
       <button type="button" onClick={edit}>{friend?t('改昵称','Rename'):t('设为特别伙伴','Befriend')}</button>
       {friend&&<><button type="button" onClick={()=>setMode('remove')}>{t('结束同行','End journey')}</button>
-        <small>{t('结伴后，记录新完成的对话。满 3、7、30 个对话日，画里的海会变。','The portrait changes after 3, 7 and 30 days with new rounds together.')}</small></>}
+        <small>{t('结伴后，满 3、7、30 个对话日，画像和缸里的星光会变。试试点它身边的水。','Portraits and sparkles change after 3, 7 and 30 days of conversations. Tap the water nearby.')}</small></>}
     </div>}
     {failed&&<small role="alert">{t('未能保存，请检查本机存储并重试。','Could not save. Check local storage and retry.')}</small>}
   </div>;

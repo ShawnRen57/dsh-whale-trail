@@ -7,6 +7,7 @@ import {isPersonaOutfit} from '../src/partner-catalog.ts';
 import {frameOf} from '../src/frames.ts';
 import {paintFrame} from '../src/client/frame-art.ts';
 import {seasonPainter} from '../src/client/season-painter.ts';
+import type {ReefLook} from '../src/reef.ts';
 import type {Visit} from '../src/visit.ts';
 import type {scenes, Light} from './scenes.ts';
 
@@ -26,6 +27,11 @@ const girl=createCompanion(width,height,91,true);
 let clock=createFrameClock(18);
 let playing=!sleep.matches,frame=0,active:AquariumPlayback|undefined;
 let speed=1,elapsed=0,look:Look|undefined;
+let sampleReef:ReefLook|undefined;
+export function showGrowth(reef?:ReefLook){
+  sampleReef=reef;
+  render(); // Compare the same fish positions, including with reduced motion.
+}
 let festival:Visit['festival'],mural:HTMLCanvasElement|undefined;
 let paintSeason:ReturnType<typeof seasonPainter>|undefined;
 let border:HTMLCanvasElement|undefined;
@@ -133,6 +139,8 @@ export async function change(scene:typeof scenes[number],lighting:Light,visit?:V
   const nextClock=createFrameClock(fish.length);
   nextClock.set({fps:width<700?30:60,lowPower:false});
   const next=createPixelTank(canvas,fish,draft?.density??32,undefined,equipment,{
+    // A visit renders exactly the shared scene, regardless of query parameters.
+    reef:visit?undefined:()=>sampleReef,
     lighting,weather:draft?.weather??'off',layout:draft?.layout,
     abyss:visit?.abyss,rarities:new Set(visit?.forms),newYear:visit?.festival==='new-year',
     get reducedMotion(){return !playing;},get economical(){return nextClock.economical;}
