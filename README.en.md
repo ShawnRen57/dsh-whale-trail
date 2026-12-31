@@ -22,15 +22,19 @@
 
 Your first exchange with an agent unlocks a blue whale calf and a clownfish. Let them swim across the new chat screen, then tap the water to draw the fish closer. The aquarium slips away as soon as the conversation starts.
 
-**New in v4.1.0** · [Read your annual letter](#year-at-sea) and see what earned you each keyword. [Name your favorite fish](#sea-friends) and keep a picture of your first reef in the [Time album](#time-album).
+**v4.2.0 · Come see my ocean** · [Visit a shared reef](https://shawnren57.github.io/dsh-whale-trail/?lang=en#sea=1.121q65t.AgEtBLAOAAE4OVALCCgwMVISEDoKEQABAgMEBQcrKAICggCuA44D_AUAAxgDJwUUAwUCAwMBAA). Feed the fish, wave to the keeper and take a favorite arrangement home. No sign-in or installation needed. [Invite a friend](#scene-share).
 
-**Stats and the annual review run locally by default.** Optional AI poetry requires your confirmation and may incur charges. [Visit the jellyfish grove at night](https://shawnren57.github.io/dsh-whale-trail/?reef=moon&time=night&look=mbti-infp&lang=en), try on a new outfit and save a picture. The browser demo uses sample scenes and runs without Harness. The screenshots use sample data and show the Chinese interface. The instructions below use the English controls.
+**v4.1.0** · [Read your annual letter](#year-at-sea) and see what earned you each keyword. [Name your favorite fish](#sea-friends) and keep a picture of your first reef in the [Time album](#time-album).
+
+**Stats and the annual review run locally by default.** Optional AI poetry requires your confirmation and may incur charges. [Visit the jellyfish grove at night](https://shawnren57.github.io/dsh-whale-trail/?reef=moon&time=night&look=mbti-infp&lang=en), try on a new outfit and save a picture. The browser opens sample reefs and shared tanks without Harness. The screenshots use sample data and show the Chinese interface. The instructions below use the English controls.
 
 [Quick start](#badges) · [Field guide](#collection) · [Aquarium](#aquarium) · [Companions](#companion) · [Annual passport](#year-at-sea) · [Badge gallery](#badge-atlas) · [Backups](#transfer) · [Roadmap](ROADMAP.md#en)
 
 <a id="install"></a>
 
 ## Install or update
+
+**Version guide** · Anyone can open a v4.2.0 pass in the browser. Creating one currently requires the plugin on the main branch. The [GitHub release](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v4.1.0) is v4.1.0 and npm is v4.0.1. Both releases can import the `WT4.` codes from the visitor page.
 
 Whale Trail is a community plugin for the **DeepSeek Harness desktop app**. Choose one method below. If you already have a tank, [export a backup](#transfer) before updating.
 
@@ -44,7 +48,7 @@ dsh plugin --profile desktop add dsh-whale-trail@latest --ignore-scripts
 
 The Harness CLI downloads [dsh-whale-trail from npm](https://www.npmjs.com/package/dsh-whale-trail) and registers it with the desktop profile. You can run the command from any directory.
 
-If npm hasn’t picked up v4.1.0 yet, use the [GitHub release](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v4.1.0) or the prebuilt Git tag. [See installation commands](#pinned-install).
+For the annual letter and photo album in v4.1.0, use the [GitHub release](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v4.1.0) or the prebuilt Git branch. [See installation commands](#pinned-install).
 
 <details>
 <summary>macOS cannot find the dsh command</summary>
@@ -76,10 +80,10 @@ Select that source, search for `dsh-whale-trail` or `鲸迹`, and click **Instal
 
 These examples use [v4.1.0](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v4.1.0). Initialize the desktop app, quit it completely, then pick one option.
 
-**Pin the npm version**
+**Pin the npm version (v4.0.1)**
 
 ```sh
-dsh plugin --profile desktop add dsh-whale-trail@4.1.0 --ignore-scripts
+dsh plugin --profile desktop add dsh-whale-trail@4.0.1 --ignore-scripts
 ```
 
 **Install a GitHub release archive**
@@ -212,10 +216,18 @@ The shop offers 48 regular items, 18 holiday items and five year-specific souven
 
 <a id="scene-share"></a>
 
-### Send a friend your aquarium
+### Come see my ocean
+
+[![Open this visitor pass to feed the fish](docs/images/v42-pass-en.webp)](https://shawnren57.github.io/dsh-whale-trail/?lang=en#sea=1.121q65t.AgEtBLAOAAE4OVALCCgwMVISEDoKEQABAgMEBQcrKAICggCuA44D_AUAAxgDJwUUAwUCAwMBAA)
+
+**Send a pass.** In v4.2.0, open **Aquarium → Share**. Choose whether to include the keeper and kitten. Check the visitor view and copy the link or save a QR invitation. You can also invite friends to an unsaved arrangement in Scene studio.
+
+**Take a favorite reef home.** Guests can feed the fish, greet the keeper, try outfits and change the light. Reset restores the original visit. Choose **Start my own tank in Harness** to copy the scene code.
+
+**The link is a snapshot.** It preserves visible species, layout, light, weather and optional looks. Fish swim afresh on each visit. Later edits to your tank stay local. Links are made on your device without accounts, nicknames, conversations, pay or work records. Anyone with a link can forward it. It cannot be revoked. [What travels with a pass](docs/visit.md).
 
 - **Share a view.** Choose **View aquarium** at the top left of a new chat. Save a high-resolution wallpaper or record 12 seconds of the tank. The recording captures only the aquarium. Keep the window visible and press Esc to cancel. If recording is unavailable or reduced motion is on, save a still image.
-- **Share a layout.** Go to **Scenes → Share or import** and copy the scene code beginning with `WT4.`. A friend can paste it, review the differences and preview the scene before applying it. Their tank uses only fish and items they already own. Importing costs no coins and transfers no items. Fish settle automatically the first time they go on display.
+- **Import a layout.** Go to **Aquarium → Scenes → Share or import** and paste the `WT4.` code or, in v4.2.0, the visitor link. Review the differences and preview the scene before applying it. Your tank uses only fish and items you own. Importing costs no coins and transfers no items. Fish settle automatically the first time they go on display.
 
 <a id="companion"></a>
 

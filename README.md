@@ -22,9 +22,11 @@
 
 和 Agent 聊完第一轮，小蓝鲸和小丑鱼就能住进你的新会话页。点一下水面，小鱼会朝你游来。开始对话后，水族馆自动收起，留出完整的工作空间。
 
+**v4.2.0 · 来看看我的海**　[拿这张入场券去喂鱼](https://shawnren57.github.io/dsh-whale-trail/?lang=zh#sea=1.121q65t.AgEtBLAOAAE4OVALCCgwMVISEDoKEQABAgMEBQcrKAICggCuA44D_AUAAxgDJwUUAwUCAwMBAA)。灯塔下有只小虾，远处有蓝鲸。点一下水面试试，鲸鱼娘也会跑过来。打开链接就能玩，无需账号或安装。[如何邀请朋友](#scene-share)
+
 **v4.1.0**　[读一封年度来信](#year-at-sea)，看看哪几个关键词最像这一年的你。也可以[给小鱼取名](#sea-friends)，再把第一缸鱼留在[时光相册](#time-album)。
 
-**先玩一会儿？** [去月下水母林](https://shawnren57.github.io/dsh-whale-trail/?reef=moon&time=night&look=mbti-infp&lang=zh)，给鲸鱼娘换件衣服，把喜欢的水景存成图片。网页版使用示例场景，无需安装 Harness。截图使用演示数据。统计和年度回顾默认在本机完成。可选的 AI 写诗会在你确认后调用模型，可能产生费用。
+**先玩一会儿？** [去月下水母林](https://shawnren57.github.io/dsh-whale-trail/?reef=moon&time=night&look=mbti-infp&lang=zh)，给鲸鱼娘换件衣服，把喜欢的水景存成图片。网页版可以逛示例鱼缸，也能打开朋友分享的真实布景。截图使用演示数据。统计和年度回顾默认在本机完成。可选的 AI 写诗会在你确认后调用模型，可能产生费用。
 
 [第一缸鱼](#badges) · [航海收藏册](#collection) · [水族馆](#aquarium) · [伙伴与任务提醒](#companion) · [年度航海护照](#year-at-sea) · [徽章图鉴](#badge-atlas) · [备份迁移](#transfer) · [路线图](ROADMAP.md#zh)
 
@@ -32,9 +34,11 @@
 
 ## 安装与升级
 
+**版本说明**　v4.2.0 的访客网页已开放，制作入场券的插件功能目前仅在仓库主分支。GitHub 发行包为 [v4.1.0](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v4.1.0)，npm 为 v4.0.1。两个已发布版本都可以导入网页提供的 `WT4.` 布景码。
+
 鲸迹已发布到 [npm · dsh-whale-trail](https://www.npmjs.com/package/dsh-whale-trail)。选择下方任一种方式即可。已有鱼缸的用户，升级前建议先[导出备份](#transfer)。
 
-### 从 npm 安装最新版（推荐）
+### 从 npm 安装
 
 首次安装前，先打开一次 DeepSeek Harness 桌面应用完成初始化。**完全退出应用**，再在终端运行以下命令。以后升级也用这一条。
 
@@ -44,7 +48,7 @@ dsh plugin --profile desktop add dsh-whale-trail@latest --ignore-scripts
 
 命令会从 npm 下载插件并注册到 Harness 的桌面档案，无需在项目里运行 `npm install`。
 
-如果 npm 还没显示 v4.1.0，可直接使用 [GitHub 发行包](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v4.1.0) 或 Git 预构建版本。[查看安装命令](#pinned-install)。
+要使用 v4.1.0 的年度来信和时光相册，请使用 [GitHub 发行包](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v4.1.0) 或 Git 预构建版本。[查看安装命令](#pinned-install)。
 
 <details>
 <summary>macOS 提示找不到 dsh 命令</summary>
@@ -76,10 +80,10 @@ https://raw.githubusercontent.com/ShawnRen57/dsh-whale-trail/market/index.json
 
 以下以 [v4.1.0](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v4.1.0) 为例。先完成桌面应用初始化并完全退出，再任选一种方式。
 
-**指定 npm 版本**
+**指定 npm 版本（v4.0.1）**
 
 ```sh
-dsh plugin --profile desktop add dsh-whale-trail@4.1.0 --ignore-scripts
+dsh plugin --profile desktop add dsh-whale-trail@4.0.1 --ignore-scripts
 ```
 
 **使用 GitHub 发行包**
@@ -212,10 +216,18 @@ dsh plugin --profile desktop add "github:ShawnRen57/dsh-whale-trail#install/v4.1
 
 <a id="scene-share"></a>
 
-### 把海送给朋友
+### 来看看我的海
+
+[![鲸迹入场券，点击图片或扫码来喂鱼](docs/images/v42-pass-zh.webp)](https://shawnren57.github.io/dsh-whale-trail/?lang=zh#sea=1.121q65t.AgEtBLAOAAE4OVALCCgwMVISEDoKEQABAgMEBQcrKAICggCuA44D_AUAAxgDJwUUAwUCAwMBAA)
+
+**请朋友来喂鱼。** 在 v4.2.0 的「水族馆」点「分享」，选择鲸鱼娘和小猫要不要入镜。可以先看「访客视角」，再复制链接或保存一张带二维码的入场券。也能在「自由布景」里分享正在试摆的版本，无需改动自己的鱼缸。
+
+**把喜欢的布景带回家。** 朋友打开链接就能喂鱼、点鲸鱼娘打招呼、试穿衣服、切换光照。点「还原」会回到你分享时的样子。喜欢这套布景，可以点下方的「在 Harness 里养一座自己的水族馆」复制布景码。
+
+**你分享的是当时的水景。** 它会保留展示的生物、摆位、光照、天气和所选装扮。每次打开，鱼群都会重新游动。你以后改动鱼缸，旧链接也不会跟着变。链接在本机生成，不含账号、昵称、会话、收入或工作记录。持有者可以转发，无法远程撤回。[查看分享范围](docs/visit.md)
 
 - **分享一段风景。** 在新会话左上角进入「沉浸观赏」，保存高清壁纸或录制 12 秒纯水景。录制只取鱼缸画面。录制期间请保持窗口可见，按 Esc 取消。不支持录制或开启减少动态时，可保存静态图。
-- **分享一套布景。** 在「我的布景 → 分享与导入」复制 `WT4.` 开头的布景码。朋友粘贴后可以查看差异、预览再应用。只会用到对方已有的鱼和物品，不扣金币，不转移所有权。首次展示的生物会自动安家。
+- **导入朋友的布景。** 在「水族馆 → 我的布景 → 分享与导入」粘贴 `WT4.` 开头的布景码，v4.2.0 也可直接粘贴分享链接。查看差异、载入预览，满意再应用。只会用到对方已有的鱼和物品，不扣金币，不转移所有权。首次展示的生物会自动安家。
 
 <a id="companion"></a>
 

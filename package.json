@@ -1,6 +1,6 @@
 {
   "name": "dsh-whale-trail",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "description": "鲸迹 · Whale Trail — 和 Agent 对话，养一缸像素海洋生物。回看你与 AI 一起打磨的问题，读一封年度来信。",
   "icon": "./icon.png",
   "type": "module",
@@ -99,6 +99,7 @@
     "@types/three": "0.180.0",
     "esbuild": "^0.25.12",
     "jsdom": "^26.1.0",
+    "qrcode-generator": "2.0.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "sharp": "^0.35.5",

@@ -1,5 +1,6 @@
 /** A short, versioned, local-only composition. No profile, diary, price, name or activity fields. */
 import {z} from 'zod';
+import {parseVisit,guestCode,sceneChecksum as check} from '../visit.ts';
 import {placements,weatherMode,type Layout,type Placement,activeLayout,sameLayout} from '../placements.ts';
 import {anchorFor} from '../pixel/reef-layout.ts';
 import {tiles} from '../pixel/art/shop/index.ts';
@@ -24,18 +25,11 @@ export function draftOf(tank:Settings,equipped:readonly string[],weather:Weather
   return {selected:[...selected],equipped:[...equipped],layout:activeLayout(tank.layout,equipped),
     timeOfDay:tank.timeOfDay??'auto',weather,density,speed};
 }
-// This checksum detects copy errors. Catalog and wallet checks below enforce permissions.
-function check(body:string){
-  let hash=0x811c9dc5;
-  for(let i=0;i<body.length;i++)hash=Math.imul(hash^body.charCodeAt(i),0x01000193);
-  return (hash>>>0).toString(36);
-}
 export function sceneCode(scene:SceneDraft) {
   // Construct a fresh list of fields. Calling code may hold a larger snapshot.
   const {selected,equipped,layout,timeOfDay,weather,density,speed}=scene;
   const data=codeSchema.parse({selected,equipped,layout:activeLayout(layout,equipped),timeOfDay,weather,density,speed});
-  const body=btoa(JSON.stringify(data)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
-  return 'WT4.'+check(body)+'.'+body;
+  return guestCode(data);
 }
 export function decodeScene(raw:string):SceneDraft {
   if(raw.length>16384)throw Error('size');
@@ -45,7 +39,8 @@ export function decodeScene(raw:string):SceneDraft {
   return codeSchema.parse(JSON.parse(json));
 }
 export function importPlan(raw:string,current:SceneDraft,unlocked:readonly string[],owned:readonly string[]) {
-  const draft=decodeScene(raw);
+  const text=raw.trim();
+  const draft=text.startsWith('#')||text.startsWith('https:')?codeSchema.parse(parseVisit(text).scene):decodeScene(text);
   const missingFish=draft.selected.filter(id=>!unlocked.includes(id));
   const missingGoods=draft.equipped.filter(id=>!owned.includes(id));
   const selected=draft.selected.filter(id=>unlocked.includes(id));

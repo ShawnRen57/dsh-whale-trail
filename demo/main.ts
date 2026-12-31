@@ -1,6 +1,8 @@
 import './icons.ts';
 import {scenes,times} from './scenes.ts';
-import {feed,change,keepers,wear,photo,pause,running,sync} from './tank.ts';
+import {parseVisit,visitUrl,guestCode,type Visit} from '../src/visit.ts';
+import {tankLight} from '../src/pixel/tides.ts';
+import {feed,change,currentLook,wear,photo,pause,running,sync} from './tank.ts';
 import {dailyOutfits,outfits,type Outfit} from '../src/partner.ts';
 import {personaFor,PERSONA_CODES,type PersonaCode} from '../src/year-personas.ts';
 import {personaOutfit} from '../src/partner-catalog.ts';
@@ -14,9 +16,21 @@ const modal=document.querySelector('dialog')!, panel=$('panel');
 const params=new URLSearchParams(location.search);
 let english=params.has('lang')?params.get('lang')==='en':navigator.language.startsWith('en');
 const tr=(cn:string,en:string)=>english?en:cn;
+// Keep the sender’s snapshot intact. Exploring is local until a new link is explicitly copied.
+let original:Visit|undefined,invalid=false;
+if(location.hash.startsWith('#sea')){
+ try{original=parseVisit(location.hash);}catch{invalid=true;}
+}
+let view=original;
+if(view){
+ document.body.classList.add('visiting');
+ $('landing').append($('install'));
+}
+window.addEventListener('hashchange',()=>location.reload());
 let scene=scenes.find(s=>s.key===params.get('reef'))??scenes[0];
-let light=times.find(t=>t===params.get('time'))??'day';
-let dress:Outfit=outfits.find(t=>t===params.get('look')&&t!=='auto')??'base';
+const sourceLight=tankLight(original?.scene.timeOfDay).period;
+let light=view?sourceLight:times.find(t=>t===params.get('time'))??'day';
+let dress:Outfit=view?(view.look?.outfit??'auto'):outfits.find(t=>t===params.get('look')&&t!=='auto')??'base';
 let persona=PERSONA_CODES.find(code=>personaOutfit(code)===dress)??'ENTJ';
 let timeout=0, busy=false, ready=false;
 // Keep a first tap on a slow connection. It should feed the fish as soon as they arrive.
@@ -47,31 +61,57 @@ function translate(){
  $('share').querySelector('span')!.textContent=tr('分享','Share');
  $('share').setAttribute('aria-label',tr('分享我的水族馆','Share my aquarium'));
  controls.forEach((id,i)=>$(id).lastChild!.textContent=tr(['喂鱼','昼夜','换景','换装','年度人格'][i],['Feed','Light','Scene','Outfit','Your type'][i]));
+ if(view){
+   document.title=tr('来看看我的海 · 鲸迹','Come see my ocean · Whale Trail');
+   document.querySelector('h1 span')!.textContent=tr('朋友的水族馆','A friend’s tank');
+   $('install').textContent=tr('在 Harness 里养一座自己的水族馆 →','Start my own tank in Harness →');
+   $('scene').lastChild!.textContent=tr('还原','Reset');
+   $('scene').title=tr('恢复朋友分享的原始布景','Restore the original scene');
+   $('share').setAttribute('aria-label',tr('分享当前水景','Share this view'));
+ }
  labelMotion();
 }
 function address(){
+ if(view)return visitUrl(view,english);
  const q=new URLSearchParams({reef:scene.key,time:light,look:dress,lang:tr('zh','en')});
  return location.origin+location.pathname+'?'+q;
 }
-function remember(){history.replaceState(null,'',address());}
+function remember(){
+ const url=view?location.pathname+'?lang='+tr('zh','en')+location.hash:address();
+ history.replaceState(null,'',url);
+}
 function lock(value:boolean){
  busy=value;
- for(const id of ['light','scene','dress','share'])button(id).disabled=value||!ready;
+ for(const id of ['light','scene','dress','share','year',...(view?['install']:[])])button(id).disabled=value||!ready;
 }
-function intro(){notice(tr('点一下水面，小鱼会游过来','Tap the water to feed the fish'),4200);}
-async function load(next=scene,time=light){
+function intro(){
+ if(view){
+  const n=view.scene.selected.length;
+  notice((n?n+tr(' 种生物 · 点水面喂鱼',' species · Tap to feed'):tr('点水面，吹个泡泡','Tap to make bubbles'))+
+   (view.look?tr('，点鲸鱼娘打招呼',' · Tap the keeper to say hi'):''),4500);return;
+ }
+ notice(tr('点一下水面，小鱼会游过来','Tap the water to feed the fish'),4200);}
+async function load(next=scene,time=light,reset=false){
  if(busy)return;
  lock(true);
  notice(ready?tr('正在换景…','Changing scene…'):tr('小鱼正在赶来…','Gathering the shoal…'),0);
  try{
-  await change(next,time);
+  const source=reset?original:view;
+  const nextView=source?{...source,scene:{...source.scene,timeOfDay:time}}:undefined;
+  await change(next,time,nextView);
+  view=nextView;
+  if(view)dress=currentLook()?.outfit??'auto';
   const initial=!ready;
   ready=true;scene=next;light=time;
   if(initial){
+    if(!view&&dress!=='base'){
+      try{await wear(dress);}catch{dress='base';notice(tr('装扮加载失败，请再试一次','Could not load outfit. Try again.'));return;}
+    }
     if(firstFeed){drop(...firstFeed);firstFeed=undefined;}
     else intro();
   }
-  else {remember();notice(scene.name[+english]+' · '+lights[times.indexOf(light)][+english]);}
+  else {remember();notice(reset?tr('已还原朋友的布景','Original view restored'):
+    (view?'':scene.name[+english]+' · ')+lights[times.indexOf(light)][+english]);}
  }catch(e){
   console.error(e);
   notice(ready?tr('换景失败，请再试一次','Could not change the scene. Please try again.'):tr('水景加载失败，点水面重试','Could not load the reef. Tap the water to retry.'),ready?3000:0);
@@ -79,8 +119,12 @@ async function load(next=scene,time=light){
 }
 async function setOutfit(style:Outfit,label:string){
  try{
-  await wear(style);dress=style;remember();notice(label);
+  lock(true);
+  await wear(style);dress=style;
+  if(view)view={...view,look:currentLook()};
+  remember();notice(label);
  }catch{notice(tr('装扮加载失败，请再试一次','Could not load outfit. Try again.'));}
+ finally{lock(false);}
 }
 function drop(x?:number,y?:number){
  if(!ready){firstFeed=[x,y];if(!busy)void load();return;}
@@ -92,7 +136,7 @@ $('water').onclick=e=>{
 };
 $('feed').onclick=()=>drop(.27+Math.random()*.46,.24+Math.random()*.29);
 $('light').onclick=()=>load(scene,times[(times.indexOf(light)+1)%times.length]);
-$('scene').onclick=()=>load(scenes[(scenes.indexOf(scene)+1)%scenes.length],light);
+$('scene').onclick=()=>view?load(scene,sourceLight,true):load(scenes[(scenes.indexOf(scene)+1)%scenes.length],light);
 $('dress').onclick=()=>{
  const next=Math.max(1,(dailyOutfits.findIndex(o=>o===dress)+1)%dailyOutfits.length);
  void setOutfit(dailyOutfits[next],styles[next-1][+english]);
@@ -107,26 +151,37 @@ modal.onclick=e=>{
  const b=modal.getBoundingClientRect();
  if(e.target===modal&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom))modal.close();
 };
-async function copy(id:string){
+async function copy(id:string,trigger='copy'){
  const el=$<HTMLInputElement>(id);
  try{
-  await navigator.clipboard.writeText(el.value);$('copy').textContent=tr('已复制','Copied!');
+  await navigator.clipboard.writeText(el.value);$(trigger).textContent=tr('已复制','Copied!');
  }catch{
-  el.focus();el.select();$('copy').textContent=tr('请手动复制','Select and copy');
+  el.focus();el.select();$(trigger).textContent=tr('请手动复制','Select and copy');
  }
 }
 $('install').onclick=()=>{
- open(tr('安装鲸迹','Install Whale Trail'),
+ const visiting=view!==undefined;
+ open(visiting?tr('把这片海带回家','Take this reef home'):tr('安装鲸迹','Install Whale Trail'),
+   (visiting?
+   '<p>'+tr('复制布景码，在鲸迹的「水族馆 → 我的布景 → 分享与导入」中粘贴，查看差异后再决定是否应用。','Copy this code and paste it in Aquarium → Scenes → Share or import. Review the changes before applying.')+'</p>'+
+   '<textarea rows="2" id="scene-code" aria-label="WT4" readonly></textarea>'+
+   '<button class="key gold" id="take">'+tr('复制布景码','Copy scene code')+'</button>'+
+   '<small>'+tr('只会放入你已解锁的生物和陈设。装扮、节日和特殊形态仅供参观。','Only unlocked species and furnishings carry over. Looks, festivals and rare forms are for the visit only.')+'</small>'+
+   '<details><summary>'+tr('还没安装鲸迹？','New to Whale Trail?')+'</summary>':'')+
    '<p>'+tr('在 DeepSeek Harness 桌面端的 dsh-market 中搜索 ','In the dsh-market plugin on DeepSeek Harness desktop, search for ')+'<b>dsh-whale-trail</b>'+tr('。','.')+'</p>'+
    '<p>'+tr('也可以先打开一次桌面端，完全退出后在终端运行以下命令。','Or launch the desktop app once, quit it completely, then run this command.')+'</p>'+
    '<textarea id="command" rows="3" readonly aria-label="DSH CLI">'+command+'</textarea>'+
    '<div class="row"><button class="key gold" id="copy">'+tr('复制安装命令','Copy command')+'</button><a href="'+repo+tr('#install','/blob/main/README.en.md#install')+'" target="_blank" rel="noopener">'+tr('更多安装方式 ↗','More options ↗')+'</a></div>'+
-   '<p>'+tr('重启后点左下角头像 → 我的徽章 → 放入浅湾。首次安装会同步本机可读取的 Harness 历史。','Restart, then open your profile → My badges. Use your first complete exchange to unlock the shallows. Available local history counts.')+'</p>');
+   '<p>'+tr('重启后点左下角头像 → 我的徽章 → 放入浅湾。首次安装会同步本机可读取的 Harness 历史。','Restart, then open your profile → My badges. Use your first complete exchange to unlock the shallows. Available local history counts.')+'</p>'+(visiting?'</details>':''));
+ if(view){
+  $<HTMLTextAreaElement>('scene-code').value=guestCode(view.scene);
+  $('take').onclick=()=>copy('scene-code','take');
+ }
  $('copy').onclick=()=>copy('command');
 };
 $('share').onclick=()=>{
  const snapshot=photo();
- open(tr('分享我的水族馆','Share my aquarium'),
+ open(view?tr('分享此刻的水景','Share this view'):tr('分享我的水族馆','Share my aquarium'),
    '<div id="image"></div><small>'+tr('链接保留水景、光线和装扮。照片记录眼前这一刻。','Share your reef, light and outfit by link, or save this moment as a picture.')+'</small>'+
    '<input id="url" aria-label="URL" readonly><div class="row"><button id="copy" class="key gold">'+tr('复制链接','Copy link')+'</button><button id="save" class="key">'+tr('保存图片','Save PNG')+'</button></div>'+
    '<p><a href="'+repo+'/discussions/categories/show-and-tell" target="_blank" rel="noopener">'+tr('去 GitHub 晒鱼缸 ↗','Show your tank on GitHub ↗')+'</a></p>');
@@ -136,7 +191,7 @@ $('share').onclick=()=>{
  $('save').onclick=()=>snapshot.toBlob(blob=>{
   if(!blob){$('save').textContent=tr('再试一次','Retry');return;}
   const a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);a.download='whale-trail-'+scene.key+'-'+light+'.png';a.click();
+  a.href=URL.createObjectURL(blob);a.download='whale-trail-'+(view?'visit':scene.key)+'-'+light+'.png';a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),30000);
  });
 };
@@ -160,5 +215,13 @@ $('year').onclick=()=>{
  $('try').onclick=()=>{modal.close();void setOutfit(personaOutfit(persona),personaFor(persona,english).name);};
 };
 translate();
-void keepers().then(()=>wear(dress)).catch(()=>notice(tr('伙伴暂时没赶上，请刷新重试','Keeper unavailable. Refresh to retry.')));
-void load();
+if(invalid){
+ document.body.classList.add('invalid');
+ const demo='?lang='+tr('zh','en');
+ open(tr('这张入场券打不开','This pass couldn’t be read'),
+   '<p>'+tr('链接可能被截断，或需要新版页面。请让朋友再发一次完整链接。','The link may be incomplete or require a newer viewer. Ask for the entire link again.')+'</p>'+
+   '<a id="sample" href="'+demo+'" class="key gold">'+tr('先逛逛示例水族馆','Visit a sample aquarium')+'</a>');
+ modal.onclose=()=>location.replace(demo);
+}else{
+ void load();
+}

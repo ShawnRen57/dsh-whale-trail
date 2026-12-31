@@ -1,4 +1,5 @@
 import {useLayoutEffect,useRef,useState,type PointerEvent} from 'react';
+import {VisitInvite} from './VisitInvite.tsx';
 import {createPortal} from 'react-dom';
 import {CHAPTERS,type TimeOfDay} from '../collection.ts';
 import type {Placement} from '../placements.ts';
@@ -16,7 +17,7 @@ import {artUrl} from './art-url.ts';
 import {skies} from './seasons.ts';
 import {settle,type Settings} from './habitat.ts';
 import type {Snapshot} from './BadgeDialog.tsx';
-import {applyTemplate,boundProp,draftOf,importPlan,replaceProp,sameScene,sceneCode,type SceneDraft,type Template} from './scene-code.ts';
+import {applyTemplate,boundProp,draftOf,importPlan,replaceProp,sameScene,type SceneDraft,type Template} from './scene-code.ts';
 
 const goods=new Map(furnishings.map(item=>[item.id,item]));
 const species=new Map(DECOR.map(item=>[item.id,item]));
@@ -47,8 +48,6 @@ export function SceneDesk({tank,equipped,english:en,data,weather,save,close,shar
   const [raw,setRaw]=useState(''),[error,setError]=useState(false);
   const [plan,setPlan]=useState<ReturnType<typeof importPlan>>();
   const [busy,saving]=useState(false),[failed,fail]=useState(false),[discard,askDiscard]=useState(false);
-  const [copyState,setCopyState]=useState<'ok'|'select'>();
-  const output=useRef<HTMLTextAreaElement>(null);
   const [drag,setDrag]=useState<Drag>();
   const dragging=useRef<Drag>();
   const [showHandles,setHandles]=useState(true);
@@ -74,17 +73,17 @@ export function SceneDesk({tank,equipped,english:en,data,weather,save,close,shar
   function update(next:SceneDraft){
     if(discard||busy||sameScene(scene,next))return;
     track({past:[...past.slice(-39),scene],scene:next,future:[]});
-    setCopyState(undefined);fail(false);setPlan(undefined);
+    fail(false);setPlan(undefined);
   }
   function undo(){
     if(!past.length||busy)return;
     track({past:past.slice(0,-1),scene:past.at(-1)!,future:[scene,...future]});
-    setPlan(undefined);setCopyState(undefined);fail(false);
+    setPlan(undefined);fail(false);
   }
   function redo(){
     if(!future.length||busy)return;
     track({past:[...past,scene],scene:future[0],future:future.slice(1)});
-    setPlan(undefined);setCopyState(undefined);fail(false);
+    setPlan(undefined);fail(false);
   }
   const placed=placedShopItems(scene.equipped,aspect,scene.layout);
   const chosen=placed.find(item=>item.id===active)??placed[0];
@@ -126,10 +125,6 @@ export function SceneDesk({tank,equipped,english:en,data,weather,save,close,shar
       if(ok)close();else fail(true);
     }catch{fail(true);}finally{saving(false);}
   }
-  async function copy(){
-    try{await navigator.clipboard.writeText(sceneCode(scene));setCopyState('ok');}
-    catch{output.current?.select();setCopyState('select');}
-  }
   function inspect(){
     try{setPlan(importPlan(raw,scene,unlocked,owned));setError(false);}
     catch{setError(true);setPlan(undefined);}
@@ -146,21 +141,21 @@ export function SceneDesk({tank,equipped,english:en,data,weather,save,close,shar
   const draftPreview={...tank,enabled:true,selected:scene.selected,layout,density:scene.density,timeOfDay:scene.timeOfDay,speed:scene.speed};
   return createPortal(<div className="wt-overlay wt-artboard">
     <div className="wt-mask" onClick={leave}/>
-    <div ref={panel} role="dialog" aria-modal="true" aria-label={t('自由布景','Scene studio')} className="wt-panel wt-studio" onKeyDown={e=>{
+    <div ref={panel} role="dialog" aria-modal="true" aria-label={sharing?t('来看看我的海','Come see my ocean'):t('自由布景','Scene studio')} className="wt-panel wt-studio" onKeyDown={e=>{
       if((e.target as HTMLElement).tagName==='TEXTAREA'||busy||discard||dragging.current)return;
       if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();}
     }}>
       <header>
-        <h2>{t('自由布景','Scene studio')}</h2>
+        <h2>{sharing?t('来看看我的海','Come see my ocean'):t('自由布景','Scene studio')}</h2>
         <div className="wt-studio-actions">
           <button disabled={!past.length||busy||discard} onClick={undo}>{t('撤销','Undo')}</button>
           <button disabled={!future.length||busy||discard} onClick={redo}>{t('重做','Redo')}</button>
-          <button disabled={busy||discard} onClick={()=>shareOpen(!sharing)} aria-pressed={sharing}>{sharing?t('返回编辑','Edit'):t('分享码','Share')}</button>
+          <button disabled={busy||discard} onClick={()=>shareOpen(!sharing)} aria-pressed={sharing}>{sharing?t('返回编辑','Edit'):t('分享与导入','Share')}</button>
           <button aria-label={t('关闭布景','Close studio')} onClick={leave}><CloseIcon/></button>
         </div>
       </header>
       <div style={shopSheetStyle} className="wt-studio-scroll wt-editor" ref={node=>{if(node)node.inert=busy||discard;}}>
-        <div className="wt-studio-board">
+        <div className={sharing?'wt-studio-board wt-invite-board':'wt-studio-board'}>
           <section>
             <div ref={stage} className="wt-studio-water">
               <Aquarium mode="preview" variant="pixel" pure profile={data.profileId} timezone={data.timezone} preferences={draftPreview} equipped={scene.equipped} weather={scene.weather}/>
@@ -198,19 +193,14 @@ export function SceneDesk({tank,equipped,english:en,data,weather,save,close,shar
               </div>
               <small>{t('模板会重新排列当前陈设，并调整光照和天气。原有背景与景框保留。','Templates arrange existing pieces and change the light and weather. Your backdrop and frame stay in place.')}</small>
             </>}
-            {sharing&&<div className="wt-studio-export">
-              <b>{t('分享这片海','Share this scene')}</b>
-              <p>{t('只包含当前预览的生物、陈设、位置、光照、天气和动效参数。不会分享你的名字、收入或工作记录。','Only species, furnishings, placement, light, weather and motion are included. Names, pay and activity stay private.')}</p>
-              <textarea ref={output} aria-label={t('我的布景码','My scene code')} readOnly value={sceneCode(scene)} onFocus={e=>e.currentTarget.select()}/>
-              <button type="button" className="wt-sea-action" onClick={copy}>{t('复制布景码','Copy code')}</button>
-              <span role="status">{copyState==='ok'?t('已复制','Copied'):copyState==='select'?t('已选中，请手动复制','Selected. Copy manually.'):''}</span>
-            </div>}
           </section>
-          {sharing?<aside className="wt-studio-share">
+          {sharing&&<VisitInvite scene={scene} profile={data.profileId} timezone={data.timezone} english={en} stage={stage}/>}
+          {sharing?<aside className="wt-studio-share wt-studio-import">
             <strong>{t('试试朋友的布景','Try a friend’s scene')}</strong>
-            <textarea placeholder={t('在这里粘贴 WT4 布景码','Paste a WT4 scene code')} aria-label={t('导入布景码','Import code')} maxLength={16384} value={raw} onChange={e=>{setRaw(e.target.value);setPlan(undefined);setError(false);}}/>
+            <small>{t('只载入你已拥有的生物和陈设，不会花费金币。','Preview only what you own. No coins are spent.')}</small>
+            <textarea placeholder={t('粘贴鲸迹分享链接或 WT4 布景码','Paste an aquarium link or a WT4 code')} aria-label={t('导入链接或布景码','Import code')} maxLength={16384} value={raw} onChange={e=>{setRaw(e.target.value);setPlan(undefined);setError(false);}}/>
             <button type="button" onClick={inspect} disabled={!raw.trim()}>{t('查看差异','Compare')}</button>
-            {error&&<p className="wt-warning" role="alert">{t('无法读取，请检查布景码是否完整，或更新鲸迹。','Check the complete code or update Whale Trail.')}</p>}
+            {error&&<p className="wt-warning" role="alert">{t('无法读取，请检查链接或布景码是否完整，或更新鲸迹。','Make sure the link or code is complete. You may need to update Whale Trail.')}</p>}
             {plan&&<>
               <div className="wt-studio-delta">
                 <b>{t('展示生物','On display')}</b><span>{scene.selected.length} → {plan.draft.selected.length}　+{plan.fish.plus.length} −{plan.fish.minus.length}</span>
@@ -240,7 +230,7 @@ export function SceneDesk({tank,equipped,english:en,data,weather,save,close,shar
                     {badge&&' + '+badgeName(badge,en)}{g.category==='yearly'&&' · '+g.startsOn+' – '+g.endsOn}</small></p>;
                 })}
               </details>}
-              {sameScene(scene,plan.draft)?<p role="status">{t('已拥有的内容与当前布景一致。','Owned items match this scene.')}</p>:<button className="wt-sea-action" type="button" onClick={()=>{update(plan.draft);shareOpen(false);setInventory(false);setHandles(false);}}>{t('载入预览','Load preview')}</button>}
+              {plan.missingFish.length>0&&!plan.draft.selected.length&&scene.selected.length>0?<p role="status">{t('朋友的生物你还没解锁，为避免清空鱼缸，暂不载入。','None of these species are unlocked yet. Your tank will be kept intact.')}</p>:sameScene(scene,plan.draft)?<p role="status">{t('已拥有的内容与当前布景一致。','Owned items match this scene.')}</p>:<button className="wt-sea-action" type="button" onClick={()=>{update(plan.draft);shareOpen(false);setInventory(false);setHandles(false);}}>{t('载入预览','Load preview')}</button>}
             </>}
           </aside>:<aside className="wt-studio-side">
             <div className="wt-studio-switch">

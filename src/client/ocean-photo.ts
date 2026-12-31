@@ -50,6 +50,12 @@ function waterOnly(c:CanvasRenderingContext2D,{tank,festival,frame}:Layers){
   if(frame?.width&&frame.height)c.drawImage(frame,0,0,w,h);
 }
 
+export function invitationWater(stage:HTMLElement){
+  const {canvas,c}=target(stage.ownerDocument,1600,900);
+  waterOnly(c,waterLayers(stage));
+  return canvas;
+}
+
 /** Capture from the active new-chat surface, never a shop, shelf or journal preview.
  * The host can portal the water behind the chat and keep just the frame above it. */
 export function currentOceanFrame():HTMLCanvasElement|undefined{

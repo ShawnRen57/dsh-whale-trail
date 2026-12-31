@@ -173,6 +173,7 @@ export function AquariumEditor({preferences,collection,onSave,initialPane,localP
         {!browsing&&<><label>{t('光照','Light')}<select value={config.timeOfDay??'auto'} onChange={e=>void patch({timeOfDay:e.target.value as TimeOfDay})}>
           {lights.map(([id,label])=><option key={id} value={id}>{label}</option>)}
         </select></label>
+        {!localPreview&&data&&pane!=='scenes'&&<button type="button" className="wt-visit-open" onClick={()=>openDesk('share')}>{t('分享','Share')}</button>}
         <WaterControls profile={profileId} english={english} tank={config} equipped={equipped} data={data} revisit={revisit}/>
         <details className="wt-water-options"><summary>{t('动效','Motion')}</summary>
           <div className="wt-editor-controls">
