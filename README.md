@@ -4,50 +4,51 @@
 
 ## 下载统计 · Downloads
 
-GitHub 更新于 / Captured **2026-12-30 15:03 UTC**　·　npm 截至 / Through **2026-12-29 UTC**
+GitHub 更新于 / Captured **2026-12-31 15:16 UTC**　·　npm 截至 / Through **2026-12-30 UTC**
 
 | 渠道 / Source | 累计下载 / All time | 占比 / Share |
 | :--- | ---: | ---: |
-| [GitHub Releases](https://github.com/ShawnRen57/dsh-whale-trail/releases) | 1,528 | 71.2% |
-| [npm](https://www.npmjs.com/package/dsh-whale-trail) | 618 | 28.8% |
-| **合计 / Total** | **2,146** | 100.0% |
+| [GitHub Releases](https://github.com/ShawnRen57/dsh-whale-trail/releases) | 1,545 | 70.8% |
+| [npm](https://www.npmjs.com/package/dsh-whale-trail) | 638 | 29.2% |
+| **合计 / Total** | **2,183** | 100.0% |
 
 ## npm 近期趋势 · Recent npm activity
 
-近 7 天 / Last 7 days　**194**　·　近 30 天 / Last 30 days　**618**
+近 7 天 / Last 7 days　**185**　·　近 30 天 / Last 30 days　**638**
 
 | 日期 / UTC | 下载 / Downloads | 相对峰值 / Relative to peak |
 | :--- | ---: | :--- |
-| 2026-12-23 | 29 | ▰▰▰▰▰▰▰▰▰▰ |
 | 2026-12-24 | 35 | ▰▰▰▰▰▰▰▰▰▰▰▰ |
 | 2026-12-25 | 27 | ▰▰▰▰▰▰▰▰▰ |
 | 2026-12-26 | 25 | ▰▰▰▰▰▰▰▰▰ |
 | 2026-12-27 | 24 | ▰▰▰▰▰▰▰▰ |
 | 2026-12-28 | 29 | ▰▰▰▰▰▰▰▰▰▰ |
 | 2026-12-29 | 25 | ▰▰▰▰▰▰▰▰▰ |
+| 2026-12-30 | 20 | ▰▰▰▰▰▰▰ |
 
 ## 版本分布 · Versions
 
 | GitHub · 累计 / All time | 下载 / Downloads | 占比 / Share |
 | :--- | ---: | ---: |
-| `v1.0.1` | 1,177 | 77.0% |
-| `v3.0.0` | 142 | 9.3% |
-| `v4.0.1` | 112 | 7.3% |
-| `v3.1.0` | 50 | 3.3% |
+| `v1.0.1` | 1,179 | 76.3% |
+| `v3.0.0` | 142 | 9.2% |
+| `v4.0.1` | 118 | 7.6% |
+| `v3.1.0` | 50 | 3.2% |
 | `v4.0.0` | 11 | 0.7% |
 | `v1.0.0` | 9 | 0.6% |
 | `v3.4.0` | 9 | 0.6% |
+| `v5.0.0` | 6 | 0.4% |
 | `v0.3.0` | 5 | 0.3% |
 | `v0.2.4` | 4 | 0.3% |
 | `v2.0.0` | 4 | 0.3% |
+| `v4.1.0` | 4 | 0.3% |
 | `v3.2.0` | 2 | 0.1% |
 | `v3.3.0` | 2 | 0.1% |
-| `v4.1.0` | 1 | 0.1% |
 
 | npm · 近 7 天 / Last 7 days | 下载 / Downloads | 占比 / Share |
 | :--- | ---: | ---: |
-| `4.0.1` | 185 | 95.4% |
-| `0.0.0-stage` | 9 | 4.6% |
+| `4.0.1` | 178 | 96.2% |
+| `0.0.0-stage` | 7 | 3.8% |
 
 ## 统计说明 · How to read the numbers
 
