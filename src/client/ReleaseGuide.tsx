@@ -21,8 +21,8 @@ export function useGuide(profile?:string){
 type Lang={english:boolean};
 export function ReleaseHint({english:en,show}:Lang&{show:(next:boolean)=>void}){
  return <aside className="wt-guide-note">
-   <button onClick={()=>show(true)}><b>v{pkg.version}</b><strong>{en?'What’s new':'来看看我的海'}</strong>
-   <span>{en?'Invite friends with a link or a QR pass':'发一张入场券，邀请朋友来喂鱼'}</span><i aria-hidden="true">→</i></button>
+   <button onClick={()=>show(true)}><b>v{pkg.version}</b><strong>{en?'What’s new':'鲸鱼娘的工作日'}</strong>
+   <span>{en?'Return to the tasks that need you':'离开一会儿，回来看看哪些任务需要你'}</span><i aria-hidden="true">→</i></button>
    <button aria-label={en?'Dismiss update':'收起新版提示'} onClick={()=>show(false)}>×</button>
  </aside>;
 }
@@ -35,7 +35,7 @@ export function ReleaseGuide({english:en,data,go,back}:Lang&{data:Snapshot;go:(d
   ['routes',t('回游航线','Return voyages'),t('回看重访旧会话、多个 Agent 协作的瞬间。','Replay the stories of your return visits and agent teamwork.'),t('去回游','View log')],
   ['forms',t('特殊形态','Rare forms'),t('发现 12 款新形态，试试让小丑鱼披上珊瑚花纹。','Discover 12 new looks, including a coral pattern for your clownfish.'),t('看形态','View forms')],
   ['scenes',t('带走朋友的布景','Bring a reef home'),t('粘贴分享链接或布景码，比较差异后再应用。只放入你已经拥有的鱼和陈设。','Compare a link or scene code before applying it. Only your unlocked items carry over.'),t('去布景','Arrange')],
-  ['signals',t('鲸鱼娘的船队','The keeper’s fleet'),t('蓝帆代表工作中，等待你确认时她会举起黄旗。','Blue sails mean work is underway. A yellow flag asks for your attention.'),t('演示信号','See signals')],
+  ['signals',t('鲸鱼娘的船队','The keeper’s fleet'),t('桌宠可在 Mac 上本机编译。小猫会陪她读书、玩耍、打盹。','Build the desktop companion on your Mac and watch the kitten play and nap.'),t('演示信号','See signals')],
   ['annual',t('潮汐来信','Letters from the tide'),active?t('看看这一年你反复打磨的事。','Rediscover a thread you returned to.'):t('完成一次对话，开启年度回顾。','Complete one exchange to start your review.'),t('年度回顾','My year')],
   ['aquarium',t('鱼缸时光相册','Tank photo album'),t('保存这一刻，对照第一次开缸时的模样。','Keep a moment and compare it with your first tank.'),t('我的鱼缸','My tank')]
  ];
@@ -43,9 +43,9 @@ export function ReleaseGuide({english:en,data,go,back}:Lang&{data:Snapshot;go:(d
   <button className="wt-back-link" type="button" onClick={back}>‹ {t('返回','Back')}</button>
   <div className="wt-guide-cover" style={{backgroundImage:'linear-gradient(90deg,#061832f7 0%,#071a36c9 32%,#061c3522 91%),url("'+themes[1]!.url+'")'}}>
    <small>WHALE TRAIL　/　v{pkg.version}</small>
-   <h2>{t('来看看我的海','Come see my ocean')}</h2>
-   <p>{!active?t('完成第一轮对话，放入小鱼，就能请朋友来做客。','Finish your first exchange and add a fish to welcome visitors.'):t('选「分享」，发出链接或入场券。朋友打开浏览器，就能来你的鱼缸喂鱼。','Share a link or a QR pass. Friends can feed your fish in any browser.')}</p>
-   {active&&<button type="button" onClick={()=>go('aquarium')}>{t('去水族馆','My aquarium')} <span aria-hidden="true"> →</span></button>}
+   <h2>{t('鲸鱼娘的工作日','A day with the keeper')}</h2>
+   <p>{!active?t('完成第一轮对话，邀请小鱼入住。再去「伙伴」看看鲸鱼娘怎样帮你照看任务。','Finish your first exchange, add a fish and try task signals in Companions.'):t('把任务交给 Agent，去忙你的。回来时，点黄旗处理待确认的会话，或查看刚刚结束的几轮回复。','Leave your agent to work. Come back to a single recap and open the conversations that need you.')}</p>
+   {active&&<button type="button" onClick={()=>go('signals')}>{t('试试任务信号','Try task signals')} <span aria-hidden="true"> →</span></button>}
   </div>
   {notes.map(([dest,title,desc,cta],i)=><div className="wt-guide-row" key={dest}>
     <small aria-hidden="true">0{i+1}</small>

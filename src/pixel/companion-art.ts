@@ -32,6 +32,10 @@ function frameOf(s: CompanionState) {
     if (t < 280 || (t >= 700 && t < 840)) return 1;
     return t < 700 ? 2 : 3;
   }
+  if(s.stride!==undefined){
+    const step=Math.floor(s.stride);
+    return Math.abs(s.vx)<s.height*.28?(step&2):step;
+  }
   return Math.floor(s.actionMs * (s.action === 'run' ? .009 : .0064)) % 4;
 }
 
@@ -80,9 +84,9 @@ export function pixelCompanionPainter(button: HTMLButtonElement, getSheet: () =>
     // Reuse the stage clock. Idle and reduced motion incur no animation work.
     const elapsed=sailing&&!still?Math.max(0,Math.floor((s.clock-embarked)/100))*100:0;
     const waiting=signal?.state==='approval';
-    const held=!waiting && s.kitten && companionArt && (s.action==='idle'||s.action==='react') ? embraceFrame(s.kitten) : undefined;
+    const held=s.kitten && companionArt && (s.action==='idle'||s.action==='react') ? embraceFrame(s.kitten,s.daily?.motion==='nap'||s.daily?.motion==='together') : undefined;
     let d=s.daily;
-    if(sailing&&d&&s.action==='idle'&&held===undefined){
+    if(sailing&&d&&s.action==='idle'&&(waiting||held===undefined)){
       // Hold the flag continuously between two eight-second pose cycles.
       if(waiting)d={...d,motion:'signal',length:8000,elapsed,still};
       else if(!d.motion&&signal.state==='done'&&(still||elapsed<2350)){
@@ -93,11 +97,10 @@ export function pixelCompanionPainter(button: HTMLButtonElement, getSheet: () =>
     const daily=d&&s.action==='idle'?keeperPose(d,frameOf(s)):undefined;
     if(daily&&held!==undefined&&d?.motion==='snuggle'&&gift==='winter'){
       daily.seated=true;
-      daily.offset=daily.show*36;
     }
     const hold=held??(companionArt?daily?.open:undefined);
     const frame=hold??daily?.frame??frameOf(s), row=hold===undefined?(daily?.row??rows[s.action]):0, tile=row*4+frame;
-    const facing = waiting&&daily ? (side==='right'?-1:1) : held!==undefined && s.kitten ? s.kitten.side : s.action === 'walk' || s.action === 'run' ? s.facing : daily?.side??1;
+    const facing = held!==undefined && s.kitten ? s.kitten.side : waiting&&daily ? (side==='right'?-1:1) : s.action === 'walk' || s.action === 'run' ? s.facing : daily?.side??1;
     const persona=gift&&isPersonaOutfit(gift)?gift:undefined;
     const atlas=persona?getPersona():undefined;
     const sheet=atlas??(hold===undefined?getSheet():companionArt);
@@ -124,9 +127,20 @@ export function pixelCompanionPainter(button: HTMLButtonElement, getSheet: () =>
           ctx.save();ctx.globalAlpha=daily.show;
           behindKeeper(ctx,d,size,daily);
           ctx.restore();
-          if(daily.offset)ctx.translate(0,Math.round(size*daily.offset/320));
-          if(daily.seated&&daily.show>.25){
-            ctx.beginPath();ctx.rect(0,0,size,Math.round(size*254/320));ctx.clip();
+          if(!atlas){
+            if(daily.offset)ctx.translate(0,Math.round(size*daily.offset/320));
+            if(daily.lean){
+              // Rotate the actor, garment and any held prop as a unit around
+              // the supporting boot. Furniture stays in world coordinates.
+              const x=Math.round(size*.51),y=Math.round(size*ground/tileSize);
+              ctx.translate(x,y);ctx.rotate(daily.lean);ctx.translate(-x,-y);
+            }
+            if(daily.seated){
+              // A gentle change of posture about the point of contact. Both boots
+              // and the entire silhouette remain visible on the same baseline.
+              const settle=.05*daily.show;
+              ctx.translate(0,Math.round(size*settle*.94));ctx.scale(1,1-settle);
+            }
           }
         }
         const dressed=hold===1||hold===2;
@@ -139,10 +153,10 @@ export function pixelCompanionPainter(button: HTMLButtonElement, getSheet: () =>
           if(gift&&!isPersonaOutfit(gift))wearGift(ctx,gift,size,row,frame,hold!==undefined,!d||d.collar==='none');
           if(dressed&&d)catAdornment(ctx,d.collar,size,frame,true);
         }
-        if(helm)steer(ctx,size,elapsed,!!atlas);
+        if(helm&&persona!=='mbti-estp')steer(ctx,size,elapsed,!!atlas);
         if(daily&&d){
           ctx.globalAlpha=daily.show;
-          beforeKeeper(ctx,d,size,daily,gift,!!atlas);
+          beforeKeeper(ctx,d,size,daily,!!atlas||waiting&&held!==undefined);
         }
         ctx.restore();
         spill(ctx,size,size,period);

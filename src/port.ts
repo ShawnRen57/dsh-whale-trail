@@ -1,10 +1,15 @@
-/** Animation telemetry for the optional harbour. Never shared with the ledger or exported.
- * Only this closed three-field projection can leave the host. */
+/** Only this three-field visual signal and anonymous counts reach the desktop.
+ * The optional session handoff is resolved separately inside Harness. */
 export type PortState='idle'|'working'|'approval'|'done'|'failed';
 export interface PortSignal {state:PortState;count:number;since:number}
 export const idlePort=():PortSignal=>({state:'idle',count:0,since:0});
 
-export function portLabel({state,count}:PortSignal,english=false){
+export function portLabel({state,count}:PortSignal,english=false,waiting?:number){
+  if(state==='approval'&&waiting&&waiting<=count){
+    const rest=count-waiting;
+    return english?waiting+' awaiting approval'+(rest?' · '+rest+' running':''):
+      waiting+' 项待确认'+(rest?' · '+rest+' 项运行中':'');
+  }
   const text=english
     ? {idle:'Idle',working:'Agent working',approval:'Approval needed',done:'Reply ready',failed:'Turn incomplete'}
     : {idle:'空闲中',working:'Agent 工作中',approval:'等待你确认',done:'本轮回复完成',failed:'本轮未完成'};
@@ -31,7 +36,7 @@ const observed=new Set(['turn/start','turn/end','step/start','step/end','approva
 /** Subscribe only to live session/event. No session object, transcript, outcome, title,
  * prompt, diagnostic or tool argument is retained. Short, private ID maps are used
  * only to pair related edges across concurrently running main sessions. */
-export function createPort(){
+export function createPort(onResult?:(id:string,result:import('./work-log.ts').Outcome,at:number)=>void){
   const vessels=new Map<string,Vessel>();
   const recent=new Map<string,{seq:number;turn:number;ended:number}>();
   let flash:{state:'done'|'failed';since:number}|undefined;
@@ -85,7 +90,10 @@ export function createPort(){
     vessels.delete(id);
     if(recent.size>=256)recent.delete(recent.keys().next().value!);
     recent.set(id,{seq:event.seq,turn,ended:now});
-    if(kind!=='aborted')flash={state:kind==='completed'?'done':'failed',since:event.time};
+    if(kind!=='aborted'){
+      onResult?.(id,kind==='completed'?'done':kind,event.time);
+      flash={state:kind==='completed'?'done':'failed',since:event.time};
+    }
   }
   function status(now=Date.now()):PortSignal{
     if(!ordinal(now))return idlePort();
@@ -100,38 +108,67 @@ export function createPort(){
     if(flash)return {state:flash.state,count,since:flash.since};
     return count?{state:'working',count,since:first}:idlePort();
   }
-  return {observe,status,clear(){vessels.clear();recent.clear();flash=undefined;}};
+  function pending(now=Date.now()){
+    prune(now);
+    const waiting:string[]=[];
+    for(const [id,ship] of vessels){
+      for(const at of ship.waiting.values())if(now>=at){waiting.push(id);break;}
+    }
+    // Only the host can use this ID. One conversation may have several approvals.
+    return {count:waiting.length,unique:waiting.length===1?waiting[0]:
+      !waiting.length&&vessels.size===1?vessels.keys().next().value:undefined};
+  }
+  return {observe,status,pending,clear(){vessels.clear();recent.clear();flash=undefined;}};
 }
 
 // DSH 0.3.0-rc.2 exposes context services for session status and workspace
 // navigation. Capability-check them independently of the optional overlay.
 // These local references and the destination never enter a PortSignal or an RPC.
-interface Table<T> { getSnapshot():T }
-interface Row {blank?:boolean;origin?:string;parentId?:string}
+interface Table<T> { getSnapshot():T;subscribe?(fn:()=>void):()=>void }
+interface Row {blank?:boolean;origin?:string;parentId?:string;title?:string}
 interface Sessions {list:Table<{phase:string;ids:string[];byId:Record<string,Row>}>}
 interface Workspaces {list:Table<{phase:string;state?:string;archivedSessionIds:string[]}>}
-interface Status {running?:boolean;pendingInteraction?:{kind?:string}}
+interface Status {running?:boolean;pendingInteraction?:{kind?:string;key?:string}}
 type StatusTable=Table<ReadonlyMap<string,Status>>;
 interface Workspace {openSession(id:string):unknown}
-function read(ctx:unknown){
+export function portService<T>(ctx:unknown,name:string){
+  // Cordis throws for direct reads of un-injected services, even through
+  // optional chaining. Prefer the public lookup and isolate both fallbacks.
   try{
-    const c=ctx as {get?(service:string):unknown;sessions?:Sessions;workspaces?:Workspaces;uiSession?:{sessionStatus?:StatusTable};uiWorkspace?:Workspace};
-    const sessions=(c.get?.('sessions') as Sessions|undefined??c.sessions)?.list.getSnapshot();
-    const spaces=(c.get?.('workspaces') as Workspaces|undefined??c.workspaces)?.list.getSnapshot();
-    const status=(c.get?.('uiSession.sessionStatus') as StatusTable|undefined??c.uiSession?.sessionStatus)?.getSnapshot();
+    const value=(ctx as {get?(s:string):unknown})?.get?.(name);
+    if(value!=null)return value as T;
+  }catch{/* Unknown service on older clients. */}
+  try{return (ctx as Record<string,T>)?.[name];}catch{return;}
+}
+export function statusService(ctx:unknown){
+  for(const name of ['uiSession:sessionStatus','uiSession.sessionStatus']){
+    const source=portService<StatusTable>(ctx,name);
+    if(typeof source?.getSnapshot==='function')return source;
+  }
+  try{return portService<{sessionStatus?:StatusTable}>(ctx,'uiSession')?.sessionStatus;}catch{return;}
+}
+export function readPort(ctx:unknown){
+  try{
+    const sessions=portService<Sessions>(ctx,'sessions')?.list.getSnapshot();
+    const spaces=portService<Workspaces>(ctx,'workspaces')?.list.getSnapshot();
+    const status=statusService(ctx)?.getSnapshot();
     if(!sessions||!spaces||!status||sessions.phase!=='ready'||spaces.phase==='pending'||spaces.state==='error'||
        !Array.isArray(sessions.ids)||!Array.isArray(spaces.archivedSessionIds))return;
     const archived=new Set(spaces.archivedSessionIds);
-    const active:string[]=[],waiting:string[]=[];
+    const active:string[]=[],waiting:string[]=[],eligible=new Set<string>();
     for(const id of sessions.ids){
       const row=sessions.byId[id];
-      if(!row||row.blank||row.origin!==undefined||row.parentId!==undefined||archived.has(id))continue;
+      if(typeof id!=='string'||!id||eligible.has(id)||!row||row.blank||row.origin!==undefined||row.parentId!==undefined||archived.has(id))continue;
+      eligible.add(id);
       const item=status.get(id);
-      if(!item?.running)continue;
+      if(!item?.running&&item?.pendingInteraction?.kind!=='approval')continue;
       active.push(id);
       if(item.pendingInteraction?.kind==='approval')waiting.push(id);
     }
-    return {active,waiting,workspace:()=>c.get?.('uiWorkspace') as Workspace|undefined??c.uiWorkspace};
+    return {active,waiting,eligible,
+      title:(id:string)=>{const s=sessions.byId[id]?.title;return typeof s==='string'?s.trim().slice(0,100):'';},
+      approval:(id:string)=>status.get(id)?.pendingInteraction?.key,
+      workspace:()=>portService<Workspace>(ctx,'uiWorkspace')};
   }catch{return;}
 }
 
@@ -139,7 +176,7 @@ function read(ctx:unknown){
  * An existing terminal flash or delayed approval still belongs to the host.
  * A zero timestamp means the UI did not observe when the work began. */
 export function currentPort(ctx:unknown,fallback:PortSignal):PortSignal{
-  const live=read(ctx);
+  const live=readPort(ctx);
   if(!live||!live.active.length)return fallback;
   const count=Math.max(live.active.length,fallback.count);
   if(live.waiting.length&&fallback.state!=='approval')return {state:'approval',count,since:0};
@@ -152,12 +189,12 @@ export function currentPort(ctx:unknown,fallback:PortSignal):PortSignal{
 export function portDestination(ctx:unknown,signal:PortSignal):(()=>boolean)|undefined{
   if(signal.state!=='working'&&signal.state!=='approval')return;
   function target(){
-    const live=read(ctx);
+    const live=readPort(ctx);
     if(!live||live.active.length!==signal.count)return;
     const candidates=signal.state==='approval'?live.waiting:live.active;
     if(candidates.length!==1||signal.state==='working'&&live.waiting.length)return;
     const workspace=live.workspace();
-    if(typeof workspace?.openSession==='function')return {id:candidates[0],workspace};
+    if(typeof workspace?.openSession==='function')return {id:candidates[0],approval:live.approval(candidates[0]),workspace};
   }
   try{
     const initial=target();
@@ -165,7 +202,7 @@ export function portDestination(ctx:unknown,signal:PortSignal):(()=>boolean)|und
     return ()=>{
       try{
         const current=target();
-        if(!current||current.id!==initial.id)return false;
+        if(!current||current.id!==initial.id||current.approval!==initial.approval)return false;
         current.workspace.openSession(current.id);
         return true;
       }catch{return false;}

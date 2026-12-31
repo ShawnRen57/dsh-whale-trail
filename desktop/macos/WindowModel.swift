@@ -51,7 +51,7 @@ struct Options {
 
 enum Protocol33 {
     static let actions = ["wave", "cuddle", "play"]
-    static let commands = ["snooze", "mute", "back", "hide", "show", "pass", "lock", "top", "small", "medium", "large"]
+    static let commands = ["review", "handoff", "snooze", "mute", "back", "hide", "show", "pass", "lock", "top", "small", "medium", "large"]
     static let observations = ["held", "follow", "play", "react"]
 
     // Rebuild outbound messages instead of echoing anything supplied by the renderer.

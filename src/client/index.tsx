@@ -3,6 +3,7 @@ import annualStyle from './year-at-sea.css';
 import backupStyles from './backup.css';
 import updateStyles from './update.css';
 import {bindSpriteReader} from './sheets.ts';
+import {WorkInbox} from './WorkInbox.tsx';
 import {registerPort} from './PortSignal.tsx';
 import {Component,createContext,useSyncExternalStore,useContext,useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
@@ -119,7 +120,7 @@ function install(base:Context):void{const ctx=base as ClientContext;
   const copy=usePageCopy();
   const current=useSyncExternalStore(preferencesStore.subscribe,preferencesStore.getSnapshot,()=>undefined) as PagePreferences|undefined;
   return <OpenInstrument.Provider value={setTab}>
-    <SurfaceBoundary>{api.partner&&current?.profileId&&<PartnerLink call={api.partner} profile={current.profileId} english={copy===en} lighting={current.aquarium.timeOfDay}/>}</SurfaceBoundary><SurfaceBoundary><PageAquarium store={preferencesStore} Background={AquariumBackground} Instrument={InstrumentSurface}/></SurfaceBoundary><SurfaceBoundary><AccountMenuBridge/></SurfaceBoundary>
+    <SurfaceBoundary>{api.partner&&current?.profileId&&<PartnerLink call={api.partner} profile={current.profileId} english={copy===en} lighting={current.aquarium.timeOfDay}/>}</SurfaceBoundary><SurfaceBoundary>{api.partner&&current?.profileId&&<WorkInbox profile={current.profileId} english={copy===en} call={api.partner}/>}</SurfaceBoundary><SurfaceBoundary><PageAquarium store={preferencesStore} Background={AquariumBackground} Instrument={InstrumentSurface}/></SurfaceBoundary><SurfaceBoundary><AccountMenuBridge/></SurfaceBoundary>
     {tab && <BadgeDialog key={tab} api={api} copy={copy} initialTab={tab} onClose={()=>setTab(undefined)}/>}</OpenInstrument.Provider>;
  }
  ctx.effect(()=>installOptionalOverlay(ctx.slots,BackgroundSurface),'whale-trail: optional page background');

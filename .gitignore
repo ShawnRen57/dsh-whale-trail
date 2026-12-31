@@ -5,6 +5,7 @@ vendor/
 !/lib/index.js
 !/lib/index.js.map
 !/lib/client.js
+!/lib/companion-source.json
 !/lib/remote.js
 !/lib/typert.js
 !/lib/sprites/

@@ -202,8 +202,190 @@ test('agent signals are opt-in, anonymous, hidden when idle and removed after a 
   host.request('show');
   assert.deepEqual(c.noticeKinds(),['approval']);
   done(6);
+  t.mock.timers.tick(3000);
   assert.deepEqual(c.messages.at(-1),{type:'notice',kind:'done'});
   assert.doesNotMatch(JSON.stringify(c.messages),/ephemeral|not for display|demo-local/);
+});
+
+function finishTurn(host,id,kind){
+  const active={...session,id};
+  host.observe(active,event(2,'turn/start',{turn:1,title:'private subject'}));
+  const end=event(3,'turn/end',{turn:1,reason:{kind,message:'private details'}});
+  host.observe(active,end);
+  host.observe(active,end); // duplicate delivery must not change either count
+}
+
+test('desktop batches live outcomes, omits cancellations, and never sends work keys or text',t=>{
+  const {host,start}=setup(t);
+  const c=start({agent:true,port:true});
+  finishTurn(host,'secret-1','completed');
+  t.mock.timers.tick(1100);
+  for(const kind of ['completed','aborted','blocked','max-tokens','error']){
+    finishTurn(host,'secret-'+kind,kind);
+  }
+  t.mock.timers.tick(1299);
+  assert.deepEqual(c.noticeKinds(),[]);
+  t.mock.timers.tick(601);
+  assert.deepEqual(c.messages.filter(m=>m.type==='notice'),[{type:'notice',kind:'done',done:2,failed:3}]);
+  const {work}=host.status();
+  assert.deepEqual([work.done,work.failed,work.waiting],[2,3,0]);
+  assert.deepEqual(work.results.map(r=>r.result),['error','max-tokens','blocked','done','done']);
+  assert.doesNotMatch(JSON.stringify(work),/secret-|private/);
+  const wire=JSON.stringify(c.messages);
+  assert.doesNotMatch(wire,/secret-|private|epoch|key|results|demo-local/);
+  for(const token of [work.epoch,...work.results.map(r=>r.key)])assert.ok(!wire.includes(token));
+  c.line('command','snooze');
+  t.mock.timers.tick(300000);
+  assert.deepEqual(c.messages.filter(m=>m.type==='notice').at(-1),{type:'notice',kind:'done',done:2,failed:3});
+  assert.equal(c.noticeKinds().length,2);
+});
+
+test('snoozing before a later result preserves both counts without a catch-up burst',t=>{
+  const {host,start}=setup(t);
+  const c=start({agent:true});
+  finishTurn(host,'one','completed');
+  t.mock.timers.tick(3000);
+  c.line('command','snooze');
+  finishTurn(host,'two','error');
+  t.mock.timers.tick(299999);
+  assert.deepEqual(c.noticeKinds(),['done']);
+  t.mock.timers.tick(1);
+  assert.deepEqual(c.messages.filter(m=>m.type==='notice').at(-1),{type:'notice',kind:'done',done:1,failed:1});
+});
+
+test('a new batch inside the ten-second cooldown waits and keeps any later outcomes',t=>{
+  const {host,start}=setup(t);
+  const c=start({agent:true});
+  finishTurn(host,'one','completed');
+  t.mock.timers.tick(3000);
+  finishTurn(host,'two','error');
+  t.mock.timers.tick(5000);
+  finishTurn(host,'three','blocked');
+  t.mock.timers.tick(4999);
+  assert.deepEqual(c.noticeKinds(),['done']);
+  t.mock.timers.tick(1);
+  assert.deepEqual(c.messages.filter(m=>m.type==='notice'),[
+    {type:'notice',kind:'done'},{type:'notice',kind:'done',done:0,failed:2}
+  ]);
+});
+
+test('hide, mute, quiet hours, opt-out and helper exit discard pending batches',t=>{
+  const {host,start}=setup(t);
+  const c=start({agent:true});
+  const enabled={...options,agent:true};
+  finishTurn(host,'before-hide','completed');
+  host.request('hide');
+  finishTurn(host,'hidden','error');
+  host.request('show');
+  t.mock.timers.tick(3000);
+  finishTurn(host,'before-mute','error');
+  c.line('command','mute');
+  finishTurn(host,'muted','completed');
+  host.request('unmute');
+  t.mock.timers.tick(3000);
+  host.request('configure',{...enabled,quiet:true,quietStart:'11:00',quietEnd:'13:00'});
+  finishTurn(host,'quiet','error');
+  host.request('configure',enabled);
+  t.mock.timers.tick(3000);
+  finishTurn(host,'before-opt-out','blocked');
+  host.request('configure',options);
+  finishTurn(host,'disabled','error');
+  host.request('configure',enabled);
+  t.mock.timers.tick(3000);
+  finishTurn(host,'old-process','completed');
+  host.request('back');
+  const next=start({agent:true});
+  t.mock.timers.tick(3000);
+  assert.deepEqual(c.noticeKinds(),[]);
+  assert.deepEqual(next.noticeKinds(),[]);
+  finishTurn(host,'after-restart','error');
+  t.mock.timers.tick(3000);
+  assert.deepEqual(next.messages.at(-1),{type:'notice',kind:'done',done:0,failed:1});
+});
+
+test('handoff is single-use, profile scoped, and counts conversations awaiting approval',async t=>{
+  const {host,start,rpc}=setup(t);
+  const c=start({port:true});
+  const first={...session,id:'private-session'},second={...session,id:'private-other'};
+  for(const s of [first,second])host.observe(s,event(2,'turn/start',{turn:1}));
+  const state=()=>c.messages.findLast(m=>m.type==='port');
+  const handoff=()=>c.line('command','handoff');
+  const take=()=>rpc({type:'partner',action:'take',profile});
+  t.mock.timers.tick(1000);
+  handoff();
+  assert.deepEqual((await take()).work.request,{at:Date.now()});
+  for(const seq of [3,4])host.observe(first,event(seq,'approval/asked',{id:'private-ask'+seq}));
+  t.mock.timers.tick(1499);
+  assert.equal(host.status().work.waiting,0);
+  t.mock.timers.tick(1);
+  assert.equal(host.status().work.waiting,1);
+  assert.equal(state().waiting,1);
+  assert.deepEqual(state().port,{state:'approval',count:2,since:Date.now()});
+  handoff();
+  const request=host.status().work.request;
+  assert.match(request.direct,/^[a-f0-9]{64}$/);
+  await assert.rejects(rpc({type:'partner',action:'take',profile:'other'}),/profile/i);
+  const claims=await Promise.all([take(),take()]);
+  assert.deepEqual(claims.map(s=>s.work.request),[request,undefined]);
+  host.observe(second,event(3,'approval/asked',{id:'private-second'}));
+  t.mock.timers.tick(2000);
+  assert.equal(state().waiting,2);
+  handoff();
+  assert.deepEqual((await take()).work.request,{at:Date.now()});
+  host.observe(second,event(4,'approval/decided',{id:'private-second'}));
+  handoff(); // desktop has not received the change, so even a unique target is unsafe
+  assert.deepEqual((await take()).work.request,{at:Date.now()});
+  handoff();
+  assert.equal((await take()).work.request.direct,request.direct);
+  host.observe(first,event(5,'turn/end',{turn:1,reason:{kind:'completed'}}));
+  assert.equal(host.status().work.results[0].key,request.direct);
+  assert.doesNotMatch(JSON.stringify(c.messages),/private-|direct|epoch|demo-local/);
+  assert.ok(!JSON.stringify(c.messages).includes(request.direct));
+  assert.deepEqual(c.noticeKinds(),[],'handoff works independently of desktop reminders');
+});
+
+test('a target replaced in the same millisecond falls back to the list',t=>{
+  const {host,start}=setup(t);
+  const c=start({port:true});
+  const a={...session,id:'a'},b={...session,id:'b'};
+  host.observe(a,event(2,'turn/start',{turn:1}));
+  host.status();
+  host.observe(a,event(3,'turn/end',{turn:1,reason:{kind:'aborted'}}));
+  host.observe(b,event(2,'turn/start',{turn:1}));
+  c.line('command','handoff');
+  assert.deepEqual(host.request('take').work.request,{at:Date.now()});
+  c.line('command','review');
+  assert.deepEqual(host.request('take').work.request,{at:Date.now()});
+});
+
+test('a return request expires and cannot survive hide, disable, restart or a stale helper',t=>{
+  const {host,start}=setup(t);
+  const c=start({port:true});
+  const handoff=()=>c.line('command','handoff');
+  const claim=()=>host.request('take').work?.request;
+  host.observe(session,event(2,'turn/start',{turn:1}));
+  const before=host.status().work.epoch;
+  handoff();
+  assert.ok(host.status().work.request.direct);
+  t.mock.timers.tick(12001);
+  assert.equal(claim(),undefined);
+  handoff();
+  host.request('hide');
+  handoff();
+  assert.equal(claim(),undefined);
+  host.request('show');
+  handoff();
+  host.request('configure',options);
+  handoff();
+  assert.equal(host.status().work,undefined);
+  host.request('configure',{...options,port:true});
+  assert.notEqual(host.status().work.epoch,before);
+  assert.equal(claim(),undefined);
+  handoff();
+  host.request('back');
+  start({port:true});
+  handoff();
+  assert.equal(claim(),undefined);
 });
 
 test('missing or stuck helpers fall back cleanly and late output cannot replace a retry',t=>{

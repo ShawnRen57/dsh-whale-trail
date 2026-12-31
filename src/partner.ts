@@ -40,7 +40,7 @@ export function accessory(style:Outfit,sky?:string,festival?:FestivalKind):Acces
   if(festival)return festival;
   if(sky==='rain'||sky==='snow')return sky;
 }
-export const partnerActions=['motion','status','invite','configure','back','water','hide','show','wave','cuddle','play','test','mute','unmute','snooze'] as const;
+export const partnerActions=['motion','status','prepare','take','invite','configure','back','water','hide','show','wave','cuddle','play','test','mute','unmute','snooze'] as const;
 export type PartnerAction=typeof partnerActions[number];
 export interface PartnerPreferences extends Omit<DailyOptions,'days'>{
   port:boolean;
@@ -61,6 +61,8 @@ export type PartnerOptions=PartnerPreferences & {
   rare?:boolean; motion?:Motion; english:boolean; reduced:boolean; offworkAt:number[]; sky:import('./pixel/weather.ts').WeatherMode; lighting:import('./collection.ts').TimeOfDay; seasonal:boolean;
 };
 export interface PartnerStatus{
+  setup?:'ready'|'building'|'tools'|'package'|'build'|'integrity';
+  work?:import('./work-log.ts').WorkSnapshot;
   port?:PortSignal;
   event?:{kind:'fish'|'badge';at:number};
   days?:number;

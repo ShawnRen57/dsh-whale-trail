@@ -22,6 +22,8 @@
 
 Your first exchange with an agent unlocks a blue whale calf and a clownfish. Let them swim across the new chat screen, then tap the water to draw the fish closer. The aquarium slips away as soon as the conversation starts.
 
+**v4.3.0 · Work companion** · [Step away while your agents work](#companion). Come back to one recap, review pending approvals and return to the right conversation.
+
 **v4.2.0 · Come see my ocean** · [Visit a shared reef](https://shawnren57.github.io/dsh-whale-trail/?lang=en#sea=1.121q65t.AgEtBLAOAAE4OVALCCgwMVISEDoKEQABAgMEBQcrKAICggCuA44D_AUAAxgDJwUUAwUCAwMBAA). Feed the fish, wave to the keeper and take a favorite arrangement home. No sign-in or installation needed. [Invite a friend](#scene-share).
 
 **v4.1.0** · [Read your annual letter](#year-at-sea) and see what earned you each keyword. [Name your favorite fish](#sea-friends) and keep a picture of your first reef in the [Time album](#time-album).
@@ -34,7 +36,7 @@ Your first exchange with an agent unlocks a blue whale calf and a clownfish. Let
 
 ## Install or update
 
-**Version guide** · Anyone can open a v4.2.0 pass in the browser. Creating one currently requires the plugin on the main branch. The [GitHub release](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v4.1.0) is v4.1.0 and npm is v4.0.1. Both releases can import the `WT4.` codes from the visitor page.
+**Version guide** · The main branch is at v4.3.0. Task handoff, local desktop setup and creating visitor passes currently require this branch. Anyone can open a pass in a browser. The [GitHub release](https://github.com/ShawnRen57/dsh-whale-trail/releases/tag/v4.1.0) is v4.1.0 and npm is v4.0.1. Both releases can import the `WT4.` codes from the visitor page.
 
 Whale Trail is a community plugin for the **DeepSeek Harness desktop app**. Choose one method below. If you already have a tank, [export a backup](#transfer) before updating.
 
@@ -244,8 +246,21 @@ In **Companions → Agent signals**, enable **Show Agent activity on the keeper*
 ![The keeper at rest, working, juggling sessions, waiting for approval, celebrating success and reporting a failure](docs/images/v40-signals.gif)
 
 - **Boats appear as work starts.** The number on the sail shows how many sessions are running. The keeper leads up to three boats. A yellow flag asks for your attention. A green check marks success and an orange exclamation mark signals a failure. The boats leave when the work is done.
-- **Click a boat or a yellow flag** to return to the session when Whale Trail can identify a single target. You approve actions in Harness. Signals are off by default and updates preserve your setting.
-- **Reminders** include a focus timer, an end-of-shift alert, approval requests and completed replies. They require the optional desktop companion, an experimental macOS feature. [Build the companion and plugin locally](docs/DEVELOPMENT.md#companion) to keep them visible over other apps. The standard package already includes the keeper and kitten inside Harness.
+- Signals are off by default and updates preserve your setting. Desktop reminders for breaks, the end of a shift and agent activity are separate.
+
+#### v4.3.0 on main · Pick up where you left off
+
+**Two approvals waiting, one task still running.** Click a flag or boat to open a single clear match. If several conversations need attention, pick one from a waiting-first list. Only Harness can approve an action.
+
+**See what changed.** After at least five seconds away, a brief shows new results and pending approvals. Review just that interval or open **Companions → Agent signals → Review tasks** for recent turns. Failures, blocks and token limits have separate labels. A completed reply means one turn has ended.
+
+<p align="center"><img src="docs/images/v43-tasks-en.png" width="448" alt="Two conversations awaiting approval, one running and recent turn results"></p>
+
+Titles start hidden every time. The last 40 results live in memory for up to 12 hours. Turning off signals or quitting clears them. For unavailable matches, check the Harness sidebar.
+
+**Keep them on your desktop.** On macOS 12 or newer with Apple Command Line Tools, choose **Companions → Build & invite**. The helper builds and signs locally once. Cancel at any time or reuse it next time. Right-click the keeper or use the menu bar to review tasks. Nearby results share one notification. The aquarium works without the helper. [Setup details](docs/DEVELOPMENT.md#companion).
+
+![Six examples of the keeper and kitten reading, playing, running, resting and signalling](docs/images/v43-companions.gif)
 
 <details>
 <summary>See the keeper track three sessions at once</summary>

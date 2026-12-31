@@ -69,6 +69,7 @@ final class Companion: NSObject, NSApplicationDelegate, WKNavigationDelegate, WK
     private var hitClock: Timer?
     private var watchdog: Timer?
     private var keeperHint: String?
+    private var taskLink = false
     private var hintRevision = 0
 
     init(preview: Bool) {
@@ -192,7 +193,10 @@ final class Companion: NSObject, NSApplicationDelegate, WKNavigationDelegate, WK
             }
         case "act":
             guard let kind = message["kind"] as? String, Protocol33.actions.contains(kind) else { return }
-        case "notice", "port", "daily": break
+        case "port":
+            let linked = message["port"] is Message
+            if taskLink != linked { taskLink = linked; fillMenu() }
+        case "notice", "daily": break
         default: return
         }
         forward(message)
@@ -232,6 +236,7 @@ final class Companion: NSObject, NSApplicationDelegate, WKNavigationDelegate, WK
             updateHit()
         } else if ready && configured, let outbound = Protocol33.outbound(m) {
             if preview && type == "command" { previewCommand(outbound["kind"]!) }
+            else if type == "command", let kind = outbound["kind"], ["handoff","review"].contains(kind) { handoff(kind) }
             else { send(outbound) }
         }
     }
@@ -346,6 +351,10 @@ final class Companion: NSObject, NSApplicationDelegate, WKNavigationDelegate, WK
         }
         if options.hidden { item("show","显示伙伴","Show companions") }
         else {
+            if taskLink && !preview {
+                item("review","查看任务","View tasks")
+                commands.addItem(.separator())
+            }
             item("cuddle","抱抱小猫","Cuddle the kitten")
             item("play","陪小猫玩","Play with the kitten")
             item("wave","挥挥手","Wave hello")
@@ -365,9 +374,19 @@ final class Companion: NSObject, NSApplicationDelegate, WKNavigationDelegate, WK
         else { item("back","回到水族馆","Return to aquarium") }
     }
 
+    // Ask the foreground renderer to resolve the destination. Never accept a
+    // session ID or a URL from the web view, or launch another copy of DSH.
+    private func handoff(_ kind:String) {
+        guard taskLink && !preview && !options.hidden,
+              let app = NSRunningApplication.runningApplications(withBundleIdentifier:"com.deepseek.dsh").first else { return }
+        send(["type":"command","kind":kind])
+        app.activate(options:[.activateAllWindows, .activateIgnoringOtherApps])
+    }
+
     @objc private func invoke(_ item:NSMenuItem) {
         guard let id = item.representedObject as? String else { return }
-        if id == "reset" { dock(reset:true) }
+        if id == "review" { handoff(id) }
+        else if id == "reset" { dock(reset:true) }
         else if Protocol33.actions.contains(id) { forward(["type":"act","kind":id]) }
         else if preview { previewCommand(id) }
         else if Protocol33.commands.contains(id) { send(["type":"command","kind":id]) }

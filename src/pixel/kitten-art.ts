@@ -34,8 +34,7 @@ export function kittenPainter(button:HTMLButtonElement,getSheet:()=>HTMLImageEle
     const still=k.phase==='sit';
     const beat=d&&m&&['light','sleep','catstretch','tease','groom','paw','gift'].includes(m)?poseTime(d):0;
     const pose=[period,frame,facing,suit,d?.coat,d?.collar,d?.toy,m,beat,still].join('/');
-    const resting=still&&m==='sleep', stretch=still&&m==='catstretch';
-    if(stretch||resting)frame=0;
+    const customPose=still&&m&&['sleep','catstretch','paw','groom','tease'].includes(m);
     if(width!==lastSize||lastFrame!==pose){
       if(width!==lastSize){
         cat.width=width;cat.height=height;
@@ -45,12 +44,11 @@ export function kittenPainter(button:HTMLButtonElement,getSheet:()=>HTMLImageEle
       ctx.clearRect(0,0,width,height);ctx.imageSmoothingEnabled=false;ctx.save();
       if(facing<0){ctx.translate(width,0);ctx.scale(-1,1);}
       if(d)catFurniture(ctx,d,width,still,false);
-      const atlas=kittenCoat(sheet,d?.coat,button.ownerDocument);
       ctx.save();
-      if(d&&(stretch||resting)){
-        const [x,y]=catRestPose(ctx,d,width,atlas);
+      if(d&&customPose){
+        const [x,y]=catRestPose(ctx,d,width);
         ctx.translate(x,y);
-      }else ctx.drawImage(atlas,frame*320,320,320,160,0,0,width,height);
+      }else ctx.drawImage(kittenCoat(sheet,d?.coat,button.ownerDocument),frame*320,320,320,160,0,0,width,height);
       if(d&&d.collar!=='none')catAdornment(ctx,d.collar,width,frame,false);
       else if(suit&&isPersonaOutfit(suit))personaPin(ctx,suit,width,frame);
       else if(suit)dressKitten(ctx,suit,width,frame);

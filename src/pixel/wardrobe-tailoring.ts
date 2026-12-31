@@ -177,8 +177,26 @@ function skirt(p:Brush,s:Suit,cut:Pattern,r:number,frame:number){
     // Checked skirt and a barista apron tied under the knit cardigan.
     for(const v of [.37,.62,.83])strip(-.94,.94,v,v+.05,dark);
     for(const u of [-.78,-.46,-.13,.17,.49,.74])seam('#fbc787',2,...at(u,.06),...at(u,.89));
-    strip(-.48,.66,0,.70,blush);strip(-.43,.60,.02,.65,ivory);
-    seam(brass,3,...at(-.18,.49),...at(.33,.51));
+    // Rounded linen apron, shaded folds and a small embroidered coffee bean.
+    // The piping follows the pose-specific fall of the skirt.
+    const apron=(c:string,extent:number,drop:number)=>{
+      fill(c,...at(-extent+.09,.01),...at(extent+.09,.01),...at(extent+.13,.38),
+        ...at(extent+.05,drop-.13),...at(extent-.09,drop-.04),...at(.08,drop),
+        ...at(.25-extent,drop-.04),...at(.12-extent,drop-.14),...at(.05-extent,.38));
+    };
+    apron(brass,.59,.79);apron(blush,.53,.76);apron(ivory,.44,.69);
+    for(const u of [-.21,.37]){
+      fill(blush,...at(.07,.05),...at(u,.64),...at(u+.07,.60));
+    }
+    for(let i=0;i<7;i++){
+      const u=.145*i-.35;
+      disk(ivory,...at(u,.73-.51*(u-.07)**2),4);
+    }
+    if(!sprint){
+      const [a,b]=at(.09,.51);
+      disk(shade,a,b,7);
+      seam(light,2,a+3,b-4,a,b-2,a,b+1,a-4,b+4);
+    }
   }else if(s==='beach'||s==='pearl'){
     for(const v of [.1,.41,.66]){
       strip(-.82,.92,v-.1,v+.16,cloth);
@@ -270,12 +288,51 @@ export function tailor(p:Brush,s:Suit,r:number,f:number,carry:boolean,neck:Pair)
   if(s==='beach'||s==='pearl')bow(p,waist+4,wy-3,16,dark,contrast,jewel);
   const cape=s==='navigator'||s==='astro'||s==='star'||s==='pearl'||s==='polar';
   const w=cape?8:2;
+  const tailored=s==='captain'||s==='coffee'||s==='sakura';
   for(const dir of [-1,1]){
     const edge=dir<0?back-w:front;
     const sh=x+(dir<0?-21:18),sy=y+4;
     const fy=dir<0?hem+w:y+29;
     const tip=button+dir*(scarf?2:13);
-    const classic=s==='coffee'||s==='surf'||s==='rain';
+    if(tailored){
+      // Rounded, asymmetric sleeves sit above the wrist openings. Keep the
+      // outer edge high when the arm lifts or is reaching to pick up the cat.
+      const raised=!carry&&r===3&&f>0&&dir<0;
+      const end=raised?Math.min(fy-12,sy+15):carry||r===1?sy+18:fy;
+      const ex=carry&&dir>0?sh+9:edge;
+      const collar=button+dir*9,elbow=sh+dir*9;
+      fill(ink,button,y+9,sh,sy-4,elbow,sy,ex,end-6,ex-3*dir,end+1,
+        sh-dir*3,end+6,collar,end+3,button,y+21);
+      fill(shade,button,y+11,sh,sy-1,elbow-dir*2,sy+2,ex-3*dir,end-6,
+        ex-5*dir,end-1,sh-dir*3,end+3,collar,end+1,button,y+18);
+      fill(cloth,button,y+11,sh,sy,elbow-dir*2,sy+3,ex-5*dir,end-5,
+        sh-dir*6,end,collar,end-3,button,y+19);
+      fill(light,sh-dir*3,sy,sh+dir*6,sy+4,ex-dir*6,end-8,sh,sy+9);
+      if(s==='captain'){
+        // Naval lapel and a sloped gold braid with suspended brass studs.
+        fill(dark,button,y+9,sh,sy,sh+dir*3,sy+9,sh-dir*6,sy+10,
+          sh,sy+15,button,y+33);
+        seam(gold,2,sh,sy+15,button+dir*5,y+28);
+        const a=sh+dir*3;
+        seam(brass,5,a-dir*5,sy+4,a+dir*4,sy+6,a+dir*9,sy+11);
+        seam(trim,2,a-dir*5,sy+3,a+dir*4,sy+5,a+dir*9,sy+10);
+        for(const j of [0,1,2]){
+          const u=a+dir*(j*4-2),v=sy+9+j*2;
+          disk(brass,u,v,3);disk(lemon,u,v-1,2);
+        }
+      }else if(s==='coffee'){
+        seam(light,3,sh,sy+8,sh-dir*2,end-6,collar+dir*3,end-2);
+        seam(blush,4,sh-dir*6,sy+2,collar,y+24,waist+dir*10,wy-8);
+        seam(trim,2,sh-dir*6,sy+2,collar,y+24);
+      }else{
+        // The two folded silk panels cross at the waist.
+        seam(dark,7,sh-dir*4,sy+2,button,y+21,waist-dir*10,wy-12);
+        seam(trim,3,sh-dir*4,sy+1,button,y+20,waist-dir*10,wy-13);
+        if(dir<0)blossom(p,sh+dir*3,sy+13,6,dark,petal);
+        else gem(p,sh,sy+12,4,trim);
+      }
+      continue;
+    }
     fill(ink,button,y+9,sh,sy-5,edge,fy-8,edge-2*dir,fy+7,tip,fy+9,button,y+22);
     fill(dark,button+dir,y+10,sh,sy-2,edge-3*dir,fy-6,edge-4*dir,fy+5,tip,fy+6,button+dir,y+21);
     fill(s==='beach'?light:cloth,button+2*dir,y+12,sh,sy,edge-5*dir,fy-5,edge-6*dir,fy+1,tip,fy+3,button+dir*3,y+19);
@@ -287,20 +344,15 @@ export function tailor(p:Brush,s:Suit,r:number,f:number,carry:boolean,neck:Pair)
       seam(shade,2,edge-dir*7,fy+2,tip+dir*3,fy+5);
     }
     if(blazer){
-      fill(s==='captain'?shade:white,button,y+8,sh,sy-1,sh+dir*2,sy+10,sh-dir*7,sy+11,sh,sy+16,button,y+34);
+      fill(white,button,y+8,sh,sy-1,sh+dir*2,sy+10,sh-dir*7,sy+11,sh,sy+16,button,y+34);
       seam(contrast,2,sh,sy+16,button,y+34);
-      if(s==='captain'){
-        const a=sh+dir*5;
-        for(const dx of [-6,-1,4])box(brass,a+dx,sy+9,4,10);
-        box(gold,a-9,sy+5,19,7);box(lemon,a-7,sy+5,13,3);
-      }
     }else if(scarf){
       seam(trim,4,sh,sy+1,button+dir*(dir>0?2:-6),y+21,waist+(dir>0?-10:4),wy-13);
       blossom(p,sh,sy+14,6,dark,trim);
     }else if(cape){
       const xx=(edge+tip)*.5;
       gem(p,xx,fy-10,6,trim);box(jewel,xx+dir*7,fy-16,4,4);
-    }else if(classic&&s==='surf'){
+    }else if(s==='surf'){
       seam('#ad3350',9,sh,sy+2,button+dir*8,y+18,waist+dir*9,wy-4);
       seam(contrast,7,sh,sy+2,button+dir*8,y+17,waist+dir*9,wy-5);
       seam('#ffc39c',2,sh,sy+1,button+dir*9,y+15,waist+dir*10,wy-7);
@@ -485,30 +537,19 @@ export function fieldGear(p:Brush,s:NewSuit,r:number,f:number,carry:boolean,pock
   if(carry)return;
   if(!front&&r===3&&f===3)return;
   if(s==='researcher'){
-    const x=front?u:u-6,y=front?v-8:v+7;
+    // A journal hangs from the belt, leaving the illustrated palms intact.
+    const x=front?u-41:u-6,y=front?v+3:v+7;
+    if(front){
+      seam(ink,6,x-6,y-17,x+15,y-38,x+14,y-17);
+      seam(brass,3,x-6,y-17,x+15,y-38,x+14,y-17);
+      disk(gold,x+15,y-38,3);
+    }
     fill(ink,x-17,y-21,x+16,y-17,x+13,y+20,x-21,y+15);
     fill('#92492e',x-15,y-18,x+14,y-15,x+10,y+17,x-18,y+14);
     fill(ivory,x-15,y-18,x+13,y-14,x+11,y+12,x-17,y+12);
     fill(sea,x-14,y-16,x+12,y-12,x+10,y+14,x-17,y+11);
     seam(ice,3,x-12,y-14,x-15,y+9);box(white,x-8,y-9,16,8);
     box('#cf7c44',x-6,y-6,11,2);box(gold,x-1,y+4,5,5);box(ice,x+4,y+5,3,3);
-    if(front){
-      disk('#ac5e43',x-17,y+2,6);disk(peach,x-16,y,5);
-      disk('#ac5e43',x+14,y+6,6);disk(peach,x+13,y+4,5);
-    }
-  }else if(s==='coffee'){
-    const x=front?u:u-3,y=front?v-10:v+5;
-    disk(ink,x+14,y+1,11);disk(ivory,x+14,y+1,9);disk('#5a2732',x+14,y+1,5);
-    fill(ink,x-17,y-12,x+16,y-12,x+13,y+15,x-12,y+15);
-    fill(blush,x-14,y-10,x+13,y-10,x+10,y+12,x-10,y+12);
-    box(ivory,x-10,y-9,21,19);box('#643939',x-12,y-10,24,6);
-    box('#d78156',x-8,y-7,15,3);box(white,x-6,y-8,9,2);
-    box('#d87745',x-4,y,10,5);box('#d87745',x-1,y+4,5,3);
-    if(front){
-      disk(peach,x-13,y+5,5);disk(peach,x+15,y+6,5);
-      seam('#fffde9ac',3,x-3,y-17,x-7,y-24,x-3,y-29);
-      seam('#fffde9ac',2,x+4,y-15,x+7,y-20,x+5,y-24);
-    }else box('#b56f49',x-17,y-15,33,6);
   }else if(s==='astro'){
     const x=front?u:u-5,y=front?v-4:v+8;
     const line=[x-15,y+7,x+20,y-8];
@@ -519,4 +560,3 @@ export function fieldGear(p:Brush,s:NewSuit,r:number,f:number,carry:boolean,pock
     disk(sea,x+23,y-9,6);disk(ice,x+24,y-10,4);box(white,x+24,y-12,3,3);
   }
 }
-const peach='#ffd7b6';

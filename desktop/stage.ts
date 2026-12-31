@@ -25,13 +25,16 @@ let hidden=false,reduced=false,english=false,ready=false,pass=false;
 let lastHit='',raf=0,previous=0,expiry=0,started=0;
 const s=createCompanion(innerWidth,innerHeight*2,Date.now()>>>0,true),k=s.kitten!;
 setDaily(s,dailyDefault);
-let signal:PortSignal|undefined;
+let signal:PortSignal|undefined,waiting:number|undefined;
+const handoff=element('handoff');
 const media=matchMedia('(prefers-reduced-motion: reduce)');
 let preferStill=false;
 const text=(zh:string,en:string)=>english?en:zh;
 function describeKeeper(){
   const name=text('鲸鱼娘','Whale companion');
-  const status=signal&&!hidden?portLabel(signal,english):'';
+  const status=signal&&!hidden?portLabel(signal,english,waiting):'';
+  handoff.hidden=!signal||!['approval','done'].includes(reminder??'');
+  handoff.textContent=text('查看','View');
   keeper.title=status;
   keeper.setAttribute('aria-label',status?name+' · '+status:name);
 }
@@ -53,6 +56,7 @@ function talk(label:string,notice?:string){
   if(!notice&&reminder)return;
   reminder=notice;
   words.textContent=label;buttons.hidden=!notice||pass;bubble.hidden=false;
+  describeKeeper();
   element('later').textContent=text('5 分钟后','In 5 min');
   element('mute').textContent=text('今日静音','Mute today');
   element('dismiss').textContent=text('知道了','Got it');
@@ -79,7 +83,11 @@ function act(kind:string){
   }
   draw(0);
 }
-keeper.onclick=()=>act(k.phase==='held'?'play':'wave');
+handoff.onclick=()=>{if(signal&&!hidden&&!pass){post('command',reminder==='approval'&&signal.state==='approval'?'handoff':'review');dismiss();}};
+keeper.onclick=()=>{
+  if(signal&&signal.state!=='idle'&&!hidden&&!pass)post('command','handoff');
+  else act(k.phase==='held'?'play':'wave');
+};
 cat.onclick=()=>act(k.phase==='play'?'cuddle':'play');
 
 // Derive narrow horizontal hit bands once per atlas pose. A transparent margin never
@@ -155,14 +163,21 @@ window.addEventListener('resize',sync);media.addEventListener('change',sync);
     cueDaily(s,p.kind);draw(0);
   }else if(p.type==='port'){
     if(reminder==='approval'&&signal?.state==='approval'&&p.port&&p.port.state!=='approval')dismiss();
-    signal=p.port??undefined;
+    signal=p.port??undefined;waiting=p.waiting;
+    if(reminder==='approval'&&signal?.state==='approval'&&waiting)words.textContent=portLabel(signal,english,waiting);
     describeKeeper();
     if(signal?.state!=='approval'&&s.daily?.motion==='signal')cueDaily(s,undefined);
     draw(0);
   }else if(p.type==='act'&&ready&&!hidden)act(p.kind);
   else if(p.type==='notice'&&alerts[p.kind]&&ready&&!hidden){
     if(p.kind!=='approval'||!signal)reactCompanion(s);
-    talk(text(...alerts[p.kind]),p.kind==='test'?undefined:p.kind);draw(0);
+    let label=text(...alerts[p.kind]);
+    if(p.kind==='approval'&&signal?.state==='approval'&&waiting)label=portLabel(signal,english,waiting);
+    if(p.kind==='done'&&(p.failed||p.done))label=[
+      p.done&&text(p.done+' 轮完成',p.done+' completed'),
+      p.failed&&text(p.failed+' 轮未完成',p.failed+' incomplete')
+    ].filter(Boolean).join(' · ');
+    talk(label,p.kind==='test'?undefined:p.kind);draw(0);
   }
 };
 sprite.src=pixelCompanionSheet;kitten.src=pixelKittenSheet;persona.src=pixelPersonaSheet;

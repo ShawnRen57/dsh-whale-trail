@@ -1,5 +1,5 @@
 /** Build an offline page. User-managed installation is separate from plugin installation. */
-import {build} from 'esbuild';
+import {desktopSource} from './desktop-source.mjs';
 import {createHash} from 'node:crypto';
 import {homedir} from 'node:os';
 import {join,resolve} from 'node:path';
@@ -10,13 +10,10 @@ const dir=resolve(process.env.WHALE_DESKTOP_OUT||'lib/desktop');
 const name='WhaleTrailCompanion';
 const sum=b=>createHash('sha256').update(b).digest('hex');
 if(process.platform!=='darwin')throw Error('This local companion needs macOS.');
-const built=await build({entryPoints:['desktop/stage.ts'],bundle:true,platform:'browser',write:false,minify:true,
- target:'safari15',loader:{'.webp':'dataurl'}});
-const template=await readFile('desktop/window.html','utf8');
-const html=template.replace('/*STAGE*/',()=>built.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
+const {html,digest:source}=await desktopSource();
 await writeFile(join(dir,'index.html'),html);
 const native=await readFile(join(dir,name));
-const manifest={native:sum(native),page:sum(html)};
+const manifest={native:sum(native),page:sum(html),source};
 execFileSync('/usr/bin/codesign',['--verify','--strict',join(dir,name)]);
 if(process.argv.includes('--install')){
  const root=join(homedir(),'.dsh-whale-trail','companion');

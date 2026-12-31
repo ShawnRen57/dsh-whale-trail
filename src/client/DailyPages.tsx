@@ -3,7 +3,8 @@ import {daytimeActivities} from '../panorama/daily-motion.ts';
 import {coats,collars,toys,type DailyOptions,type Motion} from '../daily.ts';
 import {goods,partnerProduct} from '../partner-catalog.ts';
 import {PetThumbnail} from './PartnerPicture.tsx';
-import {signalDestination} from './PortSignal.tsx';
+import {approvalCount,showTasks,liveTasks} from './PortSignal.tsx';
+import {singleTarget,navigate} from './work-summary.ts';
 import {portLabel,type PortSignal,type PortState} from '../port.ts';
 
 export const daybook:[number,Motion,string,string,string,string][]=[
@@ -84,26 +85,29 @@ const demoStates:[PortState,number,string,string,string,string][]=[
   ['failed',0,'失败','Failed','橙色叹号','Orange alert'],
   ['idle',0,'空闲','Idle','收起道具','Off duty'],
 ];
-export function SignalPage({en,signal,demo,play,hint,children}:{
-  en:boolean;signal?:PortSignal;demo:boolean;play:(sample?:PortSignal)=>void;hint?:string;children:ReactNode;
+export function SignalPage({profile,onNavigate,waiting,en,signal,demo,play,hint,children}:{
+  profile:string;onNavigate?:()=>void;waiting?:number;en:boolean;signal?:PortSignal;demo:boolean;play:(sample?:PortSignal)=>void;hint?:string;children:ReactNode;
 }){
- const destination=signal&&!demo?signalDestination(signal):undefined;
- const status=signal?portLabel(signal,en):(en?'Link off':'联动已关闭');
+ const destination=signal&&!demo?singleTarget(liveTasks(),signal):undefined;
+ const status=signal?portLabel(signal,en,demo?undefined:approvalCount(signal,waiting)):(en?'Link off':'联动已关闭');
  return <div className="wt-port-page">
    <div className="wt-signal-line">
      {children}
      <span role="status" aria-atomic="true">{demo?(en?'Preview · ':'效果演示 · '):signal?(en?'Live · ':'实时状态 · '):''}{status}</span>
-     {destination&&<button type="button" onClick={()=>destination()}>{en?'Open conversation':'打开对应会话'}</button>}
+     {destination&&<button type="button" onClick={async()=>{
+       if(await navigate(liveTasks(),destination))onNavigate?.();else showTasks(profile,onNavigate);
+     }}>{en?'Open conversation':'打开对应会话'}</button>}
+     {signal&&!demo&&<button type="button" className="wt-sea-action" onClick={()=>showTasks(profile,onNavigate)}>{en?'Review tasks':'查看任务'}</button>}
      {demo&&<button type="button" onClick={()=>play()}>{en?'End preview':'结束演示'}</button>}
    </div>
    {hint&&<p className="wt-signal-hint">{hint}</p>}
-   <p>{en?'Ships follow the keeper. The number on the sail shows active conversations. In the aquarium, click a ship or flag to open a conversation when there’s one clear match.':'小船跟着鲸鱼娘，帆上的数字表示进行中的会话数。能定位到唯一会话时，点馆内的小船或黄旗即可返回。'}</p>
+   <p>{en?'Click a flag to return to a waiting conversation, or choose from several. When you come back, see what finished and what needs attention.':'点黄旗回到待确认的会话。多项同时等待时，可以从列表里选。离开后再回来，鲸鱼娘会汇总已完成和需要你处理的任务。'}</p>
    <div className="wt-port-demo" role="group" aria-label={en?'Preview Agent signals':'演示任务信号'}>
      {demoStates.map(([state,count,cn,eng,detail,desc])=><button type="button" key={cn}
        aria-label={en?eng:cn} aria-description={en?desc:detail}
        aria-pressed={demo&&signal?.state===state&&signal.count===count}
        onClick={()=>play({state,count,since:Date.now()})}>{en?eng:cn}<small>{en?desc:detail}</small></button>)}
    </div>
-   <p>{en?'Try a signal above. Only the preview changes. Chat details stay private. Bubble reminders are separate.':'点选状态，只在上方预览。任务信号不显示会话标题和内容，气泡提醒可单独设置。'}</p>
+   <p>{en?'Try a signal above. Only the preview changes. Chat details stay private. Bubble reminders are separate.':'点选状态，只在上方预览。桌宠只接收状态和数量。会话标题默认隐藏，气泡提醒可单独设置。'}</p>
  </div>;
 }

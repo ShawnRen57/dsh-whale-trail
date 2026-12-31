@@ -38,7 +38,7 @@ export function restDaily(s:CompanionState){
 }
 function headTo(s:CompanionState,fraction:number,run:boolean){
   const dest=Math.max(s.halfWidth,Math.min(s.width-s.halfWidth,s.width*fraction));
-  if(Math.abs(dest-s.x)>5){s.targetX=dest;s.action=run?'run':'walk';s.actionMs=0;}
+  if(Math.abs(dest-s.x)>5){s.targetX=dest;s.action=run?'run':'walk';s.actionMs=0;s.stride=0;}
 }
 /** Explicit cues are also used for the private dressing room. Eligibility for automatic
  * scenes is decided by the daily calendar below, never by changing the ledger. */

@@ -17,6 +17,21 @@ export function pen(c:CanvasRenderingContext2D,size:number) {
       box(color,x-reach,y+j,2*reach,2);
     }
   }
+  // Scan-convert convex, small pixel-art shapes in the same grid as the outlines.
+  function poly(color:string,...points:number[]){
+    let top=Infinity,bottom=-Infinity;
+    for(let i=1;i<points.length;i+=2){top=Math.min(top,points[i]);bottom=Math.max(bottom,points[i]);}
+    for(let y=top;y<bottom;y+=2){
+      let left=Infinity,right=-Infinity;
+      for(let i=0,j=points.length-2;i<points.length;j=i,i+=2){
+        const a=points[i+1],b=points[j+1],s=y+1;
+        if((s<a)===(s<b))continue;
+        const x=points[i]+(s-a)*(points[j]-points[i])/(b-a);
+        left=Math.min(left,x);right=Math.max(right,x);
+      }
+      if(right>left)box(color,left,y,right-left,2);
+    }
+  }
   function line(color:string,width:number,...points:number[]){
     const r=width/2;
     for(let i=0;i<points.length-2;i+=2){
@@ -49,6 +64,6 @@ export function pen(c:CanvasRenderingContext2D,size:number) {
       line(ink,6,...v);line(aqua,3,...v);
     }
   }
-  return {box,oval,line,ray,heart,doze};
+  return {box,oval,poly,line,ray,heart,doze};
 }
 export type Brush=ReturnType<typeof pen>;

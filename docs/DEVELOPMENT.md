@@ -23,7 +23,7 @@ npm pack --ignore-scripts
 
 Host 构建为 ESM，Client 为宿主支持的 lazy-CJS factory；Client 的外部运行依赖限于 React、React DOM 与 Zod。CSS 作为文本打包。`lib/` 是生成产物，`lib/build-info.json` 记录构建信息与 SDK 契约目标。
 
-从 GitHub 直接安装时不依赖构建脚本。发布前运行 `npm run build`，随源码同步 `lib/` 内的运行入口、索引的 source map 和 `sprites/*.webp`。在干净目录打包，禁止把本机桌面伙伴清单 `lib/desktop-manifest.json` 放入公共发行包。开发时保留已安装的本机清单即可。
+从 GitHub 直接安装时不依赖构建脚本。发布前运行 `npm run build`，随源码同步 `lib/` 内的运行入口、索引的 source map、`companion-source.json` 和 `sprites/*.webp`。在干净目录打包，禁止把本机桌面伙伴清单 `lib/desktop-manifest.json` 放入公共发行包。开发时保留已安装的本机清单即可。
 
 已安装列表从 `locale/*.json` 的 `meta.title`、`meta.description` 和 `package.json` 的 `icon` 取值。保留英文入口和资源导出。小图标的源文件为 `assets/whale-trail-icon.svg`，用 `sharp` 渲染成透明的 256 × 256 `icon.png`，与市场图标共用。运行 `node --test tests/plugin-card.test.mjs` 可用宿主 SDK 验证这些资源。
 
@@ -182,7 +182,15 @@ ASCII 研究参考 [dsh-ascii-whales](https://github.com/Chael-Chael/dsh-ascii-w
 
 ## 本机桌面伙伴
 
-跨应用浮窗需要 macOS 12 或以上系统、已安装的 DeepSeek Harness、Xcode 命令行工具和 Node.js 24 或更高版本。从 v4.1.0 源码目录依次运行以下命令。仅使用馆内伙伴可以跳过本节。
+### 从伙伴页启动（主分支 v4.3.0）
+
+跨应用浮窗需要 macOS 12 或以上、DeepSeek Harness 桌面版和 Apple 命令行工具。馆内陪伴无需这些工具。选「我的徽章 → 伙伴 → 本机编译并邀请」。若提示缺少工具，可通过终端运行 `xcode-select --install`，由系统完成安装后重试。邀请时可以取消，关闭设置页不会取消。在桌面上右键使用菜单，开启鼠标穿透后可以从系统菜单栏操作。
+
+`npm run build` 将三份 Swift 源码与独立的离线页面打包成 `lib/companion-source.json`，宿主构建时嵌入源码包与页面的摘要。仅在用户点击后，宿主才调用本机工具链编译当前架构的程序，使用本地临时签名并校验。构建过程不下载远程代码，不需要管理员权限。缓存位于 `~/.dsh-whale-trail/companion/`，由 `local-<架构>-<源码摘要>.json` 指向相应的 `prepared-*` 目录。若需重建，先退出伙伴，再移除这份缓存记录及它指向的子目录。请勿移除上层数据目录。
+
+### 手动构建（开发者可选）
+
+需要 Node.js 24 或更高版本。从 v4.3.0 源码目录依次运行以下命令。
 
 ```sh
 npm ci --legacy-peer-deps --ignore-scripts
@@ -192,7 +200,7 @@ npm run install:companion
 npm run typecheck
 npm test
 npm pack --ignore-scripts
-dsh plugin --profile desktop add "file:$PWD/dsh-whale-trail-4.1.0.tgz" --ignore-scripts
+dsh plugin --profile desktop add "file:$PWD/dsh-whale-trail-4.3.0.tgz" --ignore-scripts
 ```
 
 安装依赖后，构建脚本测试窗口几何与消息格式，并编译通用二进制。安装脚本打包离线页面、校验本机临时签名，显式安装到 `~/.dsh-whale-trail/companion/<版本摘要>/` 并生成 `lib/desktop-manifest.json`。开发构建仅供本机验证，未经 Developer ID 签名和公证。修改桌宠后重新走完以上步骤，再用 Harness 安装匹配的插件包。
@@ -205,7 +213,11 @@ dsh plugin --profile desktop add "file:$PWD/dsh-whale-trail-4.1.0.tgz" --ignore-
 
 从「我的徽章 → 伙伴」进入，依次检查衣橱、小猫、日常、陪伴日记、任务信号、桌面设置和提醒。试穿不写钱包。伙伴商品和海洋商店共用账本，购买记录通过 `.dshbadge` 合并，不能当作海景陈设装备。猫名与当前穿戴保留在本机。新鱼入住按安家列表增量判断，重新勾选已安家的鱼不会重复触发。
 
-任务信号与通知独立，默认关闭。沿用本地 port 偏好，馆内、伙伴页与 macOS 桌宠共用鲸鱼娘的像素画布。船、旗和人物共享坐标，单击道具仅在定位到唯一目标时跳转，单击人物仍打招呼。检查靠墙换边、纯水景、减少动态、会议模式、桌面隐藏、气泡遮挡及壁纸导出。用模拟事件验证端到端状态时，需覆盖并行中单个等待确认、已处理、失败、过期和恢复空闲。演示按钮只预览，不改真实任务。完成只指单轮回复完成。桌面仅接收信号类型、数量和时间，跳转依赖馆内客户端能唯一匹配到会话并支持打开。不要用真实任务或真实余额做破坏性测试。
+任务信号与通知独立，默认关闭。沿用本地 port 偏好，馆内、伙伴页与 macOS 桌宠共用鲸鱼娘的像素画布。馆内点旗或船、桌面点有信号的鲸鱼娘，明确唯一目标才直达。菜单「查看任务」和已结束气泡始终打开列表。检查靠墙换边、纯水景、减少动态、会议模式、桌面隐藏、气泡遮挡及壁纸导出。用模拟事件验证端到端状态时，需覆盖并行中单个等待确认、已处理、失败、过期和恢复空闲。演示按钮只预览，不改真实任务。完成只指单轮回复完成。桌面仅接收信号类型、数量和时间。不要用真实任务或真实余额做破坏性测试。
+
+任务接手只在已启用联动的档案中生效。宿主从实时主会话的轮次起点或步骤开始匹配结束事件，忽略取消、历史回放和子任务。使用本次运行的随机标记与会话 ID 派生临时匹配键。近 12 小时最多保留 40 条结果，不写入账本、备份或桌面进程。离开至少 5 秒后在前台获取最新快照。会议模式、免打扰、今日静音及桌宠隐藏时不弹简报。
+
+桌面请求经标准输入输出返回固定命令。客户端在前台领取，12 秒过期，用本地会话服务核对活动状态和归档情况后调用 `uiWorkspace.openSession`。仅用户选择显示标题时读取本地列表中的标题，重新打开默认隐藏。切换档案、重启、能力缺失及状态变化时不能猜测目标。验证多会话、关闭后重开、前后台切换、快速连续完成以及错误、拦截和用量上限的差异。
 
 ## README 下载统计
 

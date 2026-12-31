@@ -138,10 +138,16 @@ export function advanceKitten(s:Keeper,k:KittenState,ms:number,reduced:boolean) 
   }else {k.facing=k.x<center(s)?1:-1;k.lift=0;}
 }
 /** Atlas poses use the artist's registered hand and foot contact points. */
-export function embraceFrame(k:KittenState):number|undefined {
+export function embraceFrame(k:KittenState,asleep=false):number|undefined {
   if(k.phase==='approach')return 0;
   if(k.phase==='up')return k.elapsed>220?0:3;
-  if(k.phase==='held')return k.elapsed<700||k.elapsed>3070?1:2;
+  if(k.phase==='held'){
+    // Look down, stroke and check on the kitten, then return to a quiet hold.
+    // A sleeping keeper does not wake on every loop.
+    const t=k.elapsed;
+    if(t<650||t>3070)return 1;
+    return !asleep&&t>=1470&&t<2020?1:2;
+  }
   if(k.phase==='down'&&k.elapsed<360)return 3;
   return undefined;
 }

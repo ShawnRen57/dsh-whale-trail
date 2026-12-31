@@ -8,17 +8,23 @@ import {personaOutfits,outfitPersona} from '../src/partner-catalog.ts';
 import {paintPersona} from '../src/pixel/persona-art.ts';
 
 function surface(){
- const draws=[],fills=[];
+ const draws=[],fills=[],transforms=[],paths=[];
+ let path=[];
  let depth=0;
  const ctx={
-   draws,fills,
+   draws,fills,transforms,paths,
    save(){depth++;},restore(){assert.ok(--depth>=0);},
    drawImage(...args){draws.push(args);},fillRect(...args){fills.push(args);},
-   clearRect(){},beginPath(){},lineTo(){},moveTo(){},closePath(){},translate(){},clip(){},scale(){},
+   clearRect(){},beginPath(){path=[];},lineTo(...p){path.push(p);},moveTo(...p){path.push(p);},closePath(){},
+   rect(...p){path.push(p);},clip(){paths.push(path);},
+   translate(x,y){transforms.push(['translate',x,y]);},rotate(a){transforms.push(['rotate',a]);},
+   scale(x,y){transforms.push(['scale',x,y]);},
    check(){
      assert.equal(depth,0);
      assert.ok(fills.every(rect=>rect.every(Number.isFinite)));
      assert.ok(draws.every(rect=>rect.slice(1).every(Number.isFinite)));
+     assert.ok(transforms.every(op=>op.slice(1).every(Number.isFinite)));
+     assert.ok(paths.flat(2).every(Number.isFinite));
    }
  };
  return ctx;
@@ -55,16 +61,47 @@ test('all 16 persona suits register twenty poses, correctly distinguish a greeti
     const ctx=surface();
     paintPersona(ctx,320,atlas,suit,r===4?0:r,f,r===4?f:undefined,guest);
     ctx.check();
-    const [src,x,y,w,h]=ctx.draws[0];
-    assert.equal(src,atlas);assert.equal(x,slot%4*320);assert.equal(y,Math.floor(slot/4)*320);
-    assert.equal(w,320);assert.ok(h>245&&h<=320);
-    if(r===0)assert.equal(h,320);
-    if(r===1||r===2)gait.add(JSON.stringify([ctx.fills,ctx.draws]));
-    const arms=ctx.draws.find(a=>a[0]===guest);
-    if(r>=3)assert.deepEqual(arms.slice(1,5),[f*320,r===4?0:960,320,320]);
-    else assert.equal(arms,undefined);
+    const stepping=r===1||r===2;
+    const body=ctx.draws.filter(a=>a[0]===atlas);
+    assert.equal(body.length,stepping?3:1);
+    for(const draw of body)assert.deepEqual(draw.slice(1),[slot%4*320,Math.floor(slot/4)*320,320,320,0,0,320,320]);
+    if(stepping){
+      gait.add(JSON.stringify(ctx.transforms));
+      const [left,right,hem]=ctx.paths;
+      assert.equal(ctx.paths.length,3);
+      assert.ok(left[0][1]>250&&right[0][1]>250);
+      assert.equal(left[0][0]+left[0][2],right[0][0]);
+      assert.deepEqual(hem.slice(0,2),[[0,0],[320,0]]);
+      assert.ok(hem.slice(2).every(([,y])=>y>250));
+      assert.equal(ctx.fills.length,0);
+    }else assert.equal(ctx.paths.length,0);
+    const kitten=ctx.draws.filter(a=>a[0]===guest);
+    if(r===4&&(f===1||f===2))assert.deepEqual(kitten.map(a=>a.slice(1,5)),[[0,320,320,160]]);
+    else assert.equal(kitten.length,0);
   }
   assert.equal(gait.size,8);
+ }
+});
+
+test('reading, grooming, sitting, badge hops and steering keep each costume intact',()=>{
+ const atlas={},guest={};
+ for(const suit of personaOutfits){
+   const poses=new Set();
+   for(const motion of ['read','brush','sit','badge',undefined]){
+     const ctx=surface();
+     const hold=motion==='read'?0:motion==='brush'?3:undefined;
+     const pose=motion?{show:1,step:640,offset:motion==='badge'?-18:0,seated:motion==='sit'}:undefined;
+     paintPersona(ctx,128,atlas,suit,0,0,hold,guest,{motion},pose,!motion);
+     ctx.check();
+     assert.equal(ctx.draws.length,1);
+     assert.equal(ctx.draws[0][0],atlas);
+     assert.deepEqual(ctx.draws[0].slice(3,5),[320,320]);
+     assert.equal(ctx.paths.length,0);
+     assert.equal(ctx.fills.length,0);
+     if(motion==='badge')assert.ok(ctx.transforms.some(([op,,y])=>op==='translate'&&y===-18));
+     poses.add(JSON.stringify(ctx.transforms));
+   }
+   assert.equal(poses.size,5);
  }
 });
 

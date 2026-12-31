@@ -89,6 +89,18 @@ export function closetFrom(d:Snapshot){
   return wardrobe(d.earned,d.economy?.owned,{days:d.metrics.days,dates:d.activeDates,chapters:d.collection.chapters.filter(c=>c.unlocked).length});
 }
 
+// Focus/visibility can wake both the companion and the return brief on the
+// same tick. Share this read only while pending, never cache a task list.
+const reads=new WeakMap<PartnerCall,Map<string,Promise<PartnerStatus>>>();
+export function readPartnerStatus(call:PartnerCall,profile:string){
+  let profiles=reads.get(call);
+  if(!profiles)reads.set(call,profiles=new Map());
+  const existing=profiles.get(profile);
+  if(existing)return existing;
+  const request=call('status',profile).finally(()=>profiles.delete(profile));
+  profiles.set(profile,request);
+  return request;
+}
 const queues=new Map<string,Promise<unknown>>();
 function submit(profile:string,fn:()=>Promise<void>){
   const task=(queues.get(profile)??Promise.resolve()).then(fn,fn);
@@ -113,13 +125,14 @@ export function usePartnerControls(profile:string,english:boolean,call?:PartnerC
       if(!call||action==='configure'&&!['desktop','hidden','starting'].includes(old.status?.state??'')&&!prefs.port&&!old.prefs.port){
         set(profile,{...old,prefs});return;
       }
-      if(action==='invite')set(profile,{...old,status:{available:true,state:'starting',sequence:0,profile,visits:{}}});
+      const launching=action==='invite'||action==='prepare';
+      if(launching)set(profile,{...old,status:{available:action==='invite',...(action==='prepare'&&{setup:'building' as const}),state:'starting',sequence:0,profile,visits:{}}});
       try{
-        const next=await call(action,profile,action==='configure'||action==='invite'||action==='motion'?{...make(prefs),...(motion&&{motion})}:undefined,minutes);
+        const next=action==='status'?await readPartnerStatus(call,profile):await call(action,profile,action==='configure'||launching||action==='motion'?{...make(prefs),...(motion&&{motion})}:undefined,minutes);
         if(action==='configure'&&!next.settings&&next.profile===profile)set(profile,{...get(profile),prefs});
         accept(profile,next);
       }catch(error){
-        if(action==='invite')set(profile,{...old,status:{profile,available:true,state:'failed',reason:'launch',visits:{},sequence:0}});
+        if(launching)set(profile,{...old,status:{...old.status,profile,available:!!old.status?.available,state:'failed',reason:'launch',visits:{},sequence:0}});
         throw error;
       }
     });
@@ -170,9 +183,10 @@ export function PartnerLink({call,profile,english,lighting,fallback}:{fallback?:
   },[env,lighting,profile,active,call]);
   useEffect(()=>{
     if(!active&&!starting&&!prefs.port)return;
-    let disposed=false,timer:number,mistakes=0;
+    let disposed=false,timer:number,mistakes=0,checking=false;
     const check=async()=>{
-      if(disposed||document.hidden)return;
+      if(disposed||checking||document.hidden)return;
+      checking=true;
       window.clearTimeout(timer);
       refreshDay();
       try{
@@ -184,7 +198,8 @@ export function PartnerLink({call,profile,english,lighting,fallback}:{fallback?:
           if(active||starting)set(profile,{...prev,status:{profile,available:true,state:'failed',reason:'disconnected',visits:{},sequence:0}});
         }
       }
-      if(!disposed)timer=window.setTimeout(check,starting?180:prefs.port?1050:1800);
+      checking=false;
+      if(!disposed)timer=window.setTimeout(check,starting?(get(profile).status?.setup==='building'?1000:180):prefs.port?1050:1800);
     };
     void check();
     document.addEventListener('visibilitychange',check);

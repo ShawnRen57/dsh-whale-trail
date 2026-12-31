@@ -2,7 +2,8 @@ import {useRenderSettings} from './render-settings.ts';
 import {createFrameClock} from '../pixel/frame-clock.ts';
 import {ReefFrame} from './ReefFrame.tsx';
 import {useMeeting} from './meeting.ts';
-import {positionSignal,signalDestination,useLivePort} from './PortSignal.tsx';
+import {singleTarget,navigate} from './work-summary.ts';
+import {approvalCount,positionSignal,liveTasks,showTasks,useLivePort} from './PortSignal.tsx';
 import {portLabel} from '../port.ts';
 import {setDaily,cueDaily} from '../panorama/companion.ts';
 import {createPortal} from 'react-dom';
@@ -127,9 +128,10 @@ export function Aquarium({profile,timezone,memory,weather:override,festival:feat
   const task=linked&&signal!=='idle'?live:undefined;
   const taskRef=useRef(task);taskRef.current=task;
   const target=useRef<HTMLButtonElement>(null);
-  const destination=task&&signalDestination(task);
+  const destination=task&&singleTarget(liveTasks(),task);
   const english=!(document.documentElement.lang||navigator.language).startsWith('zh');
-  const status=task&&portLabel(task,english);
+  const status=task&&portLabel(task,english,approvalCount(task,partner.status?.work?.waiting))+
+    (destination?(english?' · Open conversation':' · 打开对应会话'):(english?' · Review tasks':' · 查看任务'));
   const mural=useRef<HTMLCanvasElement>(null);
   const pause=useRef(frozen);
   pause.current=frozen;
@@ -572,12 +574,10 @@ export function Aquarium({profile,timezone,memory,weather:override,festival:feat
       sync.current?.();
     } }}/>
     {task&&<button ref={target} type="button" data-agent-port={signal}
-      title={destination?status+(english?' · Open conversation':' · 打开对应会话'):status}
-      aria-label={destination?status+(english?' · Open conversation':' · 打开对应会话'):status}
-      aria-live="polite" aria-disabled={!destination} tabIndex={destination?0:-1}
+      title={status} aria-label={status} aria-live="polite"
       onPointerDown={e=>e.preventDefault()} onMouseDown={e=>e.preventDefault()}
-      onClick={()=>destination?.()}
+      onClick={async()=>{if(!destination||!await navigate(liveTasks(),destination))showTasks(profile??'personal');}}
       style={{position:'absolute',background:'transparent',padding:0,margin:0,border:0,borderRadius:'30%',
-        boxShadow:'none',width:0,height:0,pointerEvents:'auto',cursor:destination?'pointer':'default'}}/>}
+        boxShadow:'none',width:0,height:0,pointerEvents:'auto',cursor:'pointer'}}/>}
   </div>;
 }

@@ -5,3 +5,4 @@
 # Generated client embeds image data and whitespace-sensitive shader strings.
 /lib/client.js -diff -text
 /lib/index.js.map -diff -text
+/lib/companion-source.json -diff -text linguist-generated

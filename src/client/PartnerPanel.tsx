@@ -1,3 +1,4 @@
+import {WorkInbox} from './WorkInbox.tsx';
 import {useLivePort} from './PortSignal.tsx';
 import type {PortSignal} from '../port.ts';
 import {Routines,CatPage,SignalPage,Diary,type Kit} from './DailyPages.tsx';
@@ -17,7 +18,7 @@ import {useSeaSettings,useSeason} from './sea-settings.ts';
 import {SHOP_ITEMS} from '../shop-catalog.ts';
 
 const flagScene={kind:'signal'} as const;
-type Props={initialSignals?:boolean;initialOutfit?:PersonaOutfit;api:Api;english:boolean;data:Snapshot;onChange:(s:Snapshot)=>void};
+type Props={onNavigate?:()=>void;initialSignals?:boolean;initialOutfit?:PersonaOutfit;api:Api;english:boolean;data:Snapshot;onChange:(s:Snapshot)=>void};
 function Check({label,checked,disabled=false,set}:{label:string;checked:boolean;disabled?:boolean;set:(v:boolean)=>Promise<boolean>}){
   const [pending,wait]=useState<boolean>();
   return <label className="wt-pocket-check"><input type="checkbox" checked={pending??checked} disabled={disabled||pending!==undefined}
@@ -50,7 +51,7 @@ function Timer({at}:{at:number}){
   const seconds=Math.max(0,Math.ceil((at-now)/1000));
   return <strong>{Math.floor(seconds/60)}:{String(seconds%60).padStart(2,'0')}</strong>;
 }
-export function PartnerPanel({initialSignals,initialOutfit,data,api,onChange,english:en}:Props){
+export function PartnerPanel({onNavigate,initialSignals,initialOutfit,data,api,onChange,english:en}:Props){
   const t=(zh:string,eng:string)=>en?eng:zh;
   const profile=data.profileId??'personal';
   const {prefs,active,starting,run,work,status}=usePartnerControls(profile,en,api.partner);
@@ -124,7 +125,9 @@ export function PartnerPanel({initialSignals,initialOutfit,data,api,onChange,eng
   const held=status?.state==='hidden';
   const muted=!!status?.mutedUntil;
   const connected=!!api.partner&&!!status?.available;
-  const canInvite=connected&&!active&&!starting;
+  const setup=status?.setup,building=setup==='building';
+  const canBuild=!!api.partner&&!!setup&&setup!=='package';
+  const canInvite=(connected||canBuild)&&!active&&!starting;
   const suits:Record<typeof dailyOutfits[number],string>={
     base:t('经典鲸鱼娘','Classic'),auto:t('随天气','Auto'),rain:t('晴雨同行','Raincoat'),winter:t('冬至暖意','Winter'),star:t('星夜提灯','Starlight'),
     navigator:t('远洋领航员','Wayfinder'),captain:t('远洋船长','Captain'),researcher:t('海洋研究员','Researcher'),beach:t('海边假日','Seaside'),polar:t('冬日暖洋','Snow day'),
@@ -145,7 +148,7 @@ export function PartnerPanel({initialSignals,initialOutfit,data,api,onChange,eng
     star:t('获得元旦徽章，或购买「黄铜星盘」。','New Year badge or Brass astrolabe.')
   };
   const invite=t('请到桌面','Invite to desktop');
-  const location=starting?t('正在出发…','Setting off…'):held?t('暂时隐藏','Hidden'):active?t('正在桌面陪伴','On your desktop'):sea.pure?t('纯水景','Water only'):t('馆内陪伴','At the aquarium');
+  const location=building?t('正在本机编译…','Building locally…'):starting?t('正在出发…','Setting off…'):held?t('暂时隐藏','Hidden'):active?t('正在桌面陪伴','On your desktop'):sea.pure?t('纯水景','Water only'):t('馆内陪伴','At the aquarium');
   const failed=status?.state==='failed';
   const issue=t('没有收到桌面伙伴的回应。请重试。','No response from the desktop companion. Please retry.');
   async function command(action:PartnerAction,p?:Partial<PartnerPreferences>,focus?:number){
@@ -206,7 +209,7 @@ export function PartnerPanel({initialSignals,initialOutfit,data,api,onChange,eng
       {confirm&&<button type="button" disabled={saving} onClick={()=>ask(false)}>{t('取消','Cancel')}</button>}</>}
   </div>;
   return <section ref={panelRef} className="wt-editor wt-partners" aria-label={t('桌面伙伴','Desktop companions')}>
-    {api.partner&&!hasPartnerLink(profile)&&<PartnerLink fallback call={api.partner} profile={profile} english={en} lighting={data.preferences.aquarium.timeOfDay}/>}
+    {api.partner&&!hasPartnerLink(profile)&&<><WorkInbox call={api.partner} profile={profile} english={en}/><PartnerLink fallback call={api.partner} profile={profile} english={en} lighting={data.preferences.aquarium.timeOfDay}/></>}
     <div className="wt-berth">
       <PartnerPicture english={en} settings={current} scene={shownScene} signal={shownSignal} gift={accessory(style,sky,season)} leaving={starting} label={tab==='port'?'':story|| (tab==='cat'?name:tab==='diary'?t('相伴 ','Day ')+days+t(' 天',''):fitting&&fitting!==prefs.outfit?t('试穿 · ','Try · ')+suitName(style):suitName(style))}/>
       <div className="wt-partner-summary">
@@ -214,11 +217,17 @@ export function PartnerPanel({initialSignals,initialOutfit,data,api,onChange,eng
         <h2>{t('鲸鱼娘和'+name,'Keeper & '+name)}</h2>
         <p>{active?t('拖动任一伙伴移动，右键或点菜单栏小鲸鱼可找回、隐藏或回馆。','Drag either character. Right-click or use the whale in the menu bar to bring them back.'):
           connected?t('邀请后会打开独立的 macOS 浮窗。切换应用仍可陪伴，退出 Harness 一起离开。','Opens a floating macOS window. They stay when you switch apps and leave when Harness quits.'):
+          building?t('首次准备可能需要一分钟。可以关闭此页，完成后会自动出发。','This can take a minute. You can close this panel. The companion will launch when ready.'):
+          setup==='tools'?t('需要 Apple 命令行工具。安装后点「重试编译」。','Install Apple Command Line Tools, then retry.'):
+          setup==='package'?t('桌面源码包缺失或不匹配，请重新构建完整插件。','The desktop source package is missing or mismatched. Rebuild the entire plugin.'):
+          setup==='build'||setup==='integrity'?t('编译或签名校验未通过，请检查命令行工具和磁盘空间后重试。','Build or signature check failed. Check your developer tools and free space, then retry.'):
+          canBuild?t('首次邀请会用 Apple 命令行工具在本机编译、签名并保存桌宠。以后可直接打开。','The first invitation builds, signs and saves the companion locally with Apple Command Line Tools.'):
           status?.reason==='platform'?t('当前平台可使用馆内陪伴和纯水景。桌面版目前支持 macOS。','Use the gallery or water-only mode. The companion currently supports macOS.'):
           t('尚未安装匹配的 macOS 桌面伴侣。仍可在馆内换装和互动。','The matching macOS companion isn’t installed. Enjoy the wardrobe in the aquarium.')}</p>
         <div className="wt-partner-actions">
           {active?<button type="button" className="wt-sea-action" onClick={()=>void command(held?'show':'hide')}>{held?t('找回伙伴','Show'):t('暂时隐藏','Hide')}</button>:
-            <button type="button" className="wt-sea-action" disabled={!canInvite} onClick={()=>void command('invite')}>{starting?t('正在出发…','Starting…'):failed?t('重新邀请','Retry'):invite}</button>}
+            building?<button type="button" onClick={()=>void command('back')}>{t('取消编译','Cancel build')}</button>:
+            <button type="button" className="wt-sea-action" disabled={!canInvite} onClick={()=>void command(canBuild?'prepare':'invite')}>{starting?t('正在出发…','Starting…'):canBuild?setup==='ready'?t('本机编译并邀请','Build & invite'):t('重试编译','Retry build'):failed?t('重新邀请','Retry'):invite}</button>}
           <button type="button" disabled={locked} aria-pressed={!active&&!sea.pure} onClick={()=>void locationTo(false)}>{active?t('回到馆内','Return'):t('馆内陪伴','Gallery')}</button>
           <button type="button" disabled={locked} aria-pressed={!active&&sea.pure} onClick={()=>void locationTo(true)}>{t('纯水景','Water only')}</button>
         </div>
@@ -228,7 +237,7 @@ export function PartnerPanel({initialSignals,initialOutfit,data,api,onChange,eng
         </div>}
       </div>
     </div>
-    {(failed||error)&&<p className="wt-warning" role="alert">{error||t('桌面连接已断开，已恢复原来的鱼缸。','Disconnected. Your previous tank has been restored.')}</p>}
+    {(failed&&!setup||error)&&<p className="wt-warning" role="alert">{error||t('桌面连接已断开，已恢复原来的鱼缸。','Disconnected. Your previous tank has been restored.')}</p>}
     <nav className="wt-partner-nav" aria-label={t('伙伴选项','Companion options')}>
       {tabs.map(([key,title])=><button key={key} type="button" aria-pressed={tab===key} disabled={saving} onClick={()=>{page(key);replay(undefined);chapter('');setPortDemo(undefined);select(undefined);tryKit(undefined);preview(undefined);ask(false);warn('');}}>{title}</button>)}
     </nav>
@@ -260,7 +269,7 @@ export function PartnerPanel({initialSignals,initialOutfit,data,api,onChange,eng
       preview={tryCat} owned={owned} current={current} settings={settings}/></>}
     {tab==='daily'&&<Routines en={en} play={play} days={days} chosen={scene?.kind}/>}
     {tab==='diary'&&<Diary en={en} name={name} play={play} days={days} dates={data.activeDates}/>}
-    {tab==='port'&&<SignalPage en={en} signal={shownSignal} demo={!!portDemo} play={previewSignal} hint={signalHint}>
+    {tab==='port'&&<SignalPage profile={profile} onNavigate={onNavigate} waiting={status?.work?.waiting} en={en} signal={shownSignal} demo={!!portDemo} play={previewSignal} hint={signalHint}>
       <Check label={t('鲸鱼娘联动 Agent 工作状态','Show Agent activity on the keeper')} checked={prefs.port}
         set={port=>{setPortDemo(undefined);return configure({port});}}/>
     </SignalPage>}

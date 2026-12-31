@@ -156,20 +156,14 @@ export function drawFleet(ctx:CanvasRenderingContext2D,size:number,signal:PortSi
   ctx.restore();
 }
 
-// Polished brass helm. The spokes, handles and both grips move about the same
-// pivot, while her regular walk, cat and wardrobe animations retain priority.
+// The top rim meets the standing drawing’s clasped hands. The passport
+// outfits use a side instrument to keep their own tools visible.
 export function steer(ctx:CanvasRenderingContext2D,size:number,ms:number,persona:boolean){
   const {box,line,oval,ray}=pen(ctx,size);
-  const x=persona?165:171,y=(persona?192:181)+2*Math.cos(ms/565);
+  const x=persona?51:176,y=(persona?215:209)+2*Math.cos(ms/565);
   const angle=.31*Math.sin(ms/470)+.1*Math.sin(ms/950);
   const point=(a:number,r:number)=>[x+r*Math.cos(a),y+r*Math.sin(a)] as const;
   const wood='#854233',band='#da8244',glint='#ffdf87';
-  for(const side of [-1,1]){
-    const arm=point(angle,side*34),sx=x+30*side;
-    line(ink,23,sx,y-17,...arm);
-    line('#78627d',18,sx,y-17,...arm);
-    line('#fff2cf',13,sx,y-17,...arm);
-  }
   for(let j=0;j<8;j++){
     const a=angle+j*.785398;
     const q=point(a,41);
@@ -185,12 +179,6 @@ export function steer(ctx:CanvasRenderingContext2D,size:number,ms:number,persona
   for(let j=0;j<8;j++){
     const q=point(angle+j*.785398,30);
     oval(wood,...q,4);oval(pearl,...q,2);
-  }
-  for(const sign of [-1,1]){
-    const [a,b]=point(angle,sign*31);
-    oval(ink,a,b,11,10);oval('#c97751',a,b,9,8);oval('#ffdaa6',a,b-2,8,7);
-    box(pearl,a-4,b-6,8,3);box('#ed9e68',a+2*sign,b-2,2,5);
-    oval(ink,a-sign*6,b-5,5,5);oval('#ffe5c7',a-sign*6,b-5,4,3);
   }
   oval(ink,x,y,13);oval(gold,x,y,10);oval(blue,x,y,8);ray(x,y,6,surf);
 }

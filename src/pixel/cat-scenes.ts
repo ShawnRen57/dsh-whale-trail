@@ -57,23 +57,9 @@ export function catFurniture(c:CanvasRenderingContext2D,d:DailyState,width:numbe
 }
 export function kittenMotion(c:CanvasRenderingContext2D,d:DailyState,width:number,sit:boolean) {
   const p=pen(c,width),{oval,line,box}=p,t=poseTime(d),sec=t/1000;
-  const color=d.coat==='black'?'#4b4b66':pearl;
   switch(d.motion){
     case 'sleep':
-      if(sit){
-        p.doze(206,72,t);
-        const y=100+2*Math.sin(t/420);
-        oval(color,191,y,8,8);line(ink,4,185,y,191,y+3,197,y);
-      }
-      break;
-    case 'catstretch':
-      if(!sit)break;
-      for(const side of [-1,1]){
-        const x=193+side*8+18*Math.sin(Math.PI*t/d.length);
-        line(ink,15,172,111,x,135);
-        line(color,10,172,111,x,134);oval(ink,x+1,134,13,8);oval(color,x,134,10,5);
-        box('#e49783',x+2,133,3,4);
-      }
+      if(sit)p.doze(206,72,t);
       break;
     case 'light': {
       const x=224+10*Math.cos(sec*4.8),y=125-8*Math.sin(sec*6);
@@ -85,18 +71,14 @@ export function kittenMotion(c:CanvasRenderingContext2D,d:DailyState,width:numbe
     case 'tease':
     case 'paw': {
       if(!sit)break;
-      const wash=d.motion==='groom',a=Math.sin(sec*(wash?7.3:4.6));
-      const y=wash?99+7*a:97-13*a,x=wash?197:204+4*Math.cos(sec*5);
-      const v=[171,112,182,116,x,y];
-      line(ink,14,...v);line('#ae745d',11,...v);line(color,8,...v);
-      oval(ink,x,y,11,11);oval(color,x,y,9);oval('#f69592',x+3,y+1,4,4);
-      if(wash){if(a>0)oval(rose,199,94,4,4);p.ray(212,60,5);}
+      const a=Math.sin(sec*4.6);
+      if(d.motion==='groom')p.ray(212,60,5);
       else if(d.motion==='paw'){
         const tx=236+9*Math.cos(sec*3),ty=69+9*Math.sin(sec*4);
         line(ink,7,tx+9,ty,tx+24,ty-7,tx+24,ty+8,tx+10,ty);
         oval(ink,tx,ty,18,11);oval(cyan,tx,ty,15,9);
         box(aqua,tx-3,ty-7,6,14);box(ink,tx-9,ty-4,4,4);
-        if(a>.4)p.ray(x+15,y-4,8);
+        if(a>.4)p.ray(tx-24,ty+9,6);
       }
       break;
     }
@@ -105,46 +87,95 @@ export function kittenMotion(c:CanvasRenderingContext2D,d:DailyState,width:numbe
       break;
   }
 }
-/** The resting cat folds its spine, tucks its feet under the belly and curls its tail back.
- * During the bow the pelvis stays high while the front elbows sink; reuse only the head. */
-export function catRestPose(c:CanvasRenderingContext2D,d:DailyState,width:number,atlas:CanvasImageSource) {
-  const {line,oval}=pen(c,width);
-  const t=poseTime(d),stretch=d.motion==='catstretch';
+// Sleep, play and grooming need a different spine and number of visible paws.
+// Draw these silhouettes together, including head, ears, tail and paws. Only
+// the accessory anchor is shared with the original walking atlas.
+export function catRestPose(c:CanvasRenderingContext2D,d:DailyState,width:number) {
+  const {line,oval,poly,box}=pen(c,width),t=poseTime(d);
+  const stretch=d.motion==='catstretch',sleep=d.motion==='sleep',wash=d.motion==='groom';
   const [body,lit,stripe]=({
-    ginger:['#db8e54','#eeba7c','#b76940'],tabby:['#966959','#c09570','#604250'],
+    ginger:['#db8e54','#f8be7a','#ad593c'],tabby:['#966959','#c09570','#604250'],
     calico:['#d4874e','#ffe3bb','#3e3546'],cow:['#3d3c56','#ffe5c7','#201d2e'],black:['#373550','#514e6d','#24243c']
   })[d.coat];
   const paw=d.coat==='black'?lit:pearl;
-  const curve=Math.sin(Math.PI*t/d.length);
-  const headX=stretch?9+curve*6:0,headY=stretch?10+curve*18:23+Math.sin(t/420)*2;
-  const px=(x:number)=>Math.round(x*width/320);
+  const flex=Math.sin(Math.PI*t/d.length),breath=Math.sin(t/530);
+  const wave=Math.sin(t*(wash?.0073:.0046));
+  const x=stretch?180+17*flex:sleep?179:182+(wash?2*wave:0);
+  const y=stretch?84+18*flex:sleep?101+2*breath:76+(wash?3*wave:-2*wave);
+  const toe=(a:number,b:number)=>{
+    oval(ink,a,b,13,8);oval(paw,a,b-1,10,6);
+    box(stripe,a+4,b,2,4);box(stripe,a,b+2,2,3);
+  };
   if(stretch){
-    const tail=[124,97,109,80,99,48,86+Math.sin(t/205)*6,43,77,49];
+    const hip=104-27*flex,bend=9*Math.sin(t/380),tail=[117,hip-6,101,hip-15,97,hip-36,86+bend,hip-41,77+bend,hip-34];
     line(ink,16,...tail);line(body,11,...tail);line(lit,4,...tail);
-    const rump=95-13*curve;
-    for(const x of [111,133]){
-      line(ink,17,x+5,rump,x,134,x+13,135);line(body,12,x+5,rump,x,134,x+13,135);
-      oval(paw,x+11,135,8,5);
+    line(stripe,6,97,hip-27,102,hip-27);oval(paw,77+bend,hip-34,5);
+    toe(140,135);
+    // The rear leg remains planted, with a high hip and low shoulder at the apex.
+    poly(ink,107,hip-8,138,hip-3,141,129,132,137,106,137,102,114);
+    poly(stripe,112,hip-5,135,hip-3,138,129,130,134,109,134,105,114);
+    oval(ink,123,hip,26,23);poly(ink,119,hip-22,161,y-13,x+7,116,x-6,132,111,hip+16);
+    oval(body,123,hip,23,20);poly(body,119,hip-19,159,y-10,x+4,116,x-6,129,110,hip+12);
+    oval(lit,119,hip-5,13,11);
+    poly(lit,105,hip+4,125,hip+6,119,134,107,134);toe(120,135);
+    for(let n=0;n<3;n++)line(stripe,5,136+n*10,hip-10+n*5,132+n*9,hip+n*5);
+    for(const delta of [12,-6]){
+      const end=x+15+delta;
+      poly(ink,x-21+delta,109,x+delta,111,end+4,137,end-11,140,x-18+delta,127);
+      poly(lit,x-19+delta,111,x-1+delta,114,end+3,136,end-9,137,x-16+delta,125);
+      toe(end,135);
     }
-    oval(ink,124,rump+5,27,26);oval(body,124,rump+5,24,23);
-    line(ink,34,120,rump,156,93,177,103+8*curve);
-    line(body,30,120,rump,156,93,177,103+8*curve);
-    line(lit,11,118,rump+7,160,100,176,109+8*curve);
-    for(let n=0;n<3;n++)line(stripe,6,131+n*11,rump-9+n*3,128+n*11,rump+3+n*3);
   }else{
-    const breath=2*Math.sin(t/430);
-    oval(ink,146,113,49,28+breath);
-    oval(body,146,113,46,25+breath);
-    oval(lit,152,114,30,20+breath);
-    for(let i=0;i<3;i++)line(stripe,8,116+i*12,100-i*2,123+i*12,109-i*2);
-    const tail=[105,111,96,120,104,134,142,137,159,131,158+3*Math.sin(t/200),126];
-    line(ink,15,...tail);line(stripe,10,...tail);
-    line(lit,4,102,126,109,133,141,134);oval(paw,159,128,8,6);
-    oval(ink,187,134,24,10);oval(paw,185,134,21,7);
+    if(!sleep){
+      // A single planted front paw and a raised paw make a clean silhouette.
+      const curl=4*breath,path=[134,120,114,131,96,128,89,115,91,95,104+curl,89,113+curl,98];
+      line(ink,21,...path);line(body,16,...path);line(lit,7,...path);
+      for(const h of [104,116])line(stripe,5,86,h,95,h+2);
+      oval(paw,113+curl,98,6);
+      poly(ink,115,110,160,74,185,87,191,134,143,141);
+      poly(body,116,115,161,77,183,89,187,131,142,138);
+      oval(ink,146,117,29,25);oval(body,146,117,26,22);
+      oval(lit,141,113,15,12);line(stripe,5,126,115,136,120);line(stripe,5,128,104,139,109);
+      oval(paw,176,111,11,21);toe(148,135);toe(177,135);
+    }else{
+      oval(ink,145,111,52,29+2*breath);oval(body,145,111,49,26+2*breath);
+      oval(lit,143,108,37,21+2*breath);
+      for(let i=0;i<3;i++)line(stripe,6,114+i*14,96-i*3,121+i*14,103-i*2);
+      const tail=[105,111,98,123,110,134,136,135,154,129,155+3*Math.sin(t/355),123];
+      line(ink,17,...tail);line(body,12,...tail);
+      line(lit,4,103,124,110,131,136,132);line(stripe,5,113,130,113,139);line(stripe,5,126,130,126,139);
+      oval(paw,155,124,6);toe(192,135);toe(174,135);
+    }
   }
-  // The ear and muzzle boundaries are independent of the yaw of the spine.
-  c.save();c.translate(px(headX),px(headY));
-  c.drawImage(atlas,156,361,57,56,px(156),px(41),px(57),px(56));
-  c.restore();
-  return [px(headX),px(headY)];
+
+  for(const side of [-1,1]){
+    const ear=x+23*side,tip=y-34+(sleep?3:0)+(side>0?2*breath:0);
+    poly(ink,ear+4*side,y,ear+2*side,tip,ear-5*side,tip,ear-24*side,y-10);
+    poly(body,ear+side,y-2,ear-side,tip+3,ear-20*side,y-10);
+    poly('#f38982',ear-3*side,y-11,ear-4*side,tip+8,ear-13*side,y-15);
+  }
+  oval(ink,x,y+1,30,24);oval(body,x,y,27,21);
+  oval(lit,x+3,y-4,20,15);
+  for(const i of [-1,0,1])line(stripe,4,x+i*8,y-19,x+i*6,y-13);
+  poly(paw,x-6,y+11,x+4,y-11,x+14,y+11);
+  oval(paw,x+6,y+12,17,9);
+  for(const side of [-1,1]){
+    const eye=x+5+side*11;
+    if(sleep||stretch||wash)line(ink,3,eye-5,y,eye,y+3,eye+4,y);
+    else{oval(ink,eye,y,4,6);box(pearl,eye-2,y-4,3,3);}
+    box(rose,eye-3,y+7,6,2);
+    line(ink,2,x+side*20,y+9,x+side*31,y+6);
+    line(ink,2,x+side*22,y+12,x+side*33,y+13);
+  }
+  poly(ink,x+1,y+7,x+10,y+7,x+6,y+11);
+  line(ink,2,x+1,y+14,x+6,y+11,x+11,y+14);
+  if(!sleep&&!stretch){
+    const a=wash?199:206+5*Math.cos(t*.005),b=wash?99-6*wave:97-13*wave;
+    poly(ink,164,116,180,121,a+6,b+4,a-7,b-6,178,106);
+    poly(lit,168,115,179,118,a+3,b+3,a-6,b-3,179,109);
+    oval(ink,a,b,11);oval(paw,a,b,9);oval(rose,a+2,b+2,4,3);
+    for(const dx of [-3,3])box(rose,a+dx,b-5,3,3);
+    if(wash&&wave>0)oval(rose,x+8,y+15,3,3);
+  }
+  return [Math.round((x-182)*width/320),Math.round((y-77)*width/320)];
 }

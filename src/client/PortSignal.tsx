@@ -1,5 +1,5 @@
 import {useEffect,useReducer} from 'react';
-import {currentPort,idlePort,portDestination,type PortSignal} from '../port.ts';
+import {readPort,statusService,portService,currentPort,idlePort,portDestination,type PortSignal} from '../port.ts';
 
 let workspace:unknown;
 export function registerPort(ctx:unknown){workspace=ctx;return ()=>{if(workspace===ctx)workspace=undefined;};}
@@ -8,17 +8,35 @@ export function liveSignal(value?:PortSignal){
   if(!workspace)return signal;
   try{return currentPort(workspace,signal);}catch{return signal;}
 }
+export const liveTasks=()=>readPort(workspace);
+export function approvalCount(signal:PortSignal,fallback?:number){
+  if(signal.state!=='approval')return;
+  const live=liveTasks();
+  return Math.max(live?.waiting.length??0,fallback??0)||undefined;
+}
+
+type Show=(onNavigate?:()=>void)=>void;
+const inboxes=new Map<string,Show>();
+export function bindInbox(profile:string,show:Show){
+  inboxes.set(profile,show);
+  return ()=>{if(inboxes.get(profile)===show)inboxes.delete(profile);};
+}
+export function showTasks(profile:string,onNavigate?:()=>void){inboxes.get(profile)?.(onNavigate);}
 export function useLivePort(value?:PortSignal,enabled=true){
   const [,refresh]=useReducer(n=>n+1,0);
   useEffect(()=>{
     if(!enabled||!workspace)return;
-    try{
-      type LiveSource={subscribe?:(callback:()=>void)=>()=>void};
-      const c=workspace as {get?:(s:string)=>LiveSource|undefined;uiSession?:{sessionStatus?:LiveSource}};
-      const source=c.get?.('uiSession.sessionStatus')??c.uiSession?.sessionStatus;
-      const off=source?.subscribe?.(refresh);
-      if(typeof off==='function')return off;
-    }catch{/* Hosts without public live status use the event stream alone. */}
+    type List={list?:{subscribe?(callback:()=>void):()=>void}};
+    const ctx=workspace;
+    const clean:(()=>void)[]=[];
+    for(const name of ['status','sessions','workspaces']){
+      try{
+        const source=name==='status'?statusService(ctx):portService<List>(ctx,name)?.list;
+        const off=source?.subscribe?.(refresh);
+        if(typeof off==='function')clean.push(off);
+      }catch{/* The event stream is the fallback on older hosts. */}
+    }
+    return ()=>{for(const off of clean)off();};
   },[enabled]);
   return enabled?liveSignal(value):value??idlePort();
 }
