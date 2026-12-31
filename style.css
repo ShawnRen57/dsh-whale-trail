@@ -84,3 +84,39 @@ h2,h3{font:normal 27px/1.25 Fusion,sans-serif;margin:0;color:var(--gold)}
  #controls img,#controls canvas{width:26px;height:26px}
  #motion{bottom:9px}header{padding:7px 10px 25px}
 }
+
+/* Keep the entire walking strip visible, including on tablets. */
+#ocean{height:calc(100% - var(--dock) - var(--bottom) - 10px)}
+#landing{position:absolute;bottom:var(--bottom);width:100%;display:flex;align-items:center;justify-content:center;gap:24px;pointer-events:none}
+#controls{position:relative;bottom:auto;left:auto;transform:none;pointer-events:auto;flex-shrink:0}
+#landing #install{pointer-events:auto;font-size:17px}
+.visiting #star,.invalid header,.invalid #landing,.invalid #motion{display:none}
+.visiting h1 span{font-size:22px}
+.visiting #ocean,.invalid #ocean{background-image:linear-gradient(#147c98,#082846)}
+#panel summary{cursor:pointer;color:#8fedeb}
+#panel #sample{color:var(--ink)}
+#panel #scene-code{resize:none}
+@media(max-width:990px){
+ .visiting{--pass:48px}
+ .visiting #landing{flex-direction:column;gap:9px}
+ .visiting #landing #install{font-size:16px;min-height:39px;padding:6px 13px}
+ .visiting #ocean{height:calc(100% - var(--dock) - var(--bottom) - 10px - var(--pass))}
+ .visiting #motion{bottom:calc(var(--dock) + var(--bottom) + var(--pass) + 24px)}
+ .visiting #notice{bottom:calc(var(--dock) + var(--bottom) + var(--pass) + 30px)}
+ .visiting h1 span{display:inline;font-size:17px}
+}
+@media(max-width:360px){
+ .visiting h1 span{font-size:15px;margin-left:5px}
+ .visiting #landing #install{font-size:14px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #ocean{height:calc(100% - var(--dock) - 16px)}
+ .visiting #landing{flex-direction:row;gap:9px}
+ .visiting #ocean{height:calc(100% - var(--dock) - 16px)}
+ .visiting #landing #install{max-width:30vw;white-space:normal;font-size:14px;line-height:18px}
+ .visiting #motion{bottom:10px}
+ .visiting #notice{bottom:calc(var(--dock) + 22px)}
+}
+@media(max-width:540px) and (orientation:portrait){
+ .visiting #notice{top:calc(64px + env(safe-area-inset-top));bottom:auto;max-width:94%}
+}

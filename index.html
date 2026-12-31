@@ -2,6 +2,7 @@
 <html lang="zh-Hans">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a3450">
 <title>鲸迹 Whale Trail · 像素水族馆</title>
@@ -15,7 +16,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="fonts/fusion-pixel-12px-proportional-zh_hans.ttf.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="icon.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=65c8e1c44660">
 </head>
 <body>
 <main id="ocean" aria-label="水族馆">
@@ -36,12 +37,14 @@
     <button class="key" id="language">EN</button>
   </nav>
 </header>
+<div id="landing">
 <div id="controls">
   <button id="feed"><i></i>喂鱼</button>
   <button id="light"><i></i>昼夜</button>
   <button id="scene"><i></i>换景</button>
   <button id="dress"><i></i>换装</button>
   <button id="year"><i></i>年度人格</button>
+</div>
 </div>
 <button id="motion" title="暂停" class="key" aria-label="暂停">Ⅱ</button>
 <div id="notice" role="status"></div>
@@ -50,6 +53,6 @@
   <div id="panel"></div>
 </dialog>
 <noscript>开启 JavaScript 即可喂鱼。<a href="https://github.com/ShawnRen57/dsh-whale-trail">Whale Trail on GitHub</a></noscript>
-<script type="module" src="main.js"></script>
+<script type="module" src="main.js?v=d6423a58c1dd"></script>
 </body>
 </html>
