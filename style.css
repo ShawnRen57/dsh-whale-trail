@@ -8,7 +8,8 @@ button:focus-visible,a:focus-visible{outline:3px solid #ffbf44;outline-offset:2p
 button:disabled{cursor:progress}
 #ocean,#water,#water canvas,#keeper,#kitten,#shadow,#keeper canvas{position:absolute;top:0;left:0;image-rendering:pixelated}
 #water,#ocean,#water canvas{height:100%;width:100%}
-#ocean{overflow:hidden;touch-action:manipulation;cursor:crosshair;background:#1286a9 url(poster.jpg) center/cover no-repeat}
+#ocean{overflow:hidden;touch-action:manipulation;cursor:crosshair;background:#1286a9 linear-gradient(#147c98,#082846) center/cover no-repeat}
+.sample #ocean{background-image:url(poster.jpg)}
 #keeper{will-change:transform}
 #kitten,#keeper canvas,#shadow{pointer-events:none}
 #shadow{height:1px;width:1px;transform-origin:top left;background:#50455242}
@@ -33,6 +34,11 @@ nav,.row{display:flex;align-items:center;gap:10px;pointer-events:auto}
 #controls button:hover,#controls button:focus-visible{color:var(--gold);background:#5495ad33}
 #controls button:active{transform:translateY(2px)}
 #controls i{font-style:normal}
+#growth[hidden]{display:none}
+#growth i{position:relative}
+#growth i:after{content:"";position:absolute;right:-5px;bottom:1px;width:3px;height:4px;background:#ffdc65;box-shadow:0 -6px #48758d,0 -12px #48758d}
+#growth[data-stage=rooted] i:after{box-shadow:0 -6px #ffdc65,0 -12px #48758d}
+#growth[data-stage=bloom] i:after{box-shadow:0 -6px #ffdc65,0 -12px #ffdc65}
 #controls img,#controls canvas{display:block;width:36px;height:36px;image-rendering:pixelated;filter:drop-shadow(0 2px 0 #010e24)}
 #controls button:hover i{transform:translateY(-3px)}
 #motion{position:absolute;left:2.5vw;bottom:var(--bottom);width:44px;padding:0;font:700 17px system-ui}
@@ -77,7 +83,7 @@ h2,h3{font:normal 27px/1.25 Fusion,sans-serif;margin:0;color:var(--gold)}
  dialog{padding:15px}#panel .key{font-size:16px}
 }
 @media(max-width:390px){header{padding-left:6px;padding-right:6px}.key{padding:6px 8px;font-size:15px}h1 img{width:30px;height:30px}h1{font-size:21px}}
-@media(max-width:345px){h1{font-size:0;gap:0}}
+@media(max-width:345px){h1{font-size:0;gap:0}#controls button{font-size:13px}}
 @media(max-height:540px) and (orientation:landscape){
  :root{--dock:60px;--bottom:8px}
  #ocean{height:100%}#controls{width:335px;padding:4px 8px}#controls button{min-width:0;flex:1;font-size:14px;padding:1px}#controls button:last-child{flex:1.35}
@@ -92,7 +98,6 @@ h2,h3{font:normal 27px/1.25 Fusion,sans-serif;margin:0;color:var(--gold)}
 #landing #install{pointer-events:auto;font-size:17px}
 .visiting #star,.invalid header,.invalid #landing,.invalid #motion{display:none}
 .visiting h1 span{font-size:22px}
-.visiting #ocean,.invalid #ocean{background-image:linear-gradient(#147c98,#082846)}
 #panel summary{cursor:pointer;color:#8fedeb}
 #panel #sample{color:var(--ink)}
 #panel #scene-code{resize:none}
@@ -119,4 +124,5 @@ h2,h3{font:normal 27px/1.25 Fusion,sans-serif;margin:0;color:var(--gold)}
 }
 @media(max-width:540px) and (orientation:portrait){
  .visiting #notice{top:calc(64px + env(safe-area-inset-top));bottom:auto;max-width:94%}
+ .sample #notice{bottom:calc(var(--dock) + var(--bottom) + 16px);max-width:calc(100% - 95px);font-size:14px;padding:6px 9px}
 }
